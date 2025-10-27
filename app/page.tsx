@@ -2,6 +2,8 @@ import Navbar from "@/components/Navbar";
 import SearchHero from "@/components/SearchHero";
 import BackgroundSlideshow from "@/components/BackgroundSlideshow";
 import PopularListings from "@/components/PopularListings";
+import { Cat } from "lucide-react";
+import Categories from "@/components/Categories";
 
 export default function HomePage() {
   return (
@@ -11,6 +13,7 @@ export default function HomePage() {
         <Navbar />
         <SearchHero />
         <PopularListings />
+        <Categories />
       </div>
     </main>
   );

@@ -1,30 +1,32 @@
-import React from "react";
+"use client";
 
-interface ListingCardProps {
-  image: string;
-  title: string;
-  price: string;
-  location: string;
-}
+import Image from "next/image";
+import { Listing } from "./PopularListings";
 
-const ListingCard: React.FC<ListingCardProps> = ({ image, title, price, location }) => {
+const ListingCard = ({ listing }: { listing: Listing }) => {
   return (
-    <div className="relative group rounded-xl overflow-hidden shadow-lg cursor-pointer">
-      <img 
-        src={image} 
-        alt={title} 
-        className="w-full h-64 object-cover transition-transform duration-500 group-hover:scale-105"
-      />
+    <div className="bg-white rounded-2xl shadow-lg overflow-hidden hover:shadow-2xl transition-all duration-300 hover:-translate-y-1 cursor-pointer w-[300px]">
+      {/* Image section */}
+      <div className="relative h-48 w-full">
+        <Image
+          src={listing.image}
+          alt={listing.title}
+          fill
+          className="object-cover"
+        />
 
-      <div className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/70 via-black/20 to-transparent p-4">
-        <p className="text-white text-lg font-semibold">{price}</p>
-        <p className="text-white/90 text-sm">{title}</p>
+        {/* Price Badge */}
+        <div className="absolute bottom-2 left-2 bg-black/70 text-white text-sm font-semibold py-1 px-3 rounded-full">
+          GHS {listing.price}
+        </div>
       </div>
 
-      <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100
-      transition-opacity duration-500 flex items-center justify-center">
-        <span className="text-white text-sm bg-black/50
-        px-3 py-1 rounded-full">{location}</span>
+      {/* Details */}
+      <div className="p-4">
+        <h3 className="text-lg font-semibold text-gray-900 mb-1">
+          {listing.title}
+        </h3>
+        <p className="text-gray-500 text-sm">{listing.location}</p>
       </div>
     </div>
   );

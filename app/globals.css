@@ -25,3 +25,10 @@ a:hover {
 .animate-fade-slide {
   animation: fade-slide 0.25s ease-out;
 }
+
+
+html, body {
+  margin: 0;
+  padding: 0;
+  height: 100%;
+}

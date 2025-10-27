@@ -1,3 +1,7 @@
-export default function DashboardPage() {
-  return <div>Dashboard Page</div>;
+import OverviewPage from "./overview/page";
+
+export default function DashboardHomePage() {
+  return (
+    <OverviewPage />
+  );
 }
