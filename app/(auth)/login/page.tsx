@@ -1,57 +1,52 @@
 "use client";
-import Link from "next/link";
 import { useState } from "react";
+import { useRouter } from "next/navigation";
+import Link from "next/link";
 
 export default function LoginPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const router = useRouter();
 
-  function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
+  async function submit(e: React.FormEvent) {
     e.preventDefault();
-    console.log("Logging in:", email, password);
+    setBusy(true);
+    setError("");
+    try {
+      const res = await fetch("/(auth)/api/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email, password }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data?.error || "Login failed");
+      // success: token cookie set by server
+      router.push("/dashboard");
+    } catch (err: any) {
+      setError(err.message);
+    } finally {
+      setBusy(false);
+    }
   }
 
   return (
-    <section
-      className="min-h-screen bg-cover bg-center flex items-center justify-center p-4"
-      style={{ backgroundImage: 'url("/full-shot-man-carrying-baggage.jpg")' }}
+    <section className="min-h-screen flex items-center justify-center bg-cover bg-center p-4"
+      style={{ backgroundImage: 'url("/uploads/full-shot-man-carrying-baggage.jpg")' }}
     >
-      <div className="backdrop-blur-md bg-black/40 w-full max-w-sm rounded-2xl p-8 space-y-6 text-white shadow-xl border border-white/10">
-        <h1 className="text-3xl font-semibold text-center">Welcome Back</h1>
+      <div className="backdrop-blur-md bg-black/40 w-full max-w-sm rounded-2xl p-8 space-y-4 text-white shadow-xl border border-white/10">
+        <h1 className="text-2xl font-semibold text-center">Welcome back</h1>
 
-        <form className="space-y-4" onSubmit={handleSubmit}>
-          <div className="space-y-1">
-            <label className="text-sm">Email</label>
-            <input
-              type="email"
-              required
-              className="w-full p-3 rounded-lg bg-white/10 focus:outline-none focus:ring focus:ring-blue-400"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-            />
-          </div>
-
-          <div className="space-y-1">
-            <label className="text-sm">Password</label>
-            <input
-              type="password"
-              required
-              className="w-full p-3 rounded-lg bg-white/10 focus:outline-none focus:ring focus:ring-blue-400"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-            />
-          </div>
-
-          <button className="w-full p-3 rounded-lg bg-blue-600 hover:bg-blue-500 font-medium shadow">
-            Login
-          </button>
+        <form onSubmit={submit} className="space-y-3">
+          {error && <div className="text-sm text-red-400">{error}</div>}
+          <input className="w-full p-3 rounded bg-white/10" placeholder="Email" value={email} onChange={(e)=>setEmail(e.target.value)} required />
+          <input className="w-full p-3 rounded bg-white/10" placeholder="Password" type="password" value={password} onChange={(e)=>setPassword(e.target.value)} required />
+          <button disabled={busy} className="w-full p-3 rounded bg-blue-600 hover:bg-blue-500">{busy ? "Signing in..." : "Login"}</button>
         </form>
 
         <p className="text-center text-sm">
-          Fresh to the party?{" "}
-          <Link href="/signup" className="text-blue-300 hover:underline">
-            Create account
-          </Link>
+          New? <Link href="/signup" className="text-blue-300">Create an account</Link>
         </p>
       </div>
     </section>
