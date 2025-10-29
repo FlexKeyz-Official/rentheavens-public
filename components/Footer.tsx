@@ -4,7 +4,7 @@ import { Facebook, Twitter, Instagram, Mail } from "lucide-react";
 export default function Footer() {
   return (
     <footer
-      className="text-gray-200 mt-16 pt-10 pb-6"
+      className="text-gray-200 pt-10 pb-6"
       style={{
         background: "linear-gradient(135deg, #5314BE 0%, #F306AE 100%)",
       }}

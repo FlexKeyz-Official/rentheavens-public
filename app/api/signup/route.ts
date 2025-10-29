@@ -38,9 +38,9 @@ export async function POST(req: Request) {
     const res = NextResponse.json({ user });
     res.headers.set("Set-Cookie", cookie);
     return res;
-  } catch (err) {
-    // eslint-disable-next-line no-console
-    console.error("SIGNUP ERROR", err);
-    return NextResponse.json({ error: "Internal server error" }, { status: 500 });
-  }
+} catch (err) {
+  console.error("SIGNUP ERROR DETAILS:", err instanceof Error ? err.message : err);
+  return NextResponse.json({ error: "Internal server error" }, { status: 500 });
+}
+
 }

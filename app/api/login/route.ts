@@ -1,4 +1,4 @@
-// app/(auth)/api/login/route.ts
+// app/api/login/route.ts
 import { NextResponse } from "next/server";
 import bcrypt from "bcrypt";
 import prisma from "@/lib/prisma";
@@ -6,11 +6,13 @@ import { signToken, createSerializedAuthCookie } from "@/lib/auth";
 
 export async function POST(req: Request) {
   try {
-    const body = await req.json();
-    const { email, password } = body;
+    const { email, password } = await req.json();
 
     if (!email || !password) {
-      return NextResponse.json({ error: "Email and password required" }, { status: 400 });
+      return NextResponse.json(
+        { error: "Email and password required" },
+        { status: 400 }
+      );
     }
 
     const user = await prisma.user.findUnique({ where: { email } });
@@ -18,21 +20,19 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: "Invalid credentials" }, { status: 401 });
     }
 
-    const ok = await bcrypt.compare(password, user.password);
-    if (!ok) {
+    const valid = await bcrypt.compare(password, user.password);
+    if (!valid) {
       return NextResponse.json({ error: "Invalid credentials" }, { status: 401 });
     }
 
     const token = signToken({ userId: user.id });
     const cookie = createSerializedAuthCookie(token);
 
-    const payloadUser = { id: user.id, email: user.email };
-
-    const res = NextResponse.json({ user: payloadUser });
-    res.headers.set("Set-Cookie", cookie);
+    const res = NextResponse.json({ success: true });
+    res.headers.set("Set-Cookie", cookie); // ✅ cookie applied here
     return res;
+
   } catch (err) {
-    // eslint-disable-next-line no-console
     console.error("LOGIN ERROR", err);
     return NextResponse.json({ error: "Internal server error" }, { status: 500 });
   }

@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useState } from "react";
 import {
   LayoutDashboard,
   MessageSquare,
@@ -9,7 +10,9 @@ import {
   FileText,
   Settings,
   Shield,
-  Bell
+  Bell,
+  Menu,
+  X,
 } from "lucide-react";
 
 const menu = [
@@ -22,39 +25,96 @@ const menu = [
   { name: "Notifications", href: "/dashboard/notifications", icon: Bell },
 ];
 
-export default function DashboardLayout({ children }: { children: React.ReactNode }) {
+import DashboardHeader from "@/components/dashboard/DashboardHeader";
+
+export default function DashboardLayout({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
   const pathname = usePathname();
+  const [open, setOpen] = useState(false);
 
   return (
-    <div className="flex w-full min-h-screen bg-gray-100">
+    <div className="relative flex w-full min-h-screen bg-gray-100">
+      {/* Overlay for mobile */}
+      {open && (
+        <div
+          className="fixed inset-0 bg-black/50 z-40 md:hidden"
+          onClick={() => setOpen(false)}
+        />
+      )}
+
       {/* Sidebar */}
-      <aside className="w-64 bg-white shadow-lg px-6 py-8 hidden md:flex flex-col gap-6">
-        <h2 className="text-xl font-bold text-purple-600">My Dashboard</h2>
+      <aside
+        className={`fixed inset-y-0 left-0 z-50 w-64 bg-white shadow-lg
+          transform transition-transform duration-300 ease-in-out
+          ${open ? "translate-x-0" : "-translate-x-full"}
+          md:static md:translate-x-0
+          flex flex-col h-screen
+        `}
+      >
+        {/* Sidebar content wrapper with scrolling */}
+        <div className="flex-1 overflow-y-auto px-6 py-8">
+          {/* Header */}
+          <div className="flex justify-between items-center mb-6">
+            <h2 className="text-xl font-bold text-purple-600">Dashboard</h2>
+            <button
+              className="md:hidden text-gray-700 hover:text-gray-900"
+              onClick={() => setOpen(false)}
+            >
+              <X size={22} />
+            </button>
+          </div>
 
-        {/* Menu */}
-        <nav className="flex flex-col gap-1">
-          {menu.map((item) => {
-            const Icon = item.icon;
-            const active = pathname.startsWith(item.href);
+          {/* Menu */}
+          <nav className="flex flex-col gap-1">
+            {menu.map((item) => {
+              const Icon = item.icon;
+              const active = pathname.startsWith(item.href);
 
-            return (
-              <Link
-                key={item.href}
-                href={item.href}
-                className={`flex items-center gap-3 px-4 py-3 rounded-lg font-medium transition
-                  ${active ? "bg-purple-600 text-white" : "text-gray-700 hover:bg-gray-200"}
-                `}
-              >
-                <Icon size={20} />
-                {item.name}
-              </Link>
-            );
-          })}
-        </nav>
+              return (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  className={`flex items-center gap-3 px-4 py-3 rounded-lg font-medium transition-colors
+                    ${
+                      active
+                        ? "bg-purple-600 text-white"
+                        : "text-gray-700 hover:bg-gray-100"
+                    }
+                  `}
+                  onClick={() => setOpen(false)}
+                >
+                  <Icon size={20} />
+                  <span>{item.name}</span>
+                </Link>
+              );
+            })}
+          </nav>
+        </div>
       </aside>
 
-      {/* Main content */}
-      <main className="flex-1 p-6">{children}</main>
+      {/* Mobile menu toggle - adjusted positioning */}
+      <button
+        className="fixed top-4 left-4 z-40 p-2.5 rounded-lg bg-purple-600 text-white md:hidden
+          hover:bg-purple-700 focus:outline-none focus:ring-2 focus:ring-purple-500 focus:ring-offset-2"
+        onClick={() => setOpen(true)}
+        aria-label="Open menu"
+      >
+        <Menu size={24} />
+      </button>
+
+      {/* Main content wrapper */}
+      <div className="flex-1 flex flex-col min-h-screen">
+        {/* Header */}
+        <DashboardHeader onOpenSidebar={() => setOpen(true)} />
+        
+        {/* Main content */}
+        <main className="flex-1 px-4 py-4 md:px-8 md:py-6 max-w-7xl mx-auto w-full">
+          {children}
+        </main>
+      </div>
     </div>
   );
 }

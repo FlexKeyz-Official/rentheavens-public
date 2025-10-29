@@ -15,14 +15,14 @@ export default function SignupPage() {
     setBusy(true);
     setError("");
     try {
-      const res = await fetch("/(auth)/api/signup", {
+      const res = await fetch("/api/signup", { // <-- correct path
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ email, password }),
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data?.error || "Signup failed");
-      router.push("/dashboard");
+      router.push("/dashboard/overview");
     } catch (err: any) {
       setError(err.message);
     } finally {
@@ -31,8 +31,9 @@ export default function SignupPage() {
   }
 
   return (
-    <section className="min-h-screen flex items-center justify-center bg-cover bg-center p-4"
-      style={{ backgroundImage: 'url("/uploads/guest-filling-registration-forms.jpg")' }}
+    <section
+      className="min-h-screen flex items-center justify-center bg-cover bg-center p-4"
+      style={{ backgroundImage: 'url("/guest-filling-registration-forms.jpg")' }}
     >
       <div className="backdrop-blur-md bg-black/40 w-full max-w-sm rounded-2xl p-8 space-y-4 text-white shadow-xl border border-white/10">
         <h1 className="text-2xl font-semibold text-center">Create account</h1>
@@ -45,7 +46,7 @@ export default function SignupPage() {
         </form>
 
         <p className="text-center text-sm">
-          Already have an account? <Link href="/login" className="text-blue-300">Login</Link>
+          Already have an account? <Link href="/auth/login" className="text-blue-300">Login</Link>
         </p>
       </div>
     </section>

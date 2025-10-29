@@ -2,6 +2,24 @@
 @tailwind components;
 @tailwind utilities;
 
+/* Remove all default margins and padding */
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+html, body {
+  margin: 0;
+  padding: 0;
+  height: 100%;
+  width: 100%;
+}
+
+body {
+  overflow-x: hidden;
+}
+
 a:hover {
   text-shadow: 0 0 8px rgba(255,255,255,0.7);
 }
@@ -25,14 +43,6 @@ a:hover {
 .animate-fade-slide {
   animation: fade-slide 0.25s ease-out;
 }
-
-
-html, body {
-  margin: 0;
-  padding: 0;
-  height: 100%;
-}
-
 
 .input-style {
   @apply w-full mt-1 px-3 py-2 rounded-lg border border-gray-300 

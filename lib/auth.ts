@@ -3,7 +3,7 @@ import { serialize } from "cookie";
 import jwt from "jsonwebtoken";
 
 const JWT_SECRET = process.env.JWT_SECRET!;
-const JWT_EXPIRES_IN = Number(process.env.JWT_EXPIRES_IN || 60 * 60 * 24 * 7); // seconds
+const JWT_EXPIRES_IN = Number(process.env.JWT_EXPIRES_IN || 60 * 60 * 24 * 7); // seconds (default 7 days)
 
 if (!JWT_SECRET) {
   throw new Error("Missing JWT_SECRET in environment");
@@ -22,11 +22,14 @@ export function verifyToken(token: string) {
 }
 
 export function createSerializedAuthCookie(token: string) {
+  const isDev = process.env.NODE_ENV === 'development';
+  
   return serialize("rh_token", token, {
     httpOnly: true,
-    secure: process.env.NODE_ENV === "production",
+    secure: !isDev, // Only use HTTPS in production
     sameSite: "lax",
     path: "/",
     maxAge: JWT_EXPIRES_IN,
+    domain: isDev ? 'localhost' : undefined, // Explicitly set for localhost
   });
 }
