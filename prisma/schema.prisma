@@ -1,61 +1,74 @@
+// ------------------------------------
+// Prisma Schema for RentHeavens
+// Updated with Role Enum Support
+// Compatible with Vercel + Neon (Linux OpenSSL 3.0.x)
+// ------------------------------------
+
+generator client {
+  provider        = "prisma-client-js"
+  previewFeatures = ["clientExtensions"]
+  engineType      = "node-api" // ✅ Node-API avoids OS-specific binaries
+}
+
 datasource db {
   provider = "postgresql"
   url      = env("DATABASE_URL")
 }
 
-generator client {
-  provider = "prisma-client-js"
+// ------------------------------------
+// ENUMS
+// ------------------------------------
+
+enum Role {
+  USER
+  LANDLORD
+  ADMIN
 }
 
-// The mighty citizens of RentHeavens
+// ------------------------------------
+// MODELS
+// ------------------------------------
+
 model User {
-  id           String            @id @default(cuid())
-  email        String            @unique
+  id           String           @id @default(cuid())
+  email        String           @unique
   password     String
-  createdAt    DateTime          @default(now())
-  updatedAt    DateTime          @updatedAt
-
-  units        RentHeavenUnit[]  @relation("UserUnits")
-  favorites    Favorite[]        @relation("UserFavorites")
-  applications Application[]     @relation("UserApplications")
+  role         Role             @default(USER)
+  createdAt    DateTime         @default(now())
+  updatedAt    DateTime         @updatedAt
+  applications Application[]    @relation("UserApplications")
+  favorites    Favorite[]       @relation("UserFavorites")
+  units        RentHeavenUnit[] @relation("UserUnits")
 }
 
-// Rentable heavenly units
 model RentHeavenUnit {
-  id           String            @id @default(cuid())
+  id           String        @id @default(cuid())
   title        String
   price        Float
   location     String
   image        String?
-  createdAt    DateTime          @default(now())
-
-  owner        User              @relation("UserUnits", fields: [userId], references: [id])
+  createdAt    DateTime      @default(now())
   userId       String
-  favorites    Favorite[]        @relation("UnitFavorites")
-  applications Application[]     @relation("UnitApplications")
+  applications Application[] @relation("UnitApplications")
+  favorites    Favorite[]    @relation("UnitFavorites")
+  owner        User          @relation("UserUnits", fields: [userId], references: [id])
 }
 
-// Users saving their dream units
 model Favorite {
-  id           String            @id @default(cuid())
-  createdAt    DateTime          @default(now())
-
-  user         User              @relation("UserFavorites", fields: [userId], references: [id])
-  userId       String
-
-  unit         RentHeavenUnit    @relation("UnitFavorites", fields: [unitId], references: [id])
-  unitId       String
+  id        String         @id @default(cuid())
+  createdAt DateTime       @default(now())
+  userId    String
+  unitId    String
+  unit      RentHeavenUnit @relation("UnitFavorites", fields: [unitId], references: [id])
+  user      User           @relation("UserFavorites", fields: [userId], references: [id])
 }
 
-// The dramatic applications where love letters to apartments are sent
 model Application {
-  id           String            @id @default(cuid())
-  message      String
-  createdAt    DateTime          @default(now())
-
-  user         User              @relation("UserApplications", fields: [userId], references: [id])
-  userId       String
-
-  unit         RentHeavenUnit    @relation("UnitApplications", fields: [unitId], references: [id])
-  unitId       String
+  id        String         @id @default(cuid())
+  message   String
+  createdAt DateTime       @default(now())
+  userId    String
+  unitId    String
+  unit      RentHeavenUnit @relation("UnitApplications", fields: [unitId], references: [id])
+  user      User           @relation("UserApplications", fields: [userId], references: [id])
 }

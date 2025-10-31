@@ -74,24 +74,20 @@ export default function Navbar() {
     }
   };
 
-  const publicLinks: NavLink[] = [
-    { name: "Home", href: "/" },
-    { name: "Listings", href: "/listings" },
-  ];
-
-  const authLinks: NavLink[] = isLoggedIn
+  // Navigation links based on auth status
+  const navLinks: NavLink[] = isLoggedIn
     ? [
+        { name: "Home", href: "/" },
         { name: "Explore", href: "/listings" },
         { name: "Dashboard", href: "/dashboard" },
         { name: "Logout", onClick: handleLogout },
       ]
     : [
+        { name: "Home", href: "/" },
+        { name: "Explore", href: "/listings" },
         { name: "Login", href: "/auth/login" },
         { name: "Signup", href: "/auth/signup" },
       ];
-
-  // Combine public and auth links
-  const allLinks = [...publicLinks, ...authLinks];
 
   // Don't render auth links until we know the auth status
   if (isLoading) {
@@ -114,7 +110,7 @@ export default function Navbar() {
               <span className="absolute bottom-[-4px] left-0 h-[2px] w-full scale-x-0 bg-white group-hover:scale-x-100 transition-transform duration-300 origin-left"></span>
             </Link>
             <Link href="/listings" className="relative group">
-              Listings
+              Explore
               <span className="absolute bottom-[-4px] left-0 h-[2px] w-full scale-x-0 bg-white group-hover:scale-x-100 transition-transform duration-300 origin-left"></span>
             </Link>
           </div>
@@ -138,7 +134,7 @@ export default function Navbar() {
         </Link>
 
         <div className="hidden md:flex gap-8 font-light">
-          {allLinks.map((link) => 
+          {navLinks.map((link) => 
             link.href ? (
               <Link key={link.name} href={link.href} className="relative group">
                 {link.name}
@@ -176,7 +172,7 @@ export default function Navbar() {
 
       {isOpen && (
         <div className="md:hidden flex flex-col gap-4 px-6 py-4 bg-black/40 backdrop-blur-md text-white font-light">
-          {allLinks.map((link) => 
+          {navLinks.map((link) => 
             link.href ? (
               <Link 
                 key={link.name} 

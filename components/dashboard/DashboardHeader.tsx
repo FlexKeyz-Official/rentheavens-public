@@ -12,12 +12,12 @@ export default function DashboardHeader({ onOpenSidebar }: DashboardHeaderProps)
   // Get the current page title from the pathname
   const getPageTitle = () => {
     const path = pathname.split("/").pop();
-    if (!path) return "Dashboard";
+    if (!path || path === "dashboard") return "Dashboard";
     return path.charAt(0).toUpperCase() + path.slice(1);
   };
 
   return (
-    <header className="sticky top-0 z-30 w-full py-4 px-4 md:px-6 flex items-center justify-between bg-white/80 backdrop-blur-xl border-b">
+    <header className="sticky top-[60px] z-30 w-full py-4 px-4 md:px-6 flex items-center justify-between bg-white/80 backdrop-blur-xl border-b">
       <div className="flex items-center gap-4">
         {onOpenSidebar && (
           <button
