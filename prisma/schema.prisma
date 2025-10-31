@@ -1,13 +1,12 @@
 // ------------------------------------
 // Prisma Schema for RentHeavens
-// Updated with Role Enum Support
+// Updated with Role + ListingStatus Enum Support
 // Compatible with Vercel + Neon (Linux OpenSSL 3.0.x)
 // ------------------------------------
 
 generator client {
-  provider        = "prisma-client-js"
-  previewFeatures = ["clientExtensions"]
-  engineType      = "node-api" // ✅ Node-API avoids OS-specific binaries
+  provider      = "prisma-client-js"
+  engineType    = "node-api"       // ✅ avoids rhel-openssl-3.0.x engine issue
 }
 
 datasource db {
@@ -25,6 +24,12 @@ enum Role {
   ADMIN
 }
 
+enum ListingStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
 // ------------------------------------
 // MODELS
 // ------------------------------------
@@ -36,29 +41,34 @@ model User {
   role         Role             @default(USER)
   createdAt    DateTime         @default(now())
   updatedAt    DateTime         @updatedAt
+
   applications Application[]    @relation("UserApplications")
   favorites    Favorite[]       @relation("UserFavorites")
   units        RentHeavenUnit[] @relation("UserUnits")
 }
 
 model RentHeavenUnit {
-  id           String        @id @default(cuid())
+  id           String            @id @default(cuid())
   title        String
   price        Float
   location     String
   image        String?
-  createdAt    DateTime      @default(now())
+  status       ListingStatus     @default(PENDING) // 🆕 admin must approve before live
+  createdAt    DateTime          @default(now())
+
   userId       String
-  applications Application[] @relation("UnitApplications")
-  favorites    Favorite[]    @relation("UnitFavorites")
-  owner        User          @relation("UserUnits", fields: [userId], references: [id])
+  owner        User              @relation("UserUnits", fields: [userId], references: [id])
+  applications Application[]     @relation("UnitApplications")
+  favorites    Favorite[]        @relation("UnitFavorites")
 }
 
 model Favorite {
   id        String         @id @default(cuid())
   createdAt DateTime       @default(now())
+
   userId    String
   unitId    String
+
   unit      RentHeavenUnit @relation("UnitFavorites", fields: [unitId], references: [id])
   user      User           @relation("UserFavorites", fields: [userId], references: [id])
 }
@@ -67,8 +77,10 @@ model Application {
   id        String         @id @default(cuid())
   message   String
   createdAt DateTime       @default(now())
+
   userId    String
   unitId    String
+
   unit      RentHeavenUnit @relation("UnitApplications", fields: [unitId], references: [id])
   user      User           @relation("UserApplications", fields: [userId], references: [id])
 }
