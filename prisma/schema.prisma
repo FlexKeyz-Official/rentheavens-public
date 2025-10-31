@@ -6,8 +6,9 @@
 
 generator client {
   provider      = "prisma-client-js"
-  binaryTargets = ["native", "rhel-openssl-3.0.x"] // Make sure this line is saved
+  engineType    = "node-api"
 }
+
 
 datasource db {
   provider = "postgresql"
