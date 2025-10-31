@@ -10,7 +10,7 @@ export default function LoginPage() {
   const [error, setError] = useState("");
   const router = useRouter();
 
-  // Auto redirect if already logged in
+  // ✅ Redirect if already logged in
   useEffect(() => {
     if (document.cookie.includes("rh_token")) {
       router.push("/dashboard");
@@ -26,17 +26,15 @@ export default function LoginPage() {
       const res = await fetch("/api/login", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        credentials: "include", // ✅ cookie is now stored!
+        credentials: "include", // ✅ allow cookies
         body: JSON.stringify({ email, password }),
       });
 
       const data = await res.json();
       if (!res.ok) throw new Error(data?.error || "Login failed");
 
-      // Wait a brief moment for the cookie to be set
-      await new Promise(resolve => setTimeout(resolve, 100));
-      
-      // Force a hard navigation to ensure fresh state
+      // Wait briefly for cookie to register
+      await new Promise((resolve) => setTimeout(resolve, 200));
       window.location.href = "/dashboard";
     } catch (err: any) {
       setError(err.message || "Something went wrong");
@@ -62,7 +60,7 @@ export default function LoginPage() {
             className="w-full p-3 rounded bg-white/10"
             placeholder="Email"
             value={email}
-            onChange={(e)=>setEmail(e.target.value)}
+            onChange={(e) => setEmail(e.target.value)}
             required
           />
 
@@ -71,7 +69,7 @@ export default function LoginPage() {
             placeholder="Password"
             type="password"
             value={password}
-            onChange={(e)=>setPassword(e.target.value)}
+            onChange={(e) => setPassword(e.target.value)}
             required
           />
 
@@ -84,7 +82,7 @@ export default function LoginPage() {
         </form>
 
         <p className="text-center text-sm">
-          New?
+          New?{" "}
           <Link href="/auth/signup" className="text-blue-300 ml-1">
             Create an account
           </Link>

@@ -6,7 +6,7 @@
 
 generator client {
   provider      = "prisma-client-js"
-  engineType    = "node-api"       // ✅ avoids rhel-openssl-3.0.x engine issue
+  binaryTargets = ["native", "rhel-openssl-3.0.x"] // Make sure this line is saved
 }
 
 datasource db {
