@@ -28,7 +28,7 @@ function verifyAdmin(req: NextRequest) {
   return decoded;
 }
 
-export async function PATCH(req: NextRequest, { params }: { params: { id: string } }) {
+export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {
     verifyAdmin(req);
     const { id } = await params;
@@ -109,7 +109,7 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
   }
 }
 
-export async function GET(req: NextRequest, { params }: { params: { id: string } }) {
+export async function GET(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {
     // `params` may be a Promise in Next.js 16; unwrap it with await
     const { id } = await params as { id?: string };
@@ -162,7 +162,7 @@ export async function GET(req: NextRequest, { params }: { params: { id: string }
   }
 }
 
-export async function DELETE(req: NextRequest, { params }: { params: { id: string } }) {
+export async function DELETE(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {
     verifyAdmin(req);
     const { id } = await params;

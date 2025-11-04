@@ -15,7 +15,7 @@ function slugify(input: string) {
 // ---------------------------
 // GET: Fetch listing details
 // ---------------------------
-export async function GET(req: NextRequest, { params }: { params: { id: string } }) {
+export async function GET(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {
     const resolvedParams = (params as any) && typeof (params as any).then === "function" ? await (params as any) : params;
     const { id } = resolvedParams as { id: string };
@@ -116,7 +116,7 @@ function verifyAdmin(req: NextRequest) {
 // ---------------------------
 export async function PATCH(
   req: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
     verifyAdmin(req);
@@ -154,7 +154,7 @@ export async function PATCH(
 // ---------------------------
 export async function DELETE(
   req: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
     verifyAdmin(req);
