@@ -31,14 +31,14 @@ export async function loginUser(email: string, password: string) {
   if (!valid) throw new Error("Invalid credentials");
 
   const token = signToken({
-    userId: user.id,
+    id: user.id,
     role: user.role,
   });
 
   // ✅ No await here — cookies() is synchronous
   (await
         // ✅ No await here — cookies() is synchronous
-        cookies()).set("auth_token", token, {
+        cookies()).set("rh_token", token, {
     httpOnly: true,
     sameSite: "lax",
     secure: process.env.NODE_ENV === "production",
@@ -67,7 +67,7 @@ export async function registerUser(
     role: newUser.role,
   });
 
-  (await cookies()).set("auth_token", token, {
+  (await cookies()).set("rh_token", token, {
     httpOnly: true,
     sameSite: "lax",
     secure: process.env.NODE_ENV === "production",

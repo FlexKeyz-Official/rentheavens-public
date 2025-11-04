@@ -2,6 +2,13 @@ import "./globals.css";
 import type { ReactNode } from "react";
 import Navbar from "../components/Navbar";
 import Footer from "../components/Footer";
+import { connectPrisma } from "../lib/prisma";
+
+// Initialize database connection
+connectPrisma()
+  .catch((error) => {
+    console.error("Failed to connect to the database:", error);
+  });
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (

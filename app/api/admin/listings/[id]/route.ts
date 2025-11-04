@@ -3,7 +3,12 @@ import prisma from "@/lib/prisma";
 import jwt from "jsonwebtoken";
 
 function verifyAdmin(req: NextRequest) {
-  const token = req.cookies.get("auth_token")?.value;
+  // Accept token from cookie or Authorization header
+  const cookieToken = req.cookies.get("rh_token")?.value;
+  const header = req.headers.get("authorization") || "";
+  const bearerToken = header.startsWith("Bearer ") ? header.replace(/^Bearer\s+/i, "") : undefined;
+
+  const token = cookieToken || bearerToken;
   if (!token) throw new Error("Unauthorized");
 
   const decoded = jwt.verify(token, process.env.JWT_SECRET!) as { role?: string };
@@ -12,52 +17,72 @@ function verifyAdmin(req: NextRequest) {
   return decoded;
 }
 
-// ✅ Approve or update a listing
 export async function PATCH(
   req: NextRequest,
-  context: { params: Promise<{ id: string }> }
+  { params }: { params: { id: string } }
 ) {
   try {
     verifyAdmin(req);
+  const { id } = await params;
+    const updates = await req.json();
 
-    const { id } = await context.params;
-    const body = await req.json();
-    const { status } = body as { status: "PENDING" | "APPROVED" | "REJECTED" };
-
-    if (!status) {
-      return NextResponse.json({ error: "Missing status value" }, { status: 400 });
+    // Clean and validate the updates
+    const validUpdates: Record<string, any> = {};
+    
+    // Status updates
+    if (updates.status) {
+      if (!["APPROVED", "REJECTED", "PENDING"].includes(updates.status)) {
+        return NextResponse.json({ error: "Invalid status value" }, { status: 400 });
+      }
+      validUpdates.status = updates.status;
     }
 
-    // Use an any-typed payload so TypeScript won't complain if the Prisma model
-    // doesn't expose a `status` property in the generated types.
-    const updateData: any = { status };
+    // Handle isPopular toggle
+    if (typeof updates.isPopular === "boolean") {
+      validUpdates.isPopular = updates.isPopular;
+    }
+
+    // Handle basic field updates
+    if (updates.title) validUpdates.title = updates.title.trim();
+    if (updates.location) validUpdates.location = updates.location.trim();
+    if (typeof updates.price === "number" && updates.price > 0) {
+      validUpdates.price = updates.price;
+    }
+
+    // Category update (optional)
+    if (updates.categoryId && typeof updates.categoryId === "string") {
+      validUpdates.categoryId = updates.categoryId;
+    }
+
+    if (Object.keys(validUpdates).length === 0) {
+      return NextResponse.json({ error: "No valid updates provided" }, { status: 400 });
+    }
 
     const updated = await prisma.rentHeavenUnit.update({
       where: { id },
-      data: updateData,
+      data: validUpdates,
     });
 
-    return NextResponse.json(updated);
-  } catch (err) {
-    const message = err instanceof Error ? err.message : "Unknown error";
-    return NextResponse.json({ error: message }, { status: 400 });
+    return NextResponse.json({ success: true, updated });
+  } catch (err: any) {
+    console.error("PATCH ERROR:", err);
+    return NextResponse.json({ error: err.message || "Failed to update" }, { status: 400 });
   }
 }
 
-// ✅ Delete listing
 export async function DELETE(
   req: NextRequest,
-  context: { params: Promise<{ id: string }> }
+  { params }: { params: { id: string } }
 ) {
   try {
     verifyAdmin(req);
-    const { id } = await context.params;
+  const { id } = await params;
 
     await prisma.rentHeavenUnit.delete({ where: { id } });
 
     return NextResponse.json({ success: true });
-  } catch (err) {
-    const message = err instanceof Error ? err.message : "Unknown error";
-    return NextResponse.json({ error: message }, { status: 400 });
+  } catch (err: any) {
+    console.error("DELETE ERROR:", err);
+    return NextResponse.json({ error: err.message || "Failed to delete" }, { status: 400 });
   }
 }

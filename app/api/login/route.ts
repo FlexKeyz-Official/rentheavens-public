@@ -1,3 +1,4 @@
+// ✅ app/api/login/route.ts
 import { NextResponse } from "next/server";
 import bcrypt from "bcrypt";
 import prisma from "@/lib/prisma";
@@ -25,10 +26,10 @@ export async function POST(req: Request) {
     if (!valid)
       return NextResponse.json({ error: "Invalid credentials" }, { status: 401 });
 
-    const token = signToken({ userId: user.id, role: user.role });
+    const token = signToken({ id: user.id, role: user.role });
 
-    // ✅ Preferred: set cookie on response
-    const res = NextResponse.json({ success: true, role: user.role });
+    // ✅ Set the correct cookie name
+    const res = NextResponse.json({ success: true, role: user.role, token });
     res.cookies.set({
       name: "rh_token",
       value: token,
@@ -36,9 +37,12 @@ export async function POST(req: Request) {
       sameSite: "lax",
       path: "/",
       secure: process.env.NODE_ENV === "production",
-      maxAge: 2 * 60 * 60,
+      maxAge: 2 * 60 * 60, // 2 hours
     });
 
+    // Return both cookie (httpOnly) and token in response body so clients
+    // that cannot rely on cookies (e.g., scripts or client-side Authorization header)
+    // can still authenticate subsequent requests.
     return res;
   } catch (err) {
     console.error("LOGIN ERROR:", err);

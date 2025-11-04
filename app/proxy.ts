@@ -2,7 +2,11 @@ import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 
 export function middleware(req: NextRequest) {
-  const token = req.cookies.get("rh_token")?.value;
+  // Accept cookie or Authorization header fallback
+  const cookieToken = req.cookies.get("rh_token")?.value;
+  const headerAuth = req.headers.get("authorization") || "";
+  const bearerToken = headerAuth.startsWith("Bearer ") ? headerAuth.replace(/^Bearer\s+/i, "") : undefined;
+  const token = cookieToken || bearerToken;
   const isAuthPage = req.nextUrl.pathname.startsWith("/auth/login") || 
                     req.nextUrl.pathname.startsWith("/auth/signup");
   

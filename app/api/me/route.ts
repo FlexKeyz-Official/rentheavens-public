@@ -1,30 +1,56 @@
+// app/api/me/route.ts
 import { NextResponse } from "next/server";
-import { cookies } from "next/headers";
-import jwt, { JwtPayload } from "jsonwebtoken";
+import jwt from "jsonwebtoken";
 import prisma from "@/lib/prisma";
 
-const JWT_SECRET = process.env.JWT_SECRET!;
-
-export async function GET() {
+export async function GET(req: Request) {
   try {
-    const cookieStore = await cookies();
-    const token = cookieStore.get("rh_token")?.value;
-    if (!token) return NextResponse.json({ user: null }, { status: 401 });
+    // Support Authorization header fallback or cookie
+    const headerAuth = req.headers.get("authorization") || "";
+    const bearerToken = headerAuth.startsWith("Bearer ") ? headerAuth.replace(/^Bearer\s+/i, "") : undefined;
 
-    const decoded = jwt.verify(token, JWT_SECRET);
-    if (typeof decoded !== "object" || !("userId" in decoded)) {
-      return NextResponse.json({ user: null }, { status: 401 });
+    const cookie = req.headers.get("cookie") || "";
+    const cookieToken = cookie
+      .split("; ")
+      .find((row) => row.startsWith("rh_token="))
+      ?.split("=")[1];
+
+    const token = bearerToken || cookieToken;
+
+    if (!token) {
+      return NextResponse.json({ error: "Unauthorized - no token" }, { status: 401 });
     }
 
-    const userId = (decoded as JwtPayload).userId as string;
+    const decoded = jwt.verify(token, process.env.JWT_SECRET!) as {
+      id: string;
+      role: string;
+    };
+
+    if (!decoded.id) {
+      return NextResponse.json({ error: "Invalid token payload" }, { status: 401 });
+    }
+
     const user = await prisma.user.findUnique({
-      where: { id: userId },
-      select: { id: true, email: true, role: true, createdAt: true },
+      where: { id: decoded.id },
+      select: { 
+        id: true, 
+        email: true, 
+        role: true,
+        createdAt: true,
+        updatedAt: true
+      },
     });
 
-    return NextResponse.json({ user });
-  } catch (err) {
-    console.error("❌ /api/me error:", err);
-    return NextResponse.json({ user: null }, { status: 401 });
+    if (!user) {
+      return NextResponse.json({ error: "User not found" }, { status: 404 });
+    }
+
+    return NextResponse.json({
+      ...user,
+      role: user.role // Explicitly include role in response
+    });
+  } catch (err: any) {
+    console.error("❌ /api/me ERROR:", err);
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 }

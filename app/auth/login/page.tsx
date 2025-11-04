@@ -12,9 +12,24 @@ export default function LoginPage() {
 
   // ✅ Redirect if already logged in
   useEffect(() => {
-    if (document.cookie.includes("rh_token")) {
-      router.push("/dashboard");
+    async function checkUser() {
+      try {
+        const res = await fetch("/api/me", { credentials: "include" });
+        const data = await res.json();
+
+        if (res.ok && data.role) {
+          if (data.role === "ADMIN") {
+            router.replace("/admin");
+          } else {
+            router.replace("/dashboard");
+          }
+        }
+      } catch (err) {
+        console.error("Check login failed:", err);
+      }
     }
+
+    checkUser();
   }, [router]);
 
   async function submit(e: React.FormEvent) {
@@ -26,16 +41,41 @@ export default function LoginPage() {
       const res = await fetch("/api/login", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        credentials: "include", // ✅ allow cookies
+        credentials: "include",
         body: JSON.stringify({ email, password }),
       });
 
       const data = await res.json();
       if (!res.ok) throw new Error(data?.error || "Login failed");
 
-      // Wait briefly for cookie to register
+      // If the server returned the token in the JSON body, persist it in
+      // localStorage so client code can attach it as an Authorization header
+      // for subsequent API calls (fallback to cookies).
+      try {
+        if (data?.token) {
+          localStorage.setItem("rh_token_client", data.token);
+        }
+      } catch (e) {
+        // localStorage may be unavailable in some environments; ignore.
+        console.warn("Could not persist token to localStorage:", e);
+      }
+
+      // ✅ Wait for cookie to be available
       await new Promise((resolve) => setTimeout(resolve, 200));
-      window.location.href = "/dashboard";
+
+      // Fetch user info after login
+      const meRes = await fetch("/api/me", { credentials: "include" });
+      const meData = await meRes.json();
+
+      if (meRes.ok && meData.role) {
+        if (meData.role === "ADMIN") {
+          router.replace("/admin");
+        } else {
+          router.replace("/dashboard");
+        }
+      } else {
+        setError("Failed to determine user role");
+      }
     } catch (err: any) {
       setError(err.message || "Something went wrong");
     } finally {
@@ -46,9 +86,7 @@ export default function LoginPage() {
   return (
     <section
       className="min-h-screen flex items-center justify-center bg-cover bg-center p-4"
-      style={{
-        backgroundImage: 'url("/full-shot-man-carrying-baggage.jpg")',
-      }}
+      style={{ backgroundImage: 'url("/full-shot-man-carrying-baggage.jpg")' }}
     >
       <div className="backdrop-blur-md bg-black/40 w-full max-w-sm rounded-2xl p-8 space-y-4 text-white shadow-xl border border-white/10">
         <h1 className="text-2xl font-semibold text-center">Welcome back</h1>

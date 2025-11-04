@@ -29,7 +29,7 @@ export async function loginUser(email: string, password: string) {
   });
 
   (await cookies()).set({
-    name: "auth_token",
+    name: "rh_token",
     value: token,
     httpOnly: true,
     sameSite: "lax",
@@ -60,7 +60,7 @@ export async function registerUser(
   });
 
   (await cookies()).set({
-    name: "auth_token",
+    name: "rh_token",
     value: token,
     httpOnly: true,
     sameSite: "lax",

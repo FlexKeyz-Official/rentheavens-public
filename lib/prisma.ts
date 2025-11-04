@@ -1,13 +1,66 @@
 import { PrismaClient } from "@prisma/client";
 
-const globalForPrisma = global as unknown as { prisma: PrismaClient };
+declare global {
+  // eslint-disable-next-line no-var
+  var prisma: PrismaClient | undefined;
+}
 
-export const prisma =
-  globalForPrisma.prisma ||
-  new PrismaClient({
-    log: ["error", "warn"],
+const prismaClientSingleton = () => {
+  return new PrismaClient({
+    log: ['error', 'warn'],
+    datasources: {
+      db: {
+        url: process.env.DATABASE_URL
+      }
+    },
+    errorFormat: 'pretty',
+    // Keep constructor options minimal — advanced pool settings are not
+    // supported via the PrismaClient constructor. Connection tuning should
+    // be provided via the DATABASE_URL (pgBouncer params) or platform config.
   });
+};
 
-if (process.env.NODE_ENV !== "production") globalForPrisma.prisma = prisma;
+// PrismaClient is attached to the `global` object in development to prevent
+// exhausting your database connection limit.
+const prisma = global.prisma ?? prismaClientSingleton();
+
+async function reconnectWithBackoff(attempt = 1, maxAttempts = 5) {
+  const backoffMs = Math.min(1000 * Math.pow(2, attempt - 1), 10000); // Max 10 second delay
+  console.log(`Attempting to reconnect (attempt ${attempt}/${maxAttempts})...`);
+  await new Promise(resolve => setTimeout(resolve, backoffMs));
+  
+  try {
+    await prisma.$connect();
+    console.log('Successfully reconnected to the database');
+    return true;
+  } catch (error) {
+    console.error(`Reconnection attempt ${attempt} failed:`, error);
+    if (attempt < maxAttempts) {
+      return reconnectWithBackoff(attempt + 1, maxAttempts);
+    }
+    return false;
+  }
+}
+
+export async function connectPrisma() {
+  try {
+    await prisma.$connect();
+    console.log('Successfully connected to the database');
+  } catch (error) {
+    console.error('Failed to connect to the database:', error);
+    // Attempt reconnection with backoff and return the result
+    return reconnectWithBackoff();
+  }
+}
+
+// Disconnect Prisma Client on app termination
+process.on('beforeExit', async () => {
+  await prisma.$disconnect();
+});
+
+if (process.env.NODE_ENV !== 'production') {
+  global.prisma = prisma;
+}
 
 export default prisma;
+export { prisma };

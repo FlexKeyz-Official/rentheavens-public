@@ -1,53 +1,71 @@
 "use client";
-import Link from "next/link";
 
-const categories = [
-  {
-    name: "Apartments",
-    img: "https://images.unsplash.com/photo-1502672260266-1c1ef2d93688",
-    href: "/listings?category=apartments",
-  },
-  {
-    name: "Hostels",
-    img: "https://images.unsplash.com/photo-1522708323590-d24dbb6b0267",
-    href: "/listings?category=hostels",
-  },
-  {
-    name: "Vacation Homes",
-    img: "https://images.unsplash.com/photo-1505693416388-ac5ce068fe85",
-    href: "/listings?category=vacation",
-  },
-  {
-    name: "Commercial Spaces",
-    img: "https://images.unsplash.com/photo-1508804185872-d7badad00f7d",
-    href: "/listings?category=commercial",
-  },
-];
+import Link from "next/link";
+import { useEffect, useState } from "react";
+
+type Category = {
+  id: string;
+  name: string;
+  description?: string | null;
+  image?: string;
+  images?: string[];
+};
 
 export default function Categories() {
+  const [categories, setCategories] = useState<Category[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    async function fetchCategories() {
+      try {
+        const res = await fetch("/api/categories");
+        if (!res.ok) throw new Error("Failed to fetch categories");
+        const data = await res.json();
+        setCategories(data.categories || []);
+      } catch (err) {
+        console.error("Failed to load categories:", err);
+        setCategories([]);
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    fetchCategories();
+  }, []);
+
+  if (loading) return <p className="text-white mt-20 text-center">Loading...</p>;
+
+  if (categories.length === 0)
+    return <p className="text-white mt-20 text-center">No categories available.</p>;
+
   return (
     <section className="relative z-10 max-w-7xl mx-auto mt-20 px-6 pb-20">
-      <h2 className="text-3xl md:text-4xl font-bold text-white mb-8">
-        Explore by Category
-      </h2>
+      <h2 className="text-3xl md:text-4xl font-bold text-white mb-8">Explore by Category</h2>
 
-      <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
         {categories.map((cat) => (
-          <Link key={cat.name} href={cat.href}>
-            <div className="group relative h-40 rounded-xl overflow-hidden shadow-lg cursor-pointer">
-              <img
-                src={cat.img}
-                alt={cat.name}
-                className="absolute w-full h-full object-cover group-hover:scale-110 transition duration-500"
-              />
-              <div
-                className="absolute inset-0 bg-gradient-to-t 
-                from-black/70 via-black/20 to-transparent"
-              />
-              <div className="absolute bottom-3 left-3 text-white font-semibold text-lg">
-                {cat.name}
+          <Link
+            href={`/categories/${cat.id}`}
+            key={cat.id}
+            className="block bg-white/5 p-4 rounded-lg shadow-sm hover:bg-white/10 transition-all duration-200 transform hover:scale-105"
+          >
+            {cat.image && (
+              <div className="w-full h-32 mb-4 rounded-lg overflow-hidden bg-black/20">
+                <img
+                  src={cat.image}
+                  alt={cat.name}
+                  className="w-full h-full object-cover transform transition-transform duration-500 hover:scale-110"
+                  onError={(e) => {
+                    console.warn(`Failed to load category image: ${cat.image}`);
+                    (e.target as HTMLImageElement).style.display = 'none';
+                  }}
+                />
               </div>
-            </div>
+            )}
+            <h3 className="text-white font-semibold text-lg">{cat.name}</h3>
+            {cat.description && (
+              <p className="text-gray-200 text-sm mt-2">{cat.description}</p>
+            )}
           </Link>
         ))}
       </div>

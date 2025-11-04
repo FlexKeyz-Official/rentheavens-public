@@ -1,0 +1,174 @@
+import { NextResponse, type NextRequest } from "next/server";
+import prisma from "@/lib/prisma";
+import jwt from "jsonwebtoken";
+import path from "path";
+import fs from "fs";
+
+function slugify(input: string) {
+  return input
+    .toLowerCase()
+    .trim()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "");
+}
+
+// ---------------------------
+// GET: Fetch listing details
+// ---------------------------
+export async function GET(req: NextRequest, { params }: { params: { id: string } }) {
+  try {
+    const resolvedParams = (params as any) && typeof (params as any).then === "function" ? await (params as any) : params;
+    const { id } = resolvedParams as { id: string };
+    
+    // Get the listing with owner info; fetch category separately to match Prisma schema
+    let listing = await prisma.rentHeavenUnit.findUnique({
+      where: { id },
+      include: {
+        owner: {
+          select: {
+            email: true,
+          }
+        }
+      }
+    });
+
+    if (!listing) {
+      return NextResponse.json({ error: "Listing not found" }, { status: 404 });
+    }
+
+    // If the unit has a categoryId relationship field, load the category separately
+    if ((listing as any).categoryId) {
+      const category = await prisma.category.findUnique({
+        where: { id: (listing as any).categoryId },
+        select: { id: true, name: true }
+      });
+      // attach category to the listing object for the response
+      listing = { ...listing, category: category ?? undefined } as any;
+    }
+
+    // Augment with images from filesystem
+    try {
+      const slug = slugify(listing!.title);
+      const folder = `${slug}-${listing!.id}`;
+      const dir = path.join(process.cwd(), "public/listings", folder);
+      
+      if (fs.existsSync(dir)) {
+        const files = fs.readdirSync(dir).filter(Boolean);
+        const images = files.map((f) => `/listings/${folder}/${f}`);
+        return NextResponse.json({ 
+          listing: { 
+            ...listing, 
+            images, 
+            image: listing!.image || images[0]
+          } 
+        });
+      }
+    } catch (e) {
+      console.warn("Failed to read listing images:", e);
+    }
+
+    // Return listing without images if no filesystem images found
+    return NextResponse.json({ listing });
+
+  } catch (err) {
+    console.error("[GET] /api/listings/[id] error:", err);
+    return NextResponse.json(
+      { error: "Failed to fetch listing" },
+      { status: 500 }
+    );
+  }
+}
+
+// ---------------------------
+// Verify ADMIN Middleware
+// ---------------------------
+function verifyAdmin(req: NextRequest) {
+  // Support token from either the httpOnly cookie (preferred) or an
+  // Authorization: Bearer <token> header (fallback) so client-side tools
+  // that can't send cookies can still authenticate.
+  const cookieToken = req.cookies.get("rh_token")?.value;
+  const header = req.headers.get("authorization") || "";
+  // Helpful debug: report whether we saw a cookie or header. We avoid
+  // logging token values to keep secrets out of logs.
+  try {
+    // Only log in dev to avoid noise in production
+    if (process.env.NODE_ENV !== "production") {
+      console.info(
+        `[verifyAdmin] cookie present=${!!cookieToken} headerPresent=${!!header}`
+      );
+    }
+  } catch (e) {
+    /* ignore logging failures */
+  }
+  const bearerToken = header.startsWith("Bearer ") ? header.replace(/^Bearer\s+/i, "") : undefined;
+
+  const token = cookieToken || bearerToken;
+  if (!token) throw new Error("Unauthorized: Missing token");
+
+  const decoded = jwt.verify(token, process.env.JWT_SECRET!) as { role?: string };
+  if (decoded.role !== "ADMIN") throw new Error("Forbidden: Admins only");
+
+  return decoded;
+}
+
+// ---------------------------
+// PATCH: Approve / Reject / Pending
+// ---------------------------
+export async function PATCH(
+  req: NextRequest,
+  { params }: { params: { id: string } }
+) {
+  try {
+    verifyAdmin(req);
+    // In some Next versions `params` may be a Promise - await to be safe
+    const resolvedParams = (params as any) && typeof (params as any).then === "function" ? await (params as any) : params;
+    const { id } = resolvedParams as { id: string };
+    const { status } = await req.json();
+
+    // Validate enum
+    const validStatuses = ["PENDING", "APPROVED", "REJECTED"];
+    if (!validStatuses.includes(status)) {
+      return NextResponse.json(
+        { error: "Invalid status value. Must be PENDING, APPROVED, or REJECTED." },
+        { status: 400 }
+      );
+    }
+
+    const updatedListing = await prisma.rentHeavenUnit.update({
+      where: { id },
+      data: { status }, // enum field automatically enforced by Prisma
+    });
+
+    return NextResponse.json({ success: true, updatedListing });
+  } catch (err: any) {
+    console.error("❌ PATCH ERROR:", err);
+    return NextResponse.json(
+      { error: err.message || "Failed to update listing" },
+      { status: 400 }
+    );
+  }
+}
+
+// ---------------------------
+// DELETE: Remove a listing
+// ---------------------------
+export async function DELETE(
+  req: NextRequest,
+  { params }: { params: { id: string } }
+) {
+  try {
+    verifyAdmin(req);
+    const resolvedParams = (params as any) && typeof (params as any).then === "function" ? await (params as any) : params;
+    const { id } = resolvedParams as { id: string };
+
+    await prisma.rentHeavenUnit.delete({ where: { id } });
+
+    return NextResponse.json({ success: true });
+  } catch (err: any) {
+    console.error("❌ DELETE ERROR:", err);
+    return NextResponse.json(
+      { error: err.message || "Failed to delete listing" },
+      { status: 400 }
+    );
+  }
+}

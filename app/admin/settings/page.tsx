@@ -1,0 +1,616 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import DashboardLayoutAdmin from "@/components/dashboard/DashboardLayoutAdmin";
+
+interface Listing {
+  id: string;
+  title: string;
+  location: string;
+  price: number;
+  status: string;
+  isPopular?: boolean;
+  image?: string;
+  images?: string[];
+  owner?: { email?: string };
+  category?: { id: string; name: string } | null;
+  categoryId?: string | null;
+  createdAt: string;
+}
+
+interface User {
+  id: string;
+  email: string;
+  role: "USER" | "LANDLORD" | "ADMIN";
+  createdAt: string;
+}
+
+export default function AdminSettingsPage() {
+  const [activeTab, setActiveTab] = useState<"listings" | "users" | "categories">("listings");
+
+  const [listings, setListings] = useState<Listing[]>([]);
+  const [users, setUsers] = useState<User[]>([]);
+
+  const [loadingListings, setLoadingListings] = useState(true);
+  const [loadingUsers, setLoadingUsers] = useState(true);
+
+  // Fetch all listings
+  const fetchListings = async () => {
+    setLoadingListings(true);
+    try {
+      const clientToken = typeof window !== "undefined" ? localStorage.getItem("rh_token_client") : null;
+      const headers: Record<string, string> = {};
+      if (clientToken) headers["Authorization"] = `Bearer ${clientToken}`;
+
+      const res = await fetch("/api/listings", {
+        credentials: "include", // Include cookies
+        headers,
+      });
+      const data = await res.json();
+      setListings(data.listings || []);
+    } catch (err) {
+      console.error(err);
+    } finally {
+      setLoadingListings(false);
+    }
+  };
+
+  // Fetch users
+  const fetchUsers = async () => {
+    setLoadingUsers(true);
+    try {
+      const clientToken = typeof window !== "undefined" ? localStorage.getItem("rh_token_client") : null;
+      const headers: Record<string, string> = { "Content-Type": "application/json" };
+      if (clientToken) headers["Authorization"] = `Bearer ${clientToken}`;
+
+      const res = await fetch("/api/admin/users", { credentials: "include", headers });
+      const data = await res.json();
+      setUsers(data.users || []);
+    } catch (err) {
+      console.error(err);
+    } finally {
+      setLoadingUsers(false);
+    }
+  };
+
+  const [editingListing, setEditingListing] = useState<Listing | null>(null);
+  const [categories, setCategories] = useState<Array<{ id: string; name: string; description?: string; image?: string; images?: string[] }>>([]);
+  const [loadingCategories, setLoadingCategories] = useState(true);
+  const [editingCategory, setEditingCategory] = useState<{ id: string; name: string; description?: string; image?: string } | null>(null);
+
+  useEffect(() => {
+    fetchListings();
+    fetchUsers();
+    fetchCategories();
+  }, []);
+
+  const fetchCategories = async () => {
+    setLoadingCategories(true);
+    try {
+      const res = await fetch("/api/categories");
+      const data = await res.json();
+      setCategories(data.categories || []);
+    } catch (err) {
+      console.error("Failed to fetch categories:", err);
+    } finally {
+      setLoadingCategories(false);
+    }
+  };
+
+  const handleDeleteCategory = async (id: string) => {
+    if (!confirm("Are you sure you want to delete this category? This will remove the category and its images.")) return;
+    try {
+      const clientToken = typeof window !== "undefined" ? localStorage.getItem("rh_token_client") : null;
+      const headers: Record<string, string> = {};
+      if (clientToken) headers["Authorization"] = `Bearer ${clientToken}`;
+
+      const res = await fetch(`/api/categories/${id}`, { method: "DELETE", credentials: "include", headers });
+      if (res.ok) fetchCategories();
+      else {
+        const data = await res.json().catch(() => ({}));
+        alert(data?.error || "Failed to delete category");
+      }
+    } catch (err) {
+      console.error(err);
+      alert(err instanceof Error ? err.message : "Failed to delete category");
+    }
+  };
+
+  const handleUpdateCategory = async (id: string, form: HTMLFormElement) => {
+    try {
+      const formData = new FormData(form);
+      const clientToken = typeof window !== "undefined" ? localStorage.getItem("rh_token_client") : null;
+      const headers: Record<string, string> = {};
+      if (clientToken) headers["Authorization"] = `Bearer ${clientToken}`;
+
+      const res = await fetch(`/api/categories/${id}`, { method: "PATCH", credentials: "include", headers, body: formData });
+      const data = await res.json().catch(() => ({}));
+      if (res.ok) {
+        setEditingCategory(null);
+        fetchCategories();
+      } else {
+        alert(data?.error || "Failed to update category");
+      }
+    } catch (err) {
+      console.error(err);
+      alert(err instanceof Error ? err.message : "Failed to update category");
+    }
+  };
+
+  const handleListingAction = async (id: string, action: "APPROVED" | "REJECTED" | "DELETED") => {
+    try {
+      const clientToken = typeof window !== "undefined" ? localStorage.getItem("rh_token_client") : null;
+      const headers: Record<string, string> = { "Content-Type": "application/json" };
+      if (clientToken) headers["Authorization"] = `Bearer ${clientToken}`;
+
+      const method = action === "DELETED" ? "DELETE" : "PATCH";
+      const body = action === "DELETED" ? undefined : JSON.stringify({ status: action });
+
+      const res = await fetch(`/api/admin/listings/${id}`, {
+        method,
+        credentials: "include",
+        headers,
+        body,
+      });
+      if (res.ok) fetchListings();
+    } catch (err) {
+      console.error(err);
+    }
+  };
+
+  const handleTogglePopular = async (id: string, currentPopular: boolean) => {
+    try {
+      const clientToken = typeof window !== "undefined" ? localStorage.getItem("rh_token_client") : null;
+      const headers: Record<string, string> = { "Content-Type": "application/json" };
+      if (clientToken) headers["Authorization"] = `Bearer ${clientToken}`;
+
+      const res = await fetch(`/api/admin/listings/${id}`, {
+        method: "PATCH",
+        credentials: "include",
+        headers,
+        body: JSON.stringify({ isPopular: !currentPopular }),
+      });
+      if (res.ok) fetchListings();
+    } catch (err) {
+      console.error(err);
+    }
+  };
+
+  const handleUpdateListing = async (id: string, updates: Partial<Listing>) => {
+    try {
+      const clientToken = typeof window !== "undefined" ? localStorage.getItem("rh_token_client") : null;
+      const headers: Record<string, string> = { "Content-Type": "application/json" };
+      if (clientToken) headers["Authorization"] = `Bearer ${clientToken}`;
+
+      const res = await fetch(`/api/admin/listings/${id}`, {
+        method: "PATCH",
+        credentials: "include",
+        headers,
+        body: JSON.stringify(updates),
+      });
+      if (res.ok) {
+        fetchListings();
+        setEditingListing(null);
+      }
+    } catch (err) {
+      console.error(err);
+    }
+  };
+
+  const handleRoleChange = async (userId: string, newRole: string) => {
+    try {
+      const clientToken = typeof window !== "undefined" ? localStorage.getItem("rh_token_client") : null;
+      const headers: Record<string, string> = { "Content-Type": "application/json" };
+      if (clientToken) headers["Authorization"] = `Bearer ${clientToken}`;
+
+      const res = await fetch(`/api/admin/users/${userId}`, {
+        method: "PATCH",
+        credentials: "include",
+        headers,
+        body: JSON.stringify({ role: newRole }),
+      });
+      if (res.ok) fetchUsers();
+    } catch (err) {
+      console.error(err);
+    }
+  };
+
+  const roles = ["USER", "LANDLORD", "ADMIN"];
+
+  return (
+    <DashboardLayoutAdmin>
+      <div className="space-y-6">
+        <h1 className="text-2xl font-bold">Admin Settings</h1>
+
+        <div className="bg-white rounded-lg shadow">
+          {/* Tab Navigation */}
+          <div className="flex items-center border-b p-4">
+            <div className="flex space-x-4">
+              <button
+                className={`px-4 py-2 rounded ${activeTab === "listings" ? "bg-blue-600 text-white" : "bg-gray-100"}`}
+                onClick={() => setActiveTab("listings")}
+              >
+                Listings
+              </button>
+              <button
+                className={`px-4 py-2 rounded ${activeTab === "users" ? "bg-blue-600 text-white" : "bg-gray-100"}`}
+                onClick={() => setActiveTab("users")}
+              >
+                Users
+              </button>
+              <button
+                className={`px-4 py-2 rounded ${activeTab === "categories" ? "bg-blue-600 text-white" : "bg-gray-100"}`}
+                onClick={() => setActiveTab("categories")}
+              >
+                Categories
+              </button>
+            </div>
+          </div>
+
+          {/* Listings Management */}
+          {activeTab === "listings" && (
+            <div className="p-4">
+              <div className="overflow-x-auto">
+                {loadingListings ? (
+                  <p className="text-center py-4">Loading listings...</p>
+                ) : (
+                  <>
+                    <table className="min-w-full">
+                      <thead>
+                        <tr className="bg-gray-50">
+                          <th className="px-4 py-2 text-left">Title</th>
+                          <th className="px-4 py-2 text-left">Location</th>
+                          <th className="px-4 py-2 text-left">Price</th>
+                          <th className="px-4 py-2 text-left">Status</th>
+                          <th className="px-4 py-2 text-left">Owner</th>
+                          <th className="px-4 py-2 text-left">Featured</th>
+                          <th className="px-4 py-2 text-left">Actions</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {listings.map((listing) => (
+                          <tr key={listing.id} className="border-t">
+                            <td className="px-4 py-2">{listing.title}</td>
+                            <td className="px-4 py-2">{listing.location}</td>
+                            <td className="px-4 py-2">GH₵{listing.price}</td>
+                            <td className="px-4 py-2">
+                              <span className={`px-2 py-1 rounded text-sm ${
+                                listing.status === "APPROVED"
+                                  ? "bg-green-100 text-green-800"
+                                  : listing.status === "REJECTED"
+                                  ? "bg-red-100 text-red-800"
+                                  : "bg-yellow-100 text-yellow-800"
+                              }`}>
+                                {listing.status}
+                              </span>
+                            </td>
+                            <td className="px-4 py-2">{listing.owner?.email ?? "-"}</td>
+                            <td className="px-4 py-2">
+                              {listing.isPopular ? (
+                                <span className="px-2 py-1 text-sm bg-yellow-100 text-yellow-800 rounded">
+                                  Featured
+                                </span>
+                              ) : "-"}
+                            </td>
+                            <td className="px-4 py-2">
+                              <div className="flex space-x-2">
+                                {listing.status === "PENDING" ? (
+                                  <>
+                                    <button
+                                      onClick={() => handleListingAction(listing.id, "APPROVED")}
+                                      className="px-2 py-1 bg-green-500 text-white rounded hover:bg-green-600"
+                                    >
+                                      Approve
+                                    </button>
+                                    <button
+                                      onClick={() => handleListingAction(listing.id, "REJECTED")}
+                                      className="px-2 py-1 bg-red-500 text-white rounded hover:bg-red-600"
+                                    >
+                                      Reject
+                                    </button>
+                                  </>
+                                ) : (
+                                  <>
+                                    <button
+                                      onClick={() => setEditingListing(listing)}
+                                      className="px-2 py-1 bg-blue-500 text-white rounded hover:bg-blue-600"
+                                    >
+                                      Edit
+                                    </button>
+                                    <button
+                                      onClick={() => handleTogglePopular(listing.id, !!listing.isPopular)}
+                                      className={`px-2 py-1 rounded ${
+                                        listing.isPopular
+                                          ? "bg-yellow-500 hover:bg-yellow-600"
+                                          : "bg-gray-500 hover:bg-gray-600"
+                                      } text-white`}
+                                    >
+                                      {listing.isPopular ? "Un-Feature" : "Feature"}
+                                    </button>
+                                    <button
+                                      onClick={() => handleListingAction(listing.id, "DELETED")}
+                                      className="px-2 py-1 bg-red-500 text-white rounded hover:bg-red-600"
+                                    >
+                                      Delete
+                                    </button>
+                                  </>
+                                )}
+                              </div>
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+
+                    {/* Edit Listing Modal */}
+                    {editingListing && (
+                      <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4">
+                        <div className="bg-white rounded-lg p-6 max-w-2xl w-full">
+                          <h3 className="text-lg font-bold mb-4">Edit Listing</h3>
+                          <div className="space-y-4">
+                            <div>
+                              <label className="block text-sm font-medium mb-1">Title</label>
+                              <input
+                                type="text"
+                                value={editingListing.title}
+                                onChange={(e) =>
+                                  setEditingListing({
+                                    ...editingListing,
+                                    title: e.target.value,
+                                  })
+                                }
+                                className="w-full p-2 border rounded"
+                              />
+                            </div>
+                            <div>
+                              <label className="block text-sm font-medium mb-1">Location</label>
+                              <input
+                                type="text"
+                                value={editingListing.location}
+                                onChange={(e) =>
+                                  setEditingListing({
+                                    ...editingListing,
+                                    location: e.target.value,
+                                  })
+                                }
+                                className="w-full p-2 border rounded"
+                              />
+                            </div>
+                            <div>
+                              <label className="block text-sm font-medium mb-1">Price (GH₵)</label>
+                              <input
+                                type="number"
+                                value={editingListing.price}
+                                onChange={(e) =>
+                                  setEditingListing({
+                                    ...editingListing,
+                                    price: parseFloat(e.target.value),
+                                  })
+                                }
+                                className="w-full p-2 border rounded"
+                              />
+                            </div>
+                            <div>
+                              <label className="block text-sm font-medium mb-1">Category</label>
+                              <select
+                                value={editingListing.categoryId ?? editingListing.category?.id ?? ""}
+                                onChange={(e) =>
+                                  setEditingListing({
+                                    ...editingListing,
+                                    categoryId: e.target.value || null,
+                                    category:
+                                      categories.find((c) => c.id === e.target.value) || null,
+                                  })
+                                }
+                                className="w-full p-2 border rounded"
+                              >
+                                <option value="">(None)</option>
+                                {categories.map((cat) => (
+                                  <option key={cat.id} value={cat.id}>
+                                    {cat.name}
+                                  </option>
+                                ))}
+                              </select>
+                            </div>
+                          </div>
+                          <div className="flex justify-end space-x-3 mt-6">
+                            <button
+                              onClick={() => setEditingListing(null)}
+                              className="px-4 py-2 bg-gray-100 rounded hover:bg-gray-200"
+                            >
+                              Cancel
+                            </button>
+                            <button
+                              onClick={() =>
+                                handleUpdateListing(editingListing.id, {
+                                  title: editingListing.title,
+                                  location: editingListing.location,
+                                  price: editingListing.price,
+                                  categoryId: editingListing.categoryId ?? editingListing.category?.id ?? null,
+                                })
+                              }
+                              className="px-4 py-2 bg-blue-500 text-white rounded hover:bg-blue-600"
+                            >
+                              Save Changes
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+                    )}
+                  </>
+                )}
+              </div>
+            </div>
+          )}
+
+          {/* Users Management */}
+          {activeTab === "users" && (
+            <div className="p-4">
+              <div className="overflow-x-auto">
+                {loadingUsers ? (
+                  <p className="text-center py-4">Loading users...</p>
+                ) : (
+                  <table className="min-w-full">
+                    <thead>
+                      <tr className="bg-gray-50">
+                        <th className="px-4 py-2 text-left">Email</th>
+                        <th className="px-4 py-2 text-left">Role</th>
+                        <th className="px-4 py-2 text-left">Joined</th>
+                        <th className="px-4 py-2 text-left">Actions</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {users.map((user) => (
+                        <tr key={user.id} className="border-t">
+                          <td className="px-4 py-2">{user.email}</td>
+                          <td className="px-4 py-2">
+                            <select
+                              value={user.role}
+                              onChange={(e) => handleRoleChange(user.id, e.target.value)}
+                              className="p-1 border rounded"
+                            >
+                              {roles.map((role) => (
+                                <option key={role} value={role}>
+                                  {role}
+                                </option>
+                              ))}
+                            </select>
+                          </td>
+                          <td className="px-4 py-2">
+                            {new Date(user.createdAt).toLocaleDateString()}
+                          </td>
+                          <td className="px-4 py-2">
+                            {/* Add user actions here if needed */}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                )}
+              </div>
+            </div>
+          )}
+
+          {/* Categories Management */}
+          {activeTab === "categories" && (
+            <div className="p-4">
+              <div className="flex justify-between items-center mb-4">
+                <h3 className="text-lg font-semibold">Categories</h3>
+                <div>
+                  {/* There's a separate category create form elsewhere; if desired add create here later */}
+                </div>
+              </div>
+
+              <div className="overflow-x-auto">
+                {loadingCategories ? (
+                  <p className="text-center py-4">Loading categories...</p>
+                ) : (
+                  <table className="min-w-full">
+                    <thead>
+                      <tr className="bg-gray-50">
+                        <th className="px-4 py-2 text-left">Image</th>
+                        <th className="px-4 py-2 text-left">Name</th>
+                        <th className="px-4 py-2 text-left">Description</th>
+                        <th className="px-4 py-2 text-left">Actions</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {categories.map((cat) => (
+                        <tr key={cat.id} className="border-t">
+                          <td className="px-4 py-2">
+                            {/* Try to show a thumbnail if available; API may include image property */}
+                            {/* categories array may be simple {id,name} — if you extend API to include image, use it here */}
+                            <div className="w-16 h-10 bg-gray-100 rounded overflow-hidden flex items-center justify-center">
+                              {cat.image ? (
+                                <img 
+                                  src={cat.image} 
+                                  alt={cat.name} 
+                                  className="object-cover w-full h-full"
+                                  onError={(e) => {
+                                    console.warn(`Failed to load category image: ${cat.image}`);
+                                    (e.target as HTMLImageElement).style.display = 'none';
+                                  }}
+                                />
+                              ) : (
+                                <span className="text-gray-400 text-sm">No image</span>
+                              )}
+                            </div>
+                          </td>
+                          <td className="px-4 py-2">{cat.name}</td>
+                          <td className="px-4 py-2">{cat.description || '-'}</td>
+                          <td className="px-4 py-2">
+                            <div className="flex space-x-2">
+                              <button
+                                onClick={() => setEditingCategory({ 
+                                  id: cat.id, 
+                                  name: cat.name,
+                                  description: cat.description,
+                                  image: cat.image 
+                                })}
+                                className="px-2 py-1 bg-blue-500 text-white rounded hover:bg-blue-600"
+                              >
+                                Edit
+                              </button>
+                              <button
+                                onClick={() => handleDeleteCategory(cat.id)}
+                                className="px-2 py-1 bg-red-500 text-white rounded hover:bg-red-600"
+                              >
+                                Delete
+                              </button>
+                            </div>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                )}
+              </div>
+
+              {/* Edit Category Modal */}
+              {editingCategory && (
+                <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4">
+                  <div className="bg-white rounded-lg p-6 max-w-2xl w-full">
+                    <h3 className="text-lg font-bold mb-4">Edit Category</h3>
+                    <form
+                      onSubmit={(e) => {
+                        e.preventDefault();
+                        const form = e.currentTarget as HTMLFormElement;
+                        if (!editingCategory?.id) return;
+                        handleUpdateCategory(editingCategory.id, form);
+                      }}
+                    >
+                      <div className="space-y-4">
+                        <div>
+                          <label className="block text-sm font-medium mb-1">Name</label>
+                          <input
+                            name="name"
+                            defaultValue={editingCategory.name}
+                            onChange={(e) => setEditingCategory({ ...editingCategory, name: e.target.value })}
+                            className="w-full p-2 border rounded"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-sm font-medium mb-1">Description</label>
+                          <textarea name="description" defaultValue={editingCategory.description ?? ""} onChange={(e) => setEditingCategory({ ...editingCategory, description: e.target.value })} className="w-full p-2 border rounded" />
+                        </div>
+                        <div>
+                          <label className="block text-sm font-medium mb-1">Image</label>
+                          <input type="file" name="image" accept="image/*" className="w-full" />
+                        </div>
+                      </div>
+
+                      <div className="flex justify-end space-x-3 mt-6">
+                        <button onClick={() => setEditingCategory(null)} type="button" className="px-4 py-2 bg-gray-100 rounded hover:bg-gray-200">Cancel</button>
+                        <button type="submit" className="px-4 py-2 bg-blue-500 text-white rounded hover:bg-blue-600">Save Changes</button>
+                      </div>
+                    </form>
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+      </div>
+    </DashboardLayoutAdmin>
+  );
+}

@@ -7,6 +7,7 @@
 generator client {
   provider      = "prisma-client-js"
   engineType    = "node-api"
+  previewFeatures = ["relationJoins"]
 }
 
 
@@ -54,6 +55,9 @@ model RentHeavenUnit {
   price        Float
   location     String
   image        String?
+  isPopular    Boolean           @default(false)
+  categoryId   String?
+  category     Category?         @relation(fields: [categoryId], references: [id])
   status       ListingStatus     @default(PENDING) // 🆕 admin must approve before live
   createdAt    DateTime          @default(now())
 
@@ -84,4 +88,14 @@ model Application {
 
   unit      RentHeavenUnit @relation("UnitApplications", fields: [unitId], references: [id])
   user      User           @relation("UserApplications", fields: [userId], references: [id])
+}
+
+// Categories for grouping listings
+model Category {
+  id          String   @id @default(cuid())
+  name        String   @unique
+  description String?
+  image       String?
+  createdAt   DateTime @default(now())
+  units       RentHeavenUnit[]
 }

@@ -1,0 +1,99 @@
+"use client";
+
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { useState } from "react";
+import {
+  LayoutDashboard,
+  MessageSquare,
+  Heart,
+  FileText,
+  Settings,
+  Shield,
+  Bell,
+  Menu,
+  X,
+} from "lucide-react";
+
+import DashboardHeader from "@/components/dashboard/DashboardHeader";
+
+const menu = [
+  { name: "Overview", href: "/dashboard/overview", icon: LayoutDashboard },
+  { name: "Messages", href: "/dashboard/messages", icon: MessageSquare },
+  { name: "Favorites", href: "/dashboard/favorites", icon: Heart },
+  { name: "Applications", href: "/dashboard/applications", icon: FileText },
+  { name: "Settings", href: "/dashboard/settings", icon: Settings },
+  { name: "Security", href: "/dashboard/security", icon: Shield },
+  { name: "Notifications", href: "/dashboard/notifications", icon: Bell },
+];
+
+export default function DashboardLayout({ children }: { children: React.ReactNode }) {
+  const pathname = usePathname();
+  const [open, setOpen] = useState(false);
+
+  return (
+    <div className="relative flex w-full min-h-screen bg-gray-100">
+      {/* Overlay for mobile */}
+      {open && <div className="fixed inset-0 bg-black/50 z-40 md:hidden" onClick={() => setOpen(false)} />}
+
+      {/* Sidebar */}
+      <aside
+        className={`fixed inset-y-0 left-0 z-50 w-64 bg-white shadow-lg
+          transform transition-transform duration-300 ease-in-out
+          ${open ? "translate-x-0" : "-translate-x-full"}
+          md:static md:translate-x-0
+          flex flex-col h-screen pt-[60px]
+        `}
+      >
+        <div className="flex-1 overflow-y-auto px-6 py-8">
+          <div className="flex justify-between items-center mb-6">
+            <h2 className="text-xl font-bold text-purple-600">Dashboard</h2>
+            <button className="md:hidden text-gray-700 hover:text-gray-900" onClick={() => setOpen(false)}>
+              <X size={22} />
+            </button>
+          </div>
+
+          <nav className="flex flex-col gap-1">
+            {menu.map((item) => {
+              const Icon = item.icon;
+              const active = pathname.startsWith(item.href);
+              return (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  className={`flex items-center gap-3 px-4 py-3 rounded-lg font-medium transition-colors
+                    ${active ? "bg-purple-600 text-white" : "text-gray-700 hover:bg-gray-100"}`}
+                  onClick={() => setOpen(false)}
+                >
+                  <Icon size={20} />
+                  <span>{item.name}</span>
+                </Link>
+              );
+            })}
+          </nav>
+        </div>
+      </aside>
+
+      {/* Mobile menu toggle */}
+      <button
+        className="fixed top-[70px] left-4 z-40 p-2.5 rounded-lg bg-purple-600 text-white md:hidden
+          hover:bg-purple-700 focus:outline-none focus:ring-2 focus:ring-purple-500 focus:ring-offset-2 shadow-lg"
+        onClick={() => setOpen(true)}
+        aria-label="Open menu"
+      >
+        <Menu size={24} />
+      </button>
+
+      {/* Main content */}
+      <div className="flex-1 flex flex-col min-h-screen">
+        {/* Dashboard header */}
+        <DashboardHeader onOpenSidebar={() => setOpen(true)} />
+
+        {/* Page content */}
+        <main className="flex-1 px-4 py-4 md:px-8 md:py-6 max-w-7xl mx-auto w-full">
+          {children}
+        </main>
+      </div>
+    </div>
+  );
+}
