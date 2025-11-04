@@ -84,12 +84,16 @@ export async function POST(req: Request) {
       const filename = `${i + 1}-${timestamp}-${safeName}`;
       const filepath = path.join(uploadDir, filename);
 
-      // file is a Web File/Blob; convert to Buffer then write
-      const arrayBuffer = await file.arrayBuffer();
-      const buffer = Buffer.from(arrayBuffer);
-      fs.writeFileSync(filepath, buffer);
-
-      savedFiles.push(`/listings/${folderName}/${filename}`);
+      try {
+        // file is a Web File/Blob; convert to Buffer then write
+        const arrayBuffer = await file.arrayBuffer();
+        const buffer = Buffer.from(arrayBuffer);
+        fs.writeFileSync(filepath, buffer);
+        savedFiles.push(`/listings/${folderName}/${filename}`);
+      } catch (fileErr) {
+        console.error(`Failed to save image file: ${filename}`, fileErr);
+        return NextResponse.json({ error: `Failed to save image file: ${filename}` }, { status: 500 });
+      }
     }
 
     // If we saved at least one file, set primary image to the first
