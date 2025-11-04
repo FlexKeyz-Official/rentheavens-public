@@ -79,9 +79,17 @@ export async function POST(req: Request) {
     for (let i = 0; i < Math.min(fileList.length, MAX); i++) {
       const file = fileList[i];
       const timestamp = Date.now();
-      const originalName = (file.name as string) || `${timestamp}.jpg`;
-      const safeName = originalName.replace(/[^a-zA-Z0-9.\-]/g, "_");
-      const filename = `${i + 1}-${timestamp}-${safeName}`;
+      let originalName = file.name as string;
+      if (!originalName || typeof originalName !== "string") {
+        // If no name, fallback to timestamp with no extension
+        originalName = `${timestamp}`;
+      }
+      // Preserve extension if present
+      const extMatch = originalName.match(/\.[a-zA-Z0-9]+$/);
+      const ext = extMatch ? extMatch[0] : "";
+      const baseName = originalName.replace(/\.[a-zA-Z0-9]+$/, "");
+      const safeBase = baseName.replace(/[^a-zA-Z0-9\-_.]/g, "_");
+      const filename = `${i + 1}-${timestamp}-${safeBase}${ext}`;
       const filepath = path.join(uploadDir, filename);
 
       try {
