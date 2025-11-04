@@ -49,9 +49,11 @@ export default function Navbar() {
       try {
         const res = await fetch("/api/me", { credentials: "include" });
         const data = await res.json();
-        if (data?.user) {
+        // Support both { user } and direct user payload shapes
+        const user = data?.user ?? data;
+        if (user && (user.id || user.email)) {
           setIsLoggedIn(true);
-          setUserRole(data.user.role);
+          setUserRole(user.role ?? null);
         } else {
           setIsLoggedIn(false);
           setUserRole(null);

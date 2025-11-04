@@ -45,10 +45,8 @@ export async function GET(req: Request) {
       return NextResponse.json({ error: "User not found" }, { status: 404 });
     }
 
-    return NextResponse.json({
-      ...user,
-      role: user.role // Explicitly include role in response
-    });
+    // Return user wrapped in an object for client compatibility
+    return NextResponse.json({ user });
   } catch (err: any) {
     console.error("❌ /api/me ERROR:", err);
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
