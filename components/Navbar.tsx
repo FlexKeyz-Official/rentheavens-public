@@ -48,12 +48,30 @@ export default function Navbar() {
     const checkAuth = async () => {
       try {
         const res = await fetch("/api/me", { credentials: "include" });
-        const data = await res.json();
+        const text = await res.text();
+        let data: any = {};
+        try {
+          data = text ? JSON.parse(text) : {};
+        } catch (e) {
+          console.warn('Could not parse /api/me response as JSON:', text);
+        }
+
+        console.debug("/api/me response status:", res.status, "body:", data);
+
         // Support both { user } and direct user payload shapes
         const user = data?.user ?? data;
-        if (user && (user.id || user.email)) {
+
+        // If API returned 401/403 or an error, treat as logged out
+        if (!res.ok) {
+          setIsLoggedIn(false);
+          setUserRole(null);
+        } else if (user && (user.id || user.email)) {
           setIsLoggedIn(true);
           setUserRole(user.role ?? null);
+        } else if (data?.token) {
+          // Some endpoints may return a token alongside user info
+          setIsLoggedIn(true);
+          setUserRole(data.role ?? null);
         } else {
           setIsLoggedIn(false);
           setUserRole(null);

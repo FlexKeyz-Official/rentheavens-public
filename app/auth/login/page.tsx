@@ -17,8 +17,11 @@ export default function LoginPage() {
         const res = await fetch("/api/me", { credentials: "include" });
         const data = await res.json();
 
-        if (res.ok && data.role) {
-          if (data.role === "ADMIN") {
+        const user = data?.user ?? data;
+
+        if (res.ok && (user?.role || data?.role)) {
+          const role = user?.role ?? data?.role;
+          if (role === "ADMIN") {
             router.replace("/admin");
           } else {
             router.replace("/dashboard");
@@ -67,8 +70,11 @@ export default function LoginPage() {
       const meRes = await fetch("/api/me", { credentials: "include" });
       const meData = await meRes.json();
 
-      if (meRes.ok && meData.role) {
-        if (meData.role === "ADMIN") {
+      const meUser = meData?.user ?? meData;
+
+      if (meRes.ok && (meUser?.role || meData?.role)) {
+        const role = meUser?.role ?? meData?.role;
+        if (role === "ADMIN") {
           router.replace("/admin");
         } else {
           router.replace("/dashboard");
