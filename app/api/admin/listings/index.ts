@@ -16,17 +16,18 @@ export async function GET(req: Request) {
       orderBy: { createdAt: "desc" },
     });
 
-    const formatted = listings.map((l) => ({
-      id: l.id,
-      title: l.title,
-      price: l.price,
-      status: l.status,
-      image: l.image,
-      user: { email: l.owner.email },
-      location: l.location
-        ? `${l.location.country}, ${l.location.city}, ${l.location.town}`
-        : "Unknown", // ✅ safe fallback if no location
-    }));
+    const formatted = listings.map((l) => {
+      const loc = (l as any).location as { country: string; city: string; town: string } | null | undefined;
+      return {
+        id: l.id,
+        title: l.title,
+        price: l.price,
+        status: l.status,
+        image: l.image,
+        user: { email: l.owner.email },
+        location: loc ? `${loc.country}, ${loc.city}, ${loc.town}` : "Unknown",
+      };
+    });
 
     return NextResponse.json({ listings: formatted });
   } catch (error: any) {

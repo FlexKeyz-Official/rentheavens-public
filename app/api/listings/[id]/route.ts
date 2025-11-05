@@ -20,16 +20,13 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
     const resolvedParams = (params as any) && typeof (params as any).then === "function" ? await (params as any) : params;
     const { id } = resolvedParams as { id: string };
     
-    // Get the listing with owner info; fetch category separately to match Prisma schema
+    // Get the listing with owner and location info
     let listing = await prisma.rentHeavenUnit.findUnique({
       where: { id },
       include: {
-        owner: {
-          select: {
-            email: true,
-          }
-        }
-      }
+        owner: { select: { email: true } },
+        location: true,
+      },
     });
 
     if (!listing) {
@@ -46,7 +43,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
       listing = { ...listing, category: category ?? undefined } as any;
     }
 
-    // Augment with images from filesystem
+  // Augment with images from filesystem
     try {
       const slug = slugify(listing!.title);
       const folder = `${slug}-${listing!.id}`;
@@ -55,20 +52,26 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
       if (fs.existsSync(dir)) {
         const files = fs.readdirSync(dir).filter(Boolean);
         const images = files.map((f) => `/listings/${folder}/${f}`);
-        return NextResponse.json({ 
-          listing: { 
-            ...listing, 
-            images, 
-            image: listing!.image || images[0]
-          } 
-        });
+          // Format location into a simple string for clients
+          const locObj = (listing as any).location;
+          const locStr = locObj ? `${locObj.country}, ${locObj.city}, ${locObj.town}` : (listing!.locationId ?? "Unknown");
+          return NextResponse.json({
+            listing: {
+              ...listing,
+              images,
+              image: listing!.image || images[0],
+              location: locStr,
+            },
+          });
       }
     } catch (e) {
       console.warn("Failed to read listing images:", e);
     }
-
     // Return listing without images if no filesystem images found
-    return NextResponse.json({ listing });
+    // Also format location to a string for clients
+    const locObj = (listing as any).location;
+    const locStr = locObj ? `${locObj.country}, ${locObj.city}, ${locObj.town}` : (listing?.locationId ?? "Unknown");
+    return NextResponse.json({ listing: { ...listing, location: locStr } });
 
   } catch (err) {
     console.error("[GET] /api/listings/[id] error:", err);

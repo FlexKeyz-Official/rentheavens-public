@@ -47,12 +47,19 @@ export async function POST(req: Request) {
     const user = await prisma.user.findUnique({ where: { id: userId } });
     const isAdmin = user?.role === 'ADMIN';
 
-    // Prepare nested location connect/create based on whether the provided value looks like an id (UUID) or a name
+    // Prepare nested location connect/create based on whether the provided value looks like an id (UUID) or a structured "country,city,town" string
     const locationValue = (location as string).trim();
     const uuidRegex = /^[0-9a-fA-F-]{36}$/;
-    const locationInput = uuidRegex.test(locationValue)
-      ? { connect: { id: locationValue } }
-      : { create: { name: locationValue, slug: slugify(locationValue) } };
+    let locationInput: any = {};
+    if (uuidRegex.test(locationValue)) {
+      locationInput = { connect: { id: locationValue } };
+    } else if (locationValue.includes(",")) {
+      const [country, city, town] = locationValue.split(",").map((s) => s.trim());
+      locationInput = { create: { country: country || "", city: city || "", town: town || "" } };
+    } else {
+      // fallback: treat as country name only
+      locationInput = { create: { country: locationValue, city: "", town: "" } };
+    }
 
     const listing = await prisma.rentHeavenUnit.create({
       data: {

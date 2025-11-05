@@ -44,7 +44,18 @@ export async function PATCH(
 
     // Handle basic field updates
     if (updates.title) validUpdates.title = updates.title.trim();
-    if (updates.location) validUpdates.location = updates.location.trim();
+    if (updates.location && typeof updates.location === "string") {
+      const locVal = updates.location.trim();
+      if (locVal.includes(",")) {
+        // create new Location and connect
+        const [country, city, town] = locVal.split(",").map((s: string) => s.trim());
+        const created = await prisma.location.create({ data: { country, city, town } });
+        validUpdates.location = { connect: { id: created.id } };
+      } else {
+        // assume it's a location id
+        validUpdates.location = { connect: { id: locVal } };
+      }
+    }
     if (typeof updates.price === "number" && updates.price > 0) {
       validUpdates.price = updates.price;
     }

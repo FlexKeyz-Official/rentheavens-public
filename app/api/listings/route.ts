@@ -87,7 +87,17 @@ export async function GET() {
       return { ...l, images: [], image: l.image || "/placeholder.jpg" };
     });
 
-    return NextResponse.json({ listings: augmented });
+    // Ensure frontend receives a simple string for `location` (many client components expect a string)
+    const formatted = augmented.map((l: any) => {
+      let locStr = "Unknown";
+      if (typeof l.location === "string") locStr = l.location;
+      else if (l.location && typeof l.location === "object") {
+        locStr = `${l.location.country}, ${l.location.city}, ${l.location.town}`;
+      } else if (l.locationId) locStr = l.locationId;
+      return { ...l, location: locStr };
+    });
+
+    return NextResponse.json({ listings: formatted });
   } catch (err) {
     console.error("❌ FETCH LISTINGS ERROR:", err);
     return NextResponse.json(
