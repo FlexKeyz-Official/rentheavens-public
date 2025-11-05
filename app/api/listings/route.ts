@@ -38,9 +38,12 @@ type RentHeavenUnit = {
   id: string;
   title: string;
   price: number;
-  // location may be absent on the DB model (we may store a locationId instead)
-  location?: string | null;
-  // include possible DB fields returned by Prisma
+  location?: {
+    id: string;
+    country: string;
+    city: string;
+    town: string;
+  } | null;
   locationId?: string | null;
   categoryId?: string | null;
   image?: string | null;
@@ -58,6 +61,7 @@ export async function GET() {
     try {
       listings = await prisma.rentHeavenUnit.findMany({
         orderBy: { createdAt: "desc" },
+        include: { location: true },
       });
     } catch (dbErr: any) {
       // If DB is unreachable, log error but continue with empty array
