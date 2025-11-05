@@ -1,4 +1,4 @@
-import Navbar from "@/components/Navbar";
+import Navbar from "../components/Navbar";
 import SearchHero from "@/components/SearchHero";
 import BackgroundSlideshow from "@/components/BackgroundSlideshow";
 import PopularListings from "@/components/PopularListings";
