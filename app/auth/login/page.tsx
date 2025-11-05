@@ -76,8 +76,10 @@ export default function LoginPage() {
         const role = meUser?.role ?? meData?.role;
         if (role === "ADMIN") {
           router.replace("/admin");
+          window.location.reload();
         } else {
           router.replace("/dashboard");
+          window.location.reload();
         }
       } else {
         setError("Failed to determine user role");

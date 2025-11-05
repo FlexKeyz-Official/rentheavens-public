@@ -5,11 +5,10 @@
 // ------------------------------------
 
 generator client {
-  provider      = "prisma-client-js"
-  engineType    = "node-api"
+  provider        = "prisma-client-js"
+  engineType      = "node-api"
   previewFeatures = ["relationJoins"]
 }
-
 
 datasource db {
   provider = "postgresql"
@@ -36,6 +35,15 @@ enum ListingStatus {
 // MODELS
 // ------------------------------------
 
+// Location model for structured country/city/town
+model Location {
+  id      String           @id @default(cuid())
+  country String
+  city    String
+  town    String
+  units   RentHeavenUnit[]
+}
+
 model User {
   id           String           @id @default(cuid())
   email        String           @unique
@@ -50,32 +58,33 @@ model User {
 }
 
 model RentHeavenUnit {
-  id           String            @id @default(cuid())
-  title        String
-  price        Float
-  location     String
-  image        String?
-  isPopular    Boolean           @default(false)
-  categoryId   String?
-  category     Category?         @relation(fields: [categoryId], references: [id])
-  status       ListingStatus     @default(PENDING) // 🆕 admin must approve before live
-  createdAt    DateTime          @default(now())
+  id         String        @id @default(cuid())
+  title      String
+  price      Float
+  locationId String?
+  location   Location?     @relation(fields: [locationId], references: [id])
+  image      String?
+  isPopular  Boolean       @default(false)
+  categoryId String?
+  category   Category?     @relation(fields: [categoryId], references: [id])
+  status     ListingStatus @default(PENDING)
+  createdAt  DateTime      @default(now())
 
   userId       String
-  owner        User              @relation("UserUnits", fields: [userId], references: [id])
-  applications Application[]     @relation("UnitApplications")
-  favorites    Favorite[]        @relation("UnitFavorites")
+  owner        User          @relation("UserUnits", fields: [userId], references: [id])
+  applications Application[] @relation("UnitApplications")
+  favorites    Favorite[]    @relation("UnitFavorites")
 }
 
 model Favorite {
   id        String         @id @default(cuid())
   createdAt DateTime       @default(now())
 
-  userId    String
-  unitId    String
+  userId String
+  unitId String
 
-  unit      RentHeavenUnit @relation("UnitFavorites", fields: [unitId], references: [id])
-  user      User           @relation("UserFavorites", fields: [userId], references: [id])
+  unit RentHeavenUnit @relation("UnitFavorites", fields: [unitId], references: [id])
+  user User           @relation("UserFavorites", fields: [userId], references: [id])
 }
 
 model Application {
@@ -83,19 +92,19 @@ model Application {
   message   String
   createdAt DateTime       @default(now())
 
-  userId    String
-  unitId    String
+  userId String
+  unitId String
 
-  unit      RentHeavenUnit @relation("UnitApplications", fields: [unitId], references: [id])
-  user      User           @relation("UserApplications", fields: [userId], references: [id])
+  unit RentHeavenUnit @relation("UnitApplications", fields: [unitId], references: [id])
+  user User           @relation("UserApplications", fields: [userId], references: [id])
 }
 
 // Categories for grouping listings
 model Category {
-  id          String   @id @default(cuid())
-  name        String   @unique
+  id          String           @id @default(cuid())
+  name        String           @unique
   description String?
   image       String?
-  createdAt   DateTime @default(now())
+  createdAt   DateTime         @default(now())
   units       RentHeavenUnit[]
 }

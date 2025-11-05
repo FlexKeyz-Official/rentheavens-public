@@ -1,15 +1,52 @@
 ﻿"use client";
 
 import DashboardLayoutAdmin from "@/components/dashboard/DashboardLayoutAdmin";
-import { useState, useEffect } from "react";
+import { useEffect, useState } from "react";
+
+type Location = {
+  country: string;
+  city: string;
+  town: string;
+};
 
 export default function DashboardAdminPage() {
   const [showCreateListing, setShowCreateListing] = useState(false);
   const [selectedPreviews, setSelectedPreviews] = useState<string[]>([]);
   const [showCreateCategory, setShowCreateCategory] = useState(false);
   const [showMarkPopular, setShowMarkPopular] = useState(false);
+  const [showAddLocation, setShowAddLocation] = useState(false);
+
+  // locations drives the cascading selects; initially fetched from the backend
+  const [locations, setLocations] = useState<Location[]>([]);
   const [listings, setListings] = useState<any[]>([]);
 
+  // cascaded selects state for the listing form
+  const [selCountry, setSelCountry] = useState("");
+  const [selCity, setSelCity] = useState("");
+  const [selTown, setSelTown] = useState("");
+
+  // load existing locations on mount
+  useEffect(() => {
+    async function loadLocations() {
+      try {
+        const res = await fetch("/api/locations");
+        if (!res.ok) {
+          // If endpoint doesn't exist, just keep empty array (you can seed manually)
+          console.warn("No /api/locations route or failed to load; using local locations only.");
+          return;
+        }
+        const data = await res.json();
+        // Expect data.locations or array directly
+        const items: Location[] = Array.isArray(data) ? data : data.locations || [];
+        setLocations(items);
+      } catch (err) {
+        console.error("Failed to fetch locations:", err);
+      }
+    }
+    loadLocations();
+  }, []);
+
+  // fetch listings for mark popular modal when opened
   useEffect(() => {
     if (showMarkPopular) {
       fetch("/api/listings")
@@ -19,6 +56,31 @@ export default function DashboardAdminPage() {
     }
   }, [showMarkPopular]);
 
+  // helper: derive unique countries
+  const uniqueCountries = Array.from(new Set(locations.map((l) => l.country))).sort();
+
+  // helper: unique cities for selected country
+  const uniqueCities = selCountry
+    ? Array.from(
+        new Set(
+          locations
+            .filter((l) => l.country === selCountry)
+            .map((l) => l.city)
+        )
+      ).sort()
+    : [];
+
+  // helper: unique towns for selected country + city
+  const uniqueTowns = selCountry && selCity
+    ? Array.from(
+        new Set(
+          locations
+            .filter((l) => l.country === selCountry && l.city === selCity)
+            .map((l) => l.town)
+        )
+      ).sort()
+    : [];
+
   async function handleCreateListing(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     try {
@@ -27,10 +89,9 @@ export default function DashboardAdminPage() {
 
       const title = (formData.get("title") as string | null)?.trim() || "";
       const priceRaw = (formData.get("price") as string | null) || "";
-      const location = (formData.get("location") as string | null)?.trim() || "";
 
-      if (!title || !location) {
-        alert("Title and location are required");
+      if (!title || !selCountry || !selCity || !selTown) {
+        alert("Title and full location (country, city, town) are required");
         return;
       }
 
@@ -40,7 +101,15 @@ export default function DashboardAdminPage() {
         return;
       }
 
-      const clientToken = typeof window !== "undefined" ? localStorage.getItem("rh_token_client") : null;
+      // build location string or submit as structured fields depending on your API
+      const locationValue = `${selCountry},${selCity},${selTown}`;
+      formData.set("location", locationValue);
+      formData.set("country", selCountry);
+      formData.set("city", selCity);
+      formData.set("town", selTown);
+
+      const clientToken =
+        typeof window !== "undefined" ? localStorage.getItem("rh_token_client") : null;
       const headers: Record<string, string> = {};
       if (clientToken) headers["Authorization"] = `Bearer ${clientToken}`;
 
@@ -129,16 +198,84 @@ export default function DashboardAdminPage() {
     }
   }
 
+  // ADD LOCATION: save to local state and optionally to backend
+  function handleAddLocationSubmit(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const form = e.currentTarget;
+    const country = (form.country.value as string).trim();
+    const city = (form.city.value as string).trim();
+    const town = (form.town.value as string).trim();
+
+    if (!country || !city || !town) {
+      alert("All fields are required");
+      return;
+    }
+
+    // prevent duplicates (exact match)
+    const exists = locations.some(
+      (l) =>
+        l.country.toLowerCase() === country.toLowerCase() &&
+        l.city.toLowerCase() === city.toLowerCase() &&
+        l.town.toLowerCase() === town.toLowerCase()
+    );
+    if (exists) {
+      alert("This location already exists");
+      // set selects to this value so user sees it immediately
+      setSelCountry(country);
+      setSelCity(city);
+      setSelTown(town);
+      setShowAddLocation(false);
+      return;
+    }
+
+    const newLocation: Location = { country, city, town };
+    setLocations((prev) => [...prev, newLocation]);
+
+    // preselect newly added location in the listing form
+    setSelCountry(country);
+    setSelCity(city);
+    setSelTown(town);
+
+    setShowAddLocation(false);
+
+    // OPTIONAL: persist to backend (uncomment & implement API if desired)
+    // fetch('/api/locations', { method: 'POST', body: JSON.stringify(newLocation), headers: {'Content-Type':'application/json'} })
+    //   .then(r => r.json()).then(...).catch(...)
+  }
+
   return (
     <DashboardLayoutAdmin>
       <h1 className="text-3xl font-bold text-gray-800 mb-6">Admin Dashboard</h1>
 
-      <div className="mb-8 grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <button onClick={() => setShowCreateListing(true)} className="p-4 bg-blue-600 text-white rounded-lg hover:bg-blue-500 transition">+ Create Listing</button>
-        <button onClick={() => setShowCreateCategory(true)} className="p-4 bg-green-600 text-white rounded-lg hover:bg-green-500 transition">+ Create Category</button>
-        <button onClick={() => setShowMarkPopular(true)} className="p-4 bg-purple-600 text-white rounded-lg hover:bg-purple-500 transition">+ Mark Listing as Popular</button>
+      {/* ACTION BUTTONS */}
+      <div className="mb-8 grid grid-cols-1 sm:grid-cols-4 gap-4">
+        <button
+          onClick={() => setShowCreateListing(true)}
+          className="p-4 bg-blue-600 text-white rounded-lg hover:bg-blue-500 transition"
+        >
+          + Create Listing
+        </button>
+        <button
+          onClick={() => setShowCreateCategory(true)}
+          className="p-4 bg-green-600 text-white rounded-lg hover:bg-green-500 transition"
+        >
+          + Create Category
+        </button>
+        <button
+          onClick={() => setShowMarkPopular(true)}
+          className="p-4 bg-purple-600 text-white rounded-lg hover:bg-purple-500 transition"
+        >
+          + Mark Listing as Popular
+        </button>
+        <button
+          onClick={() => setShowAddLocation(true)}
+          className="p-4 bg-yellow-600 text-white rounded-lg hover:bg-yellow-500 transition"
+        >
+          + Add Location
+        </button>
       </div>
 
+      {/* PAGE SECTIONS */}
       <section className="mb-8">
         <h2 className="text-2xl font-semibold mb-2">Pending Listings</h2>
         <p>Here admins will see pending listings to approve/reject.</p>
@@ -149,24 +286,145 @@ export default function DashboardAdminPage() {
         <p>Here admins will manage user roles.</p>
       </section>
 
+      {/* CREATE LISTING MODAL */}
       {showCreateListing && (
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
           <div className="bg-white p-6 rounded-xl w-full max-w-md shadow-lg">
             <h2 className="text-xl font-semibold mb-4">Create New Listing</h2>
             <form onSubmit={handleCreateListing} className="space-y-3">
-              <input name="title" placeholder="Title" className="w-full p-2 border rounded" required />
-              <input name="price" placeholder="Price" type="number" className="w-full p-2 border rounded" required />
-              <input name="location" placeholder="Location" className="w-full p-2 border rounded" required />
+              <input
+                name="title"
+                placeholder="Title"
+                className="w-full p-2 border rounded"
+                required
+              />
+              <input
+                name="price"
+                placeholder="Price"
+                type="number"
+                className="w-full p-2 border rounded"
+                required
+              />
+              <input
+                name="owner"
+                placeholder="Owner"
+                className="w-full p-2 border rounded"
+                required
+              />
+
+              <label className="block text-sm font-medium mb-1">Location</label>
+
+              {/* Cascading selects driven by `locations` state */}
+              <div className="space-y-2">
+                <select
+                  name="country"
+                  value={selCountry}
+                  onChange={(e) => {
+                    setSelCountry(e.target.value);
+                    setSelCity("");
+                    setSelTown("");
+                  }}
+                  className="w-full p-2 border rounded"
+                  required
+                >
+                  <option value="">Select Country</option>
+                  {uniqueCountries.map((c) => (
+                    <option key={c} value={c}>
+                      {c}
+                    </option>
+                  ))}
+                </select>
+
+                <select
+                  name="city"
+                  value={selCity}
+                  onChange={(e) => {
+                    setSelCity(e.target.value);
+                    setSelTown("");
+                  }}
+                  className="w-full p-2 border rounded"
+                  required
+                  disabled={!selCountry}
+                >
+                  <option value="">Select City</option>
+                  {uniqueCities.map((c) => (
+                    <option key={c} value={c}>
+                      {c}
+                    </option>
+                  ))}
+                </select>
+
+                <select
+                  name="town"
+                  value={selTown}
+                  onChange={(e) => setSelTown(e.target.value)}
+                  className="w-full p-2 border rounded"
+                  required
+                  disabled={!selCity}
+                >
+                  <option value="">Select Town</option>
+                  {uniqueTowns.map((t) => (
+                    <option key={t} value={t}>
+                      {t}
+                    </option>
+                  ))}
+                </select>
+
+                <div className="flex gap-2">
+                  <button
+                    type="button"
+                    className="px-2 py-1 bg-yellow-500 text-white rounded"
+                    onClick={() => setShowAddLocation(true)}
+                  >
+                    + Add Location
+                  </button>
+
+                  {/* quick-clear buttons (optional) */}
+                  <button
+                    type="button"
+                    className="px-2 py-1 bg-gray-200 rounded"
+                    onClick={() => {
+                      setSelCountry("");
+                      setSelCity("");
+                      setSelTown("");
+                    }}
+                  >
+                    Clear
+                  </button>
+                </div>
+              </div>
+
+              <label className="block text-sm font-medium mb-1">Working Days</label>
+              <input
+                name="workingDays"
+                placeholder="e.g. Mon-Fri"
+                className="w-full p-2 border rounded"
+                required
+              />
+              <label className="block text-sm font-medium mb-1">Working Hours</label>
+              <input
+                name="workingHours"
+                placeholder="e.g. 9am-5pm"
+                className="w-full p-2 border rounded"
+                required
+              />
 
               <div>
                 <label className="block text-sm font-medium mb-1">Upload images (up to 10)</label>
-                <input name="images" type="file" accept="image/*" multiple className="w-full" onChange={(e) => {
-                  const files = e.target.files;
-                  if (!files) return;
-                  const list = Array.from(files).slice(0, 10);
-                  const urls = list.map((f) => URL.createObjectURL(f));
-                  setSelectedPreviews(urls);
-                }} />
+                <input
+                  name="images"
+                  type="file"
+                  accept="image/*"
+                  multiple
+                  className="w-full"
+                  onChange={(e) => {
+                    const files = e.target.files;
+                    if (!files) return;
+                    const list = Array.from(files).slice(0, 10);
+                    const urls = list.map((f) => URL.createObjectURL(f));
+                    setSelectedPreviews(urls);
+                  }}
+                />
 
                 {selectedPreviews.length > 0 && (
                   <div className="mt-2 grid grid-cols-5 gap-2">
@@ -187,6 +445,26 @@ export default function DashboardAdminPage() {
         </div>
       )}
 
+      {/* ADD LOCATION MODAL */}
+      {showAddLocation && (
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-60">
+          <div className="bg-white p-6 rounded-xl w-full max-w-md shadow-lg">
+            <h2 className="text-xl font-semibold mb-4">Add Location</h2>
+            <form onSubmit={handleAddLocationSubmit} className="space-y-3">
+              <input name="country" placeholder="Country" className="w-full p-2 border rounded" required />
+              <input name="city" placeholder="City" className="w-full p-2 border rounded" required />
+              <input name="town" placeholder="Town" className="w-full p-2 border rounded" required />
+
+              <div className="flex justify-end gap-2 mt-4">
+                <button type="button" onClick={() => setShowAddLocation(false)} className="px-4 py-2 text-gray-600 hover:text-gray-800">Cancel</button>
+                <button type="submit" className="px-4 py-2 bg-yellow-600 text-white rounded hover:bg-yellow-700">Save</button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* CREATE CATEGORY MODAL */}
       {showCreateCategory && (
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
           <div className="bg-white p-6 rounded-xl w-full max-w-md shadow-lg">
@@ -194,12 +472,10 @@ export default function DashboardAdminPage() {
             <form onSubmit={handleCreateCategory} className="space-y-3">
               <input name="name" placeholder="Category Name" className="w-full p-2 border rounded" required />
               <textarea name="description" placeholder="Description" className="w-full p-2 border rounded" />
-
               <div>
                 <label className="block text-sm font-medium mb-1">Category Image (optional)</label>
                 <input name="image" type="file" accept="image/*" className="w-full" />
               </div>
-
               <div className="flex justify-end gap-2 mt-4">
                 <button type="button" onClick={() => setShowCreateCategory(false)} className="px-4 py-2 text-gray-600 hover:text-gray-800">Cancel</button>
                 <button type="submit" className="px-4 py-2 bg-green-600 text-white rounded hover:bg-green-700">Save</button>
@@ -209,6 +485,7 @@ export default function DashboardAdminPage() {
         </div>
       )}
 
+      {/* MARK POPULAR MODAL */}
       {showMarkPopular && (
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
           <div className="bg-white p-6 rounded-xl w-full max-w-lg shadow-lg">
@@ -221,7 +498,6 @@ export default function DashboardAdminPage() {
                 </li>
               ))}
             </ul>
-
             <div className="flex justify-end mt-4">
               <button onClick={() => setShowMarkPopular(false)} className="px-4 py-2 text-gray-600 hover:text-gray-800">Close</button>
             </div>

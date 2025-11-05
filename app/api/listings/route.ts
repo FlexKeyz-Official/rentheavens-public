@@ -38,7 +38,11 @@ type RentHeavenUnit = {
   id: string;
   title: string;
   price: number;
-  location: string;
+  // location may be absent on the DB model (we may store a locationId instead)
+  location?: string | null;
+  // include possible DB fields returned by Prisma
+  locationId?: string | null;
+  categoryId?: string | null;
   image?: string | null;
   status?: string;
   createdAt: Date;
@@ -70,13 +74,13 @@ export async function GET() {
         if (fs.existsSync(dir)) {
           const files = fs.readdirSync(dir).filter(Boolean);
           const images = files.map((f) => `/listings/${folder}/${f}`);
-          return { ...l, images, image: l.image || images[0] };
+          return { ...l, images, image: l.image || images[0] || "/placeholder.jpg" };
         }
       } catch (e) {
         // ignore filesystem errors and return listing as-is
         console.error("Error reading listing images:", e);
       }
-      return { ...l, images: [] };
+      return { ...l, images: [], image: l.image || "/placeholder.jpg" };
     });
 
     return NextResponse.json({ listings: augmented });

@@ -47,11 +47,18 @@ export async function POST(req: Request) {
     const user = await prisma.user.findUnique({ where: { id: userId } });
     const isAdmin = user?.role === 'ADMIN';
 
+    // Prepare nested location connect/create based on whether the provided value looks like an id (UUID) or a name
+    const locationValue = (location as string).trim();
+    const uuidRegex = /^[0-9a-fA-F-]{36}$/;
+    const locationInput = uuidRegex.test(locationValue)
+      ? { connect: { id: locationValue } }
+      : { create: { name: locationValue, slug: slugify(locationValue) } };
+
     const listing = await prisma.rentHeavenUnit.create({
       data: {
         title: title.trim(),
         price: parseFloat(price as string),
-        location: (location as string).trim(),
+        location: locationInput as any,
         userId,
         status: isAdmin ? 'APPROVED' : 'PENDING', // Auto-approve if admin
       },

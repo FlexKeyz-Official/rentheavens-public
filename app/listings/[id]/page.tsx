@@ -18,9 +18,9 @@ type Listing = {
     id: string;
     name: string;
   } | null;
-  owner?: {
-    email?: string;
-  };
+  owner?: string | { email?: string };
+  workingDays?: string;
+  workingHours?: string;
   createdAt: string;
 };
 
@@ -94,6 +94,9 @@ export default function ListingPage() {
     ...(listing.images?.filter((img) => img !== listing.image) || []),
   ].filter(Boolean) as string[];
 
+  // Normalize owner email so TypeScript doesn't complain when owner can be a string or an object
+  const ownerEmail = typeof listing.owner === "string" ? undefined : listing.owner?.email;
+
   return (
     <div className="min-h-screen bg-gray-100">
       <div className="max-w-7xl mx-auto py-12 px-4 sm:px-6 lg:px-8">
@@ -166,6 +169,15 @@ export default function ListingPage() {
                       {listing.category.name}
                     </Link>
                   )}
+                  {listing.owner && (
+                    <p className="mt-2 text-gray-500">Owner: {typeof listing.owner === 'string' ? listing.owner : listing.owner?.email}</p>
+                  )}
+                  {listing.workingDays && (
+                    <p className="mt-2 text-gray-500">Working Days: {listing.workingDays}</p>
+                  )}
+                  {listing.workingHours && (
+                    <p className="mt-2 text-gray-500">Working Hours: {listing.workingHours}</p>
+                  )}
                 </div>
                 <div className="text-right">
                   <p className="text-3xl font-bold text-indigo-600">
@@ -208,13 +220,13 @@ export default function ListingPage() {
                 Contact Information
               </h2>
               <div className="bg-gray-50 rounded-lg p-6">
-                {listing.owner?.email ? (
+                {ownerEmail ? (
                   <>
                     <p className="text-gray-700 mb-4">
                       Contact the owner to learn more about this property:
                     </p>
                     <a
-                      href={`mailto:${listing.owner.email}`}
+                      href={`mailto:${ownerEmail}`}
                       className="inline-flex items-center px-4 py-2 border border-transparent text-base font-medium rounded-md shadow-sm text-white bg-indigo-600 hover:bg-indigo-700"
                     >
                       Email Owner
