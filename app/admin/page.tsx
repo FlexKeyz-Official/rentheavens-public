@@ -323,7 +323,7 @@ export default function DashboardAdminPage() {
       {/* CREATE LISTING MODAL */}
       {showCreateListing && (
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
-                <div className="bg-white p-6 rounded-xl w-full max-w-md sm:mx-8 shadow-lg max-h-[90vh] overflow-auto">
+                <div className="bg-white p-6 rounded-xl w-full max-w-md sm:mx-4 shadow-lg max-h-[90vh] overflow-auto">
             <h2 className="text-xl font-semibold m-4">Create New Listing</h2>
             <form onSubmit={handleCreateListing} className="space-y-3">
               <input

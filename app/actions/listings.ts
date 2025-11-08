@@ -19,21 +19,31 @@ export async function createListing(
 ) {
   const decoded = verifyLandlord(token);
 
-  // Build location payload depending on input shape
-  let locPayload: any = {};
+  // Resolve/create location and use locationId in the listing create payload
+  let resolvedLocationId: string | null = null;
   if (typeof location === "string") {
     if (location.includes(",")) {
-      const [country, city, town] = location.split(",").map((s) => s.trim());
-      const created = await prisma.location.create({ data: { country, city, town } });
-      locPayload = { location: { connect: { id: created.id } } };
+      const [country, city, town] = location.split(",").map((s: string) => s.trim());
+      const existing = await prisma.location.findFirst({ where: { country, city, town } });
+      if (existing) resolvedLocationId = existing.id;
+      else {
+        const created = await prisma.location.create({ data: { country, city, town } });
+        resolvedLocationId = created.id;
+      }
     } else {
       // assume it's an id
-      locPayload = { location: { connect: { id: location } } };
+      resolvedLocationId = location;
     }
   } else if (location && "id" in (location as any) && (location as any).id) {
-    locPayload = { location: { connect: { id: (location as any).id } } };
+    resolvedLocationId = (location as any).id;
   } else if (location && (location as any).country) {
-    locPayload = { location: { create: { country: (location as any).country || "", city: (location as any).city || "", town: (location as any).town || "" } } };
+    const { country, city, town } = location as any;
+    const existing = await prisma.location.findFirst({ where: { country, city, town } });
+    if (existing) resolvedLocationId = existing.id;
+    else {
+      const created = await prisma.location.create({ data: { country: country || "", city: city || "", town: town || "" } });
+      resolvedLocationId = created.id;
+    }
   }
 
   const base: any = {
@@ -41,11 +51,10 @@ export async function createListing(
     price,
     image,
     userId: decoded.userId,
+    locationId: resolvedLocationId,
   };
 
-  const newListing = await prisma.rentHeavenUnit.create({
-    data: Object.assign(base, locPayload),
-  });
+  const newListing = await prisma.rentHeavenUnit.create({ data: base });
 
   revalidatePath("/listings");
   return newListing;

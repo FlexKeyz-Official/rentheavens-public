@@ -9,7 +9,7 @@ import jwt from "jsonwebtoken";
 // Ensure Next runs this handler in the Node runtime instead of the Edge runtime.
 export const runtime = "nodejs";
 
-const JWT_SECRET = process.env.JWT_SECRET!;
+const JWT_SECRET = process.env.JWT_SECRET || "";
 
 
 function slugify(input: string) {
@@ -32,7 +32,18 @@ export async function POST(req: Request) {
     const token = bearerToken || cookieToken;
     if (!token) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
-    const decoded = jwt.verify(token, JWT_SECRET) as { id: string };
+    if (!JWT_SECRET) {
+      console.error("Missing JWT_SECRET environment variable in listings create route");
+      return NextResponse.json({ error: "Server misconfiguration: missing JWT secret" }, { status: 500 });
+    }
+
+    let decoded: any;
+    try {
+      decoded = jwt.verify(token, JWT_SECRET) as { id: string };
+    } catch (verifyErr: any) {
+      console.error("JWT verify failed:", verifyErr?.message || verifyErr);
+      return NextResponse.json({ error: "Invalid or expired token" }, { status: 401 });
+    }
     const userId = decoded.id;
 
     // Parse form data from the Web Request (App Router). Request.formData() returns a FormData
@@ -51,25 +62,40 @@ export async function POST(req: Request) {
     const user = await prisma.user.findUnique({ where: { id: userId } });
     const isAdmin = user?.role === 'ADMIN';
 
-    // Prepare nested location connect/create based on whether the provided value looks like an id (UUID) or a structured "country,city,town" string
+    // Resolve or create Location separately, then create listing with locationId.
     const locationValue = (location as string).trim();
     const uuidRegex = /^[0-9a-fA-F-]{36}$/;
-    let locationInput: any = {};
+    let resolvedLocationId: string | null = null;
+
     if (uuidRegex.test(locationValue)) {
-      locationInput = { connect: { id: locationValue } };
+      // Treat as existing Location id
+      resolvedLocationId = locationValue;
     } else if (locationValue.includes(",")) {
       const [country, city, town] = locationValue.split(",").map((s) => s.trim());
-      locationInput = { create: { country: country || "", city: city || "", town: town || "" } };
-    } else {
-      // fallback: treat as country name only
-      locationInput = { create: { country: locationValue, city: "", town: "" } };
+      // Try to find an existing location first (exact match)
+      const existing = await prisma.location.findFirst({ where: { country, city, town } });
+      if (existing) {
+        resolvedLocationId = existing.id;
+      } else {
+        const createdLoc = await prisma.location.create({ data: { country: country || "", city: city || "", town: town || "" } });
+        resolvedLocationId = createdLoc.id;
+      }
+    } else if (locationValue) {
+      // fallback: create a location with country only
+      const existing = await prisma.location.findFirst({ where: { country: locationValue, city: "", town: "" } });
+      if (existing) {
+        resolvedLocationId = existing.id;
+      } else {
+        const createdLoc = await prisma.location.create({ data: { country: locationValue, city: "", town: "" } });
+        resolvedLocationId = createdLoc.id;
+      }
     }
 
     const listing = await prisma.rentHeavenUnit.create({
       data: {
         title: title.trim(),
         price: parseFloat(price as string),
-        location: locationInput as any,
+        locationId: resolvedLocationId,
         userId,
         status: isAdmin ? 'APPROVED' : 'PENDING', // Auto-approve if admin
       },
@@ -130,8 +156,9 @@ export async function POST(req: Request) {
 
     // Return listing plus images array
     return NextResponse.json({ listing: { ...listing, images: savedFiles } });
-  } catch (err) {
-    console.error("CREATE LISTING ERROR:", err);
-    return NextResponse.json({ error: "Failed to create listing" }, { status: 500 });
+  } catch (err: any) {
+    console.error("CREATE LISTING ERROR:", err?.stack || err?.message || err);
+    // Provide the error message to help debugging in dev. In production, avoid exposing internal errors.
+    return NextResponse.json({ error: err?.message || "Failed to create listing" }, { status: 500 });
   }
 }

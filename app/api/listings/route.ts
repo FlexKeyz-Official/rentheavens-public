@@ -129,11 +129,34 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    // Resolve or create Location, then create listing with locationId
+    let resolvedLocationId: string | null = null;
+    const locVal = (location || "").toString().trim();
+    const uuidRegex = /^[0-9a-fA-F-]{36}$/;
+    if (uuidRegex.test(locVal)) {
+      resolvedLocationId = locVal;
+    } else if (locVal.includes(",")) {
+      const [country, city, town] = locVal.split(",").map((s: string) => s.trim());
+      const existing = await prisma.location.findFirst({ where: { country, city, town } });
+      if (existing) resolvedLocationId = existing.id;
+      else {
+        const created = await prisma.location.create({ data: { country, city, town } });
+        resolvedLocationId = created.id;
+      }
+    } else if (locVal) {
+      const existing = await prisma.location.findFirst({ where: { country: locVal, city: "", town: "" } });
+      if (existing) resolvedLocationId = existing.id;
+      else {
+        const created = await prisma.location.create({ data: { country: locVal, city: "", town: "" } });
+        resolvedLocationId = created.id;
+      }
+    }
+
     const listing = await prisma.rentHeavenUnit.create({
       data: {
         title: title.trim(),
         price: numericPrice,
-        location: location.trim(),
+        locationId: resolvedLocationId,
         image: image?.trim() || null,
         userId: user.id,
         status: user.role === 'ADMIN' ? 'APPROVED' : 'PENDING',
