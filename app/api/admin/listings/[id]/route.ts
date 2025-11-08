@@ -3,6 +3,7 @@ import prisma from "@/lib/prisma";
 import jwt from "jsonwebtoken";
 import fs from "fs";
 import path from "path";
+import { S3Client, ListObjectsV2Command, DeleteObjectsCommand } from "@aws-sdk/client-s3";
 
 export const runtime = "nodejs";
 

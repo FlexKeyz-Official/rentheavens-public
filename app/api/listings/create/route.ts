@@ -4,25 +4,26 @@ import { cookies } from "next/headers";
 import fs from "fs";
 import path from "path";
 import jwt from "jsonwebtoken";
+import { S3Client, PutObjectCommand } from "@aws-sdk/client-s3";
 
 // This route uses Node.js-only APIs (fs, path, prisma, jsonwebtoken).
 // Ensure Next runs this handler in the Node runtime instead of the Edge runtime.
 export const runtime = "nodejs";
 
 const JWT_SECRET = process.env.JWT_SECRET || "";
+// AWS S3 (optional)
 const S3_BUCKET = process.env.AWS_S3_BUCKET || process.env.S3_BUCKET || "";
 const S3_REGION = process.env.AWS_REGION || process.env.S3_REGION || "";
 const S3_KEY = process.env.AWS_ACCESS_KEY_ID || process.env.S3_ACCESS_KEY_ID || "";
 const S3_SECRET = process.env.AWS_SECRET_ACCESS_KEY || process.env.S3_SECRET_ACCESS_KEY || "";
 const S3_ENABLED = !!(S3_BUCKET && S3_REGION && S3_KEY && S3_SECRET);
-// Cloudflare R2 configuration (S3-compatible with custom endpoint)
-const R2_BUCKET = process.env.CF_R2_BUCKET || process.env.R2_BUCKET || "";
-const R2_ACCOUNT_ID = process.env.CF_R2_ACCOUNT_ID || process.env.R2_ACCOUNT_ID || "";
-const R2_KEY = process.env.CF_R2_ACCESS_KEY_ID || process.env.R2_ACCESS_KEY_ID || "";
-const R2_SECRET = process.env.CF_R2_SECRET_ACCESS_KEY || process.env.R2_SECRET_ACCESS_KEY || "";
-const R2_ENDPOINT = process.env.CF_R2_ENDPOINT || process.env.R2_ENDPOINT || "";
-const R2_PUBLIC_URL = process.env.CF_R2_PUBLIC_URL || process.env.R2_PUBLIC_URL || "";
-const R2_ENABLED = !!(R2_BUCKET && (R2_ACCOUNT_ID || R2_ENDPOINT) && R2_KEY && R2_SECRET);
+
+// Cloudflare R2 (preferred for your deployment)
+const CLOUDFLARE_ACCOUNT_ID = process.env.CLOUDFLARE_ACCOUNT_ID || process.env.CF_R2_ACCOUNT_ID || "";
+const CLOUDFLARE_API_TOKEN = process.env.CLOUDFLARE_API_TOKEN || process.env.CF_R2_ACCESS_KEY_ID || "";
+const CLOUDFLARE_BUCKET_NAME = process.env.CLOUDFLARE_BUCKET_NAME || process.env.CF_R2_BUCKET || "";
+const CLOUDFLARE_BUCKET_URL = process.env.CLOUDFLARE_BUCKET_URL || process.env.CF_R2_PUBLIC_URL || "";
+const R2_ENABLED = !!(CLOUDFLARE_BUCKET_NAME && (CLOUDFLARE_ACCOUNT_ID || CLOUDFLARE_BUCKET_URL) && CLOUDFLARE_API_TOKEN);
 
 
 function slugify(input: string) {
@@ -155,23 +156,26 @@ export async function POST(req: Request) {
         const buffer = Buffer.from(arrayBuffer);
 
         if (R2_ENABLED) {
-          // Upload to Cloudflare R2 using S3-compatible client and custom endpoint
+          // Upload to Cloudflare R2 using direct S3 client configured for R2
           try {
-            const clientModule: any = await new Function('return import("@aws-sdk/client-s3")')();
-            const { S3Client, PutObjectCommand } = clientModule;
-            const endpoint = R2_ENDPOINT || `https://${R2_ACCOUNT_ID}.r2.cloudflarestorage.com`;
-            const s3 = new S3Client({ region: S3_REGION || 'auto', endpoint, credentials: { accessKeyId: R2_KEY, secretAccessKey: R2_SECRET } });
+            const endpoint = `https://${CLOUDFLARE_ACCOUNT_ID}.r2.cloudflarestorage.com`;
+            const s3 = new S3Client({
+              region: "auto",
+              endpoint,
+              credentials: {
+                accessKeyId: CLOUDFLARE_API_TOKEN,
+                secretAccessKey: CLOUDFLARE_API_TOKEN,
+              },
+            });
             const keyName = `listings/${folderName}/${filename}`;
-            await s3.send(new PutObjectCommand({ Bucket: R2_BUCKET, Key: keyName, Body: buffer, ContentType: file.type || "application/octet-stream" }));
-            const publicBase = R2_PUBLIC_URL || `https://${R2_BUCKET}.${R2_ACCOUNT_ID}.r2.cloudflarestorage.com`;
+            await s3.send(new PutObjectCommand({ Bucket: CLOUDFLARE_BUCKET_NAME, Key: keyName, Body: buffer, ContentType: file.type || "application/octet-stream" }));
+            const publicBase = CLOUDFLARE_BUCKET_URL || `https://${CLOUDFLARE_BUCKET_NAME}.${CLOUDFLARE_ACCOUNT_ID}.r2.cloudflarestorage.com`;
             const publicUrl = `${publicBase}/${keyName}`;
             savedFiles.push(publicUrl);
           } catch (r2Err) {
             console.error("R2 upload failed, falling back to S3/local:", r2Err);
-            // fallback to S3 or local
-            // fallthrough to S3 branch below by treating as not R2
             if (S3_ENABLED) {
-              // intentionally fall through to S3 handling by doing nothing here
+              // proceed to S3 handling below
             } else {
               if (!fs.existsSync(uploadDir)) fs.mkdirSync(uploadDir, { recursive: true });
               fs.writeFileSync(filepath, buffer);
