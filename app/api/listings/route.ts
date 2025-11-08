@@ -54,7 +54,7 @@ type RentHeavenUnit = {
 };
 
 // ✅ GET: Fetch all listings
-export async function GET() {
+export async function GET(req: NextRequest) {
   try {
     // Try to get listings from DB, but handle unreachable DB gracefully
     let listings: RentHeavenUnit[] = [];
@@ -70,6 +70,10 @@ export async function GET() {
     }
 
     // Augment each listing with images array if we have local files stored
+    const originFromEnv = process.env.NEXT_PUBLIC_BASE_URL || "";
+    // derive origin from request if available
+    const reqOrigin = originFromEnv || `${req.headers.get("x-forwarded-proto") || "http"}://${req.headers.get("host") || ""}`;
+
     const augmented = listings.map((l) => {
       try {
         const slug = (l.title || "").toLowerCase().trim().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
@@ -77,14 +81,21 @@ export async function GET() {
         const dir = path.join(process.cwd(), "public/listings", folder);
         if (fs.existsSync(dir)) {
           const files = fs.readdirSync(dir).filter(Boolean);
-          const images = files.map((f) => `/listings/${folder}/${f}`);
-          return { ...l, images, image: l.image || images[0] || "/placeholder.jpg" };
+          const images = files.map((f) => {
+            const rel = `/listings/${folder}/${f}`;
+            return rel.startsWith("http") ? rel : `${reqOrigin}${rel}`;
+          });
+          const primary = l.image || images[0] || "/placeholder.jpg";
+          const primaryUrl = primary.startsWith("http") ? primary : `${reqOrigin}${primary}`;
+          return { ...l, images, image: primaryUrl };
         }
       } catch (e) {
         // ignore filesystem errors and return listing as-is
         console.error("Error reading listing images:", e);
       }
-      return { ...l, images: [], image: l.image || "/placeholder.jpg" };
+      const primary = l.image || "/placeholder.jpg";
+      const primaryUrl = primary.startsWith("http") ? primary : `${reqOrigin}${primary}`;
+      return { ...l, images: [], image: primaryUrl };
     });
 
     // Ensure frontend receives a simple string for `location` (many client components expect a string)
