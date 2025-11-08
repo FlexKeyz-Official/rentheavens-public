@@ -5,6 +5,10 @@ import fs from "fs";
 import path from "path";
 import jwt from "jsonwebtoken";
 
+// This route uses Node.js-only APIs (fs, path, prisma, jsonwebtoken).
+// Ensure Next runs this handler in the Node runtime instead of the Edge runtime.
+export const runtime = "nodejs";
+
 const JWT_SECRET = process.env.JWT_SECRET!;
 
 
