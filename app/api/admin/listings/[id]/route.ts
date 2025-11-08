@@ -1,6 +1,24 @@
 import { NextResponse, type NextRequest } from "next/server";
 import prisma from "@/lib/prisma";
 import jwt from "jsonwebtoken";
+import fs from "fs";
+import path from "path";
+
+export const runtime = "nodejs";
+
+const S3_BUCKET = process.env.AWS_S3_BUCKET || process.env.S3_BUCKET || "";
+const S3_REGION = process.env.AWS_REGION || process.env.S3_REGION || "";
+const S3_KEY = process.env.AWS_ACCESS_KEY_ID || process.env.S3_ACCESS_KEY_ID || "";
+const S3_SECRET = process.env.AWS_SECRET_ACCESS_KEY || process.env.S3_SECRET_ACCESS_KEY || "";
+const S3_ENABLED = !!(S3_BUCKET && S3_REGION && S3_KEY && S3_SECRET);
+
+function slugify(input: string) {
+  return input
+    .toLowerCase()
+    .trim()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "");
+}
 
 function verifyAdmin(req: NextRequest) {
   // Accept token from cookie or Authorization header
@@ -89,6 +107,68 @@ export async function DELETE(
     verifyAdmin(req);
   const { id } = await params;
 
+    // Fetch listing to determine files/folder to remove
+    const listing = await prisma.rentHeavenUnit.findUnique({ where: { id } });
+    if (!listing) return NextResponse.json({ error: "Listing not found" }, { status: 404 });
+
+    // Try to derive the upload folder name. Prefer using the stored `image` path (safer if title changed after upload).
+    let folderName = "";
+    if (listing.image && typeof listing.image === "string") {
+      const img = listing.image;
+      // local path format: /listings/<folder>/<filename>
+      const localMatch = img.match(/^\/listings\/([^/]+)\//);
+      if (localMatch && localMatch[1]) {
+        folderName = localMatch[1];
+      } else {
+        // S3 public url pattern: https://<bucket>.s3.<region>.amazonaws.com/listings/<folder>/file
+        const s3Match = img.match(/listings\/([^/]+)\//);
+        if (s3Match && s3Match[1]) {
+          folderName = s3Match[1];
+        }
+      }
+    }
+
+    // Fallback: construct folder by slugifying title
+    if (!folderName) {
+      const slug = slugify(listing.title || `listing-${listing.id}`) || `listing-${listing.id}`;
+      folderName = `${slug}-${listing.id}`;
+    }
+
+    const uploadDir = path.join(process.cwd(), "public", "listings", folderName);
+
+    // Delete local files if present
+    try {
+      if (fs.existsSync(uploadDir)) {
+        fs.rmSync(uploadDir, { recursive: true, force: true });
+        console.log(`Removed local upload folder: ${uploadDir}`);
+      }
+    } catch (fsErr) {
+      console.error("Failed to remove local upload folder:", fsErr);
+      // proceed — don't fail deletion solely because filesystem removal failed
+    }
+
+    // If S3 is configured, attempt to remove objects under listings/<folderName>/
+    if (S3_ENABLED) {
+      try {
+        const clientModule: any = await new Function('return import("@aws-sdk/client-s3")')();
+        const { S3Client, ListObjectsV2Command, DeleteObjectsCommand } = clientModule;
+        const s3 = new S3Client({ region: S3_REGION, credentials: { accessKeyId: S3_KEY, secretAccessKey: S3_SECRET } });
+        const prefix = `listings/${folderName}/`;
+
+        // List objects under prefix
+        const listed = await s3.send(new ListObjectsV2Command({ Bucket: S3_BUCKET, Prefix: prefix }));
+        if (listed && listed.Contents && listed.Contents.length > 0) {
+          const toDelete = listed.Contents.map((o: any) => ({ Key: o.Key }));
+          // Delete in a single request (max 1000)
+          await s3.send(new DeleteObjectsCommand({ Bucket: S3_BUCKET, Delete: { Objects: toDelete } }));
+          console.log(`Removed ${toDelete.length} S3 objects with prefix ${prefix}`);
+        }
+      } catch (s3Err) {
+        console.error("S3 cleanup failed (continuing):", s3Err);
+      }
+    }
+
+    // Finally delete DB record
     await prisma.rentHeavenUnit.delete({ where: { id } });
 
     return NextResponse.json({ success: true });
