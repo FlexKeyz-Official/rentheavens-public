@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
+import { useRouter } from "next/navigation";
 import Link from "next/link";
 import {
   Menu,
@@ -18,6 +19,8 @@ type Props = {
 
 export default function DashboardLayoutAdmin({ children }: Props) {
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const router = useRouter();
+  const [loggingOut, setLoggingOut] = useState(false);
 
   const links = [
     {
@@ -78,10 +81,42 @@ export default function DashboardLayoutAdmin({ children }: Props) {
             <Home size={18} />
             Back to Site
           </Link>
-
-          <button className="flex items-center gap-3 py-2.5 px-3 rounded-lg text-red-500 hover:bg-red-50 transition-colors mt-auto">
+          
+          <button
+            type="button"
+            disabled={loggingOut}
+            onClick={async () => {
+              try {
+                setLoggingOut(true);
+                // call server logout endpoint to clear cookie
+                const res = await fetch("/api/logout", {
+                  method: "POST",
+                  credentials: "include",
+                });
+                // remove client token if present
+                if (typeof window !== "undefined") {
+                  try {
+                    localStorage.removeItem("rh_token_client");
+                  } catch (_) {}
+                }
+                if (res.ok) {
+                  // navigate to home or refresh to update auth state
+                  router.push("/");
+                } else {
+                  // fallback: force reload
+                  window.location.href = "/";
+                }
+              } catch (err) {
+                console.error("Logout failed:", err);
+                window.location.href = "/";
+              } finally {
+                setLoggingOut(false);
+              }
+            }}
+            className="flex items-center gap-3 py-2.5 px-3 rounded-lg text-red-500 hover:bg-red-50 transition-colors mt-auto"
+          >
             <LogOut size={18} />
-            Logout
+            {loggingOut ? "Logging out..." : "Logout"}
           </button>
         </nav>
       </aside>

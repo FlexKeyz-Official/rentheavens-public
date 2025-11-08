@@ -30,6 +30,11 @@ export default function AdminSettingsPage() {
 
   const [listings, setListings] = useState<Listing[]>([]);
   const [users, setUsers] = useState<User[]>([]);
+  // pagination state (10 rows per page)
+  const [currentPageListings, setCurrentPageListings] = useState(1);
+  const [currentPageUsers, setCurrentPageUsers] = useState(1);
+  const [currentPageCategories, setCurrentPageCategories] = useState(1);
+
 
   const [loadingListings, setLoadingListings] = useState(true);
   const [loadingUsers, setLoadingUsers] = useState(true);
@@ -78,11 +83,36 @@ export default function AdminSettingsPage() {
   const [loadingCategories, setLoadingCategories] = useState(true);
   const [editingCategory, setEditingCategory] = useState<{ id: string; name: string; description?: string; image?: string } | null>(null);
 
+  const PAGE_SIZE = 10;
+
+  const totalPagesListings = Math.max(1, Math.ceil(listings.length / PAGE_SIZE));
+  const totalPagesUsers = Math.max(1, Math.ceil(users.length / PAGE_SIZE));
+  const totalPagesCategories = Math.max(1, Math.ceil(categories.length / PAGE_SIZE));
+
+  const displayedListings = listings.slice((currentPageListings - 1) * PAGE_SIZE, currentPageListings * PAGE_SIZE);
+  const displayedUsers = users.slice((currentPageUsers - 1) * PAGE_SIZE, currentPageUsers * PAGE_SIZE);
+  const displayedCategories = categories.slice((currentPageCategories - 1) * PAGE_SIZE, currentPageCategories * PAGE_SIZE);
+
   useEffect(() => {
     fetchListings();
     fetchUsers();
     fetchCategories();
+    // reset pagination
+    setCurrentPageListings(1);
+    setCurrentPageUsers(1);
+    setCurrentPageCategories(1);
   }, []);
+
+  // ensure current page is within bounds when data changes
+  useEffect(() => {
+    if (currentPageListings > totalPagesListings) setCurrentPageListings(totalPagesListings);
+  }, [listings.length]);
+  useEffect(() => {
+    if (currentPageUsers > totalPagesUsers) setCurrentPageUsers(totalPagesUsers);
+  }, [users.length]);
+  useEffect(() => {
+    if (currentPageCategories > totalPagesCategories) setCurrentPageCategories(totalPagesCategories);
+  }, [categories.length]);
 
   const fetchCategories = async () => {
     setLoadingCategories(true);
@@ -225,55 +255,62 @@ export default function AdminSettingsPage() {
         <div className="bg-white rounded-lg shadow">
           {/* Tab Navigation */}
           <div className="flex items-center border-b p-4">
-            <div className="flex space-x-4">
-              <button
-                className={`px-4 py-2 rounded ${activeTab === "listings" ? "bg-blue-600 text-white" : "bg-gray-100"}`}
-                onClick={() => setActiveTab("listings")}
-              >
-                Listings
-              </button>
-              <button
-                className={`px-4 py-2 rounded ${activeTab === "users" ? "bg-blue-600 text-white" : "bg-gray-100"}`}
-                onClick={() => setActiveTab("users")}
-              >
-                Users
-              </button>
-              <button
-                className={`px-4 py-2 rounded ${activeTab === "categories" ? "bg-blue-600 text-white" : "bg-gray-100"}`}
-                onClick={() => setActiveTab("categories")}
-              >
-                Categories
-              </button>
+            {/* Make tabs horizontally scrollable on small screens; each tab has fixed min width */}
+            <div className="overflow-x-auto w-full">
+              <div className="flex space-x-4 min-w-max">
+                <button
+                  type="button"
+                  className={`px-4 py-2 rounded min-w-[120px] text-center ${activeTab === "listings" ? "bg-blue-600 text-white" : "bg-gray-100"}`}
+                  onClick={() => setActiveTab("listings")}
+                >
+                  Listings
+                </button>
+                <button
+                  type="button"
+                  className={`px-4 py-2 rounded min-w-[120px] text-center ${activeTab === "users" ? "bg-blue-600 text-white" : "bg-gray-100"}`}
+                  onClick={() => setActiveTab("users")}
+                >
+                  Users
+                </button>
+                <button
+                  type="button"
+                  className={`px-4 py-2 rounded min-w-[120px] text-center ${activeTab === "categories" ? "bg-blue-600 text-white" : "bg-gray-100"}`}
+                  onClick={() => setActiveTab("categories")}
+                >
+                  Categories
+                </button>
+              </div>
             </div>
           </div>
 
           {/* Listings Management */}
           {activeTab === "listings" && (
             <div className="p-4">
-              <div className="overflow-x-auto">
+              <div className="overflow-x-auto -mx-4 px-4 sm:mx-0 sm:px-0">
                 {loadingListings ? (
                   <p className="text-center py-4">Loading listings...</p>
                 ) : (
                   <>
-                    <table className="min-w-full">
+                    <div className="w-full">
+                      <table className="w-[900px] md:w-full table-auto">
                       <thead>
                         <tr className="bg-gray-50">
-                          <th className="px-4 py-2 text-left">Title</th>
-                          <th className="px-4 py-2 text-left">Location</th>
-                          <th className="px-4 py-2 text-left">Price</th>
-                          <th className="px-4 py-2 text-left">Status</th>
-                          <th className="px-4 py-2 text-left">Owner</th>
-                          <th className="px-4 py-2 text-left">Featured</th>
-                          <th className="px-4 py-2 text-left">Actions</th>
+                          <th className="px-4 py-2 text-left whitespace-nowrap">Title</th>
+                          <th className="px-4 py-2 text-left whitespace-nowrap">Location</th>
+                          <th className="px-4 py-2 text-left whitespace-nowrap">Price</th>
+                          <th className="px-4 py-2 text-left whitespace-nowrap">Status</th>
+                          <th className="px-4 py-2 text-left whitespace-nowrap">Owner</th>
+                          <th className="px-4 py-2 text-left whitespace-nowrap">Featured</th>
+                          <th className="px-4 py-2 text-left whitespace-nowrap">Actions</th>
                         </tr>
                       </thead>
                       <tbody>
-                        {listings.map((listing) => (
+                        {displayedListings.map((listing) => (
                           <tr key={listing.id} className="border-t">
-                            <td className="px-4 py-2">{listing.title}</td>
-                            <td className="px-4 py-2">{listing.location}</td>
-                            <td className="px-4 py-2">GH₵{listing.price}</td>
-                            <td className="px-4 py-2">
+                            <td className="px-4 py-2 whitespace-nowrap">{listing.title}</td>
+                            <td className="px-4 py-2 whitespace-nowrap">{listing.location}</td>
+                            <td className="px-4 py-2 whitespace-nowrap">GH₵{listing.price}</td>
+                            <td className="px-4 py-2 whitespace-nowrap">
                               <span className={`px-2 py-1 rounded text-sm ${
                                 listing.status === "APPROVED"
                                   ? "bg-green-100 text-green-800"
@@ -284,25 +321,27 @@ export default function AdminSettingsPage() {
                                 {listing.status}
                               </span>
                             </td>
-                            <td className="px-4 py-2">{listing.owner?.email ?? "-"}</td>
-                            <td className="px-4 py-2">
+                            <td className="px-4 py-2 whitespace-nowrap">{listing.owner?.email ?? "-"}</td>
+                            <td className="px-4 py-2 whitespace-nowrap">
                               {listing.isPopular ? (
                                 <span className="px-2 py-1 text-sm bg-yellow-100 text-yellow-800 rounded">
                                   Featured
                                 </span>
                               ) : "-"}
                             </td>
-                            <td className="px-4 py-2">
+                            <td className="px-4 py-2 whitespace-nowrap">
                               <div className="flex space-x-2">
                                 {listing.status === "PENDING" ? (
                                   <>
                                     <button
+                                      type="button"
                                       onClick={() => handleListingAction(listing.id, "APPROVED")}
                                       className="px-2 py-1 bg-green-500 text-white rounded hover:bg-green-600"
                                     >
                                       Approve
                                     </button>
                                     <button
+                                      type="button"
                                       onClick={() => handleListingAction(listing.id, "REJECTED")}
                                       className="px-2 py-1 bg-red-500 text-white rounded hover:bg-red-600"
                                     >
@@ -312,12 +351,14 @@ export default function AdminSettingsPage() {
                                 ) : (
                                   <>
                                     <button
+                                      type="button"
                                       onClick={() => setEditingListing(listing)}
                                       className="px-2 py-1 bg-blue-500 text-white rounded hover:bg-blue-600"
                                     >
                                       Edit
                                     </button>
                                     <button
+                                      type="button"
                                       onClick={() => handleTogglePopular(listing.id, !!listing.isPopular)}
                                       className={`px-2 py-1 rounded ${
                                         listing.isPopular
@@ -328,6 +369,7 @@ export default function AdminSettingsPage() {
                                       {listing.isPopular ? "Un-Feature" : "Feature"}
                                     </button>
                                     <button
+                                      type="button"
                                       onClick={() => handleListingAction(listing.id, "DELETED")}
                                       className="px-2 py-1 bg-red-500 text-white rounded hover:bg-red-600"
                                     >
@@ -340,7 +382,45 @@ export default function AdminSettingsPage() {
                           </tr>
                         ))}
                       </tbody>
-                    </table>
+                      </table>
+
+                      {/* Pagination for listings (10 per page) */}
+                      <div className="mt-4 flex items-center justify-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() => setCurrentPageListings((p) => Math.max(1, p - 1))}
+                          className="px-3 py-1 bg-gray-100 rounded"
+                          disabled={currentPageListings === 1}
+                        >
+                          Prev
+                        </button>
+
+                        {Array.from({ length: Math.min(2, totalPagesListings) }).map((_, idx) => {
+                          const pageNum = idx + 1;
+                          return (
+                            <button
+                              key={pageNum}
+                              type="button"
+                              onClick={() => setCurrentPageListings(pageNum)}
+                              className={`px-3 py-1 rounded ${currentPageListings === pageNum ? "bg-blue-600 text-white" : "bg-gray-100"}`}
+                            >
+                              {pageNum}
+                            </button>
+                          );
+                        })}
+
+                        {totalPagesListings > 2 && <span className="px-2">...</span>}
+
+                        <button
+                          type="button"
+                          onClick={() => setCurrentPageListings((p) => Math.min(totalPagesListings, p + 1))}
+                          className="px-3 py-1 bg-gray-100 rounded"
+                          disabled={currentPageListings === totalPagesListings}
+                        >
+                          Next
+                        </button>
+                      </div>
+                    </div>
 
                     {/* Edit Listing Modal */}
                     {editingListing && (
@@ -446,46 +526,87 @@ export default function AdminSettingsPage() {
           {/* Users Management */}
           {activeTab === "users" && (
             <div className="p-4">
-              <div className="overflow-x-auto">
+              <div className="overflow-x-auto -mx-4 px-4 sm:mx-0 sm:px-0">
                 {loadingUsers ? (
                   <p className="text-center py-4">Loading users...</p>
                 ) : (
-                  <table className="min-w-full">
-                    <thead>
-                      <tr className="bg-gray-50">
-                        <th className="px-4 py-2 text-left">Email</th>
-                        <th className="px-4 py-2 text-left">Role</th>
-                        <th className="px-4 py-2 text-left">Joined</th>
-                        <th className="px-4 py-2 text-left">Actions</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {users.map((user) => (
-                        <tr key={user.id} className="border-t">
-                          <td className="px-4 py-2">{user.email}</td>
-                          <td className="px-4 py-2">
-                            <select
-                              value={user.role}
-                              onChange={(e) => handleRoleChange(user.id, e.target.value)}
-                              className="p-1 border rounded"
+                  <>
+                    <div className="w-full">
+                      <table className="w-[700px] md:w-full table-auto">
+                        <thead>
+                          <tr className="bg-gray-50">
+                            <th className="px-4 py-2 text-left whitespace-nowrap">Email</th>
+                            <th className="px-4 py-2 text-left whitespace-nowrap">Role</th>
+                            <th className="px-4 py-2 text-left whitespace-nowrap">Joined</th>
+                            <th className="px-4 py-2 text-left whitespace-nowrap">Actions</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {displayedUsers.map((user) => (
+                            <tr key={user.id} className="border-t">
+                              <td className="px-4 py-2 whitespace-nowrap">{user.email}</td>
+                              <td className="px-4 py-2">
+                                <select
+                                  value={user.role}
+                                  onChange={(e) => handleRoleChange(user.id, e.target.value)}
+                                  className="p-1 border rounded"
+                                >
+                                  {roles.map((role) => (
+                                    <option key={role} value={role}>
+                                      {role}
+                                    </option>
+                                  ))}
+                                </select>
+                              </td>
+                              <td className="px-4 py-2">
+                                {new Date(user.createdAt).toLocaleDateString()}
+                              </td>
+                              <td className="px-4 py-2">
+                                {/* Add user actions here if needed */}
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+
+                      {/* Pagination for users */}
+                      <div className="mt-4 flex items-center justify-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() => setCurrentPageUsers((p) => Math.max(1, p - 1))}
+                          className="px-3 py-1 bg-gray-100 rounded"
+                          disabled={currentPageUsers === 1}
+                        >
+                          Prev
+                        </button>
+
+                        {Array.from({ length: Math.min(2, totalPagesUsers) }).map((_, idx) => {
+                          const pageNum = idx + 1;
+                          return (
+                            <button
+                              key={pageNum}
+                              type="button"
+                              onClick={() => setCurrentPageUsers(pageNum)}
+                              className={`px-3 py-1 rounded ${currentPageUsers === pageNum ? "bg-blue-600 text-white" : "bg-gray-100"}`}
                             >
-                              {roles.map((role) => (
-                                <option key={role} value={role}>
-                                  {role}
-                                </option>
-                              ))}
-                            </select>
-                          </td>
-                          <td className="px-4 py-2">
-                            {new Date(user.createdAt).toLocaleDateString()}
-                          </td>
-                          <td className="px-4 py-2">
-                            {/* Add user actions here if needed */}
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
+                              {pageNum}
+                            </button>
+                          );
+                        })}
+
+                        {totalPagesUsers > 2 && <span className="px-2">...</span>}
+
+                        <button
+                          type="button"
+                          onClick={() => setCurrentPageUsers((p) => Math.min(totalPagesUsers, p + 1))}
+                          className="px-3 py-1 bg-gray-100 rounded"
+                          disabled={currentPageUsers === totalPagesUsers}
+                        >
+                          Next
+                        </button>
+                      </div>
+                    </div>
+                  </>
                 )}
               </div>
             </div>
@@ -501,23 +622,23 @@ export default function AdminSettingsPage() {
                 </div>
               </div>
 
-              <div className="overflow-x-auto">
+              <div className="overflow-x-auto -mx-4 px-4 sm:mx-0 sm:px-0">
                 {loadingCategories ? (
                   <p className="text-center py-4">Loading categories...</p>
                 ) : (
-                  <table className="min-w-full">
+                  <table className="w-[700px] md:w-full table-auto">
                     <thead>
                       <tr className="bg-gray-50">
-                        <th className="px-4 py-2 text-left">Image</th>
-                        <th className="px-4 py-2 text-left">Name</th>
-                        <th className="px-4 py-2 text-left">Description</th>
-                        <th className="px-4 py-2 text-left">Actions</th>
+                        <th className="px-4 py-2 text-left whitespace-nowrap">Image</th>
+                        <th className="px-4 py-2 text-left whitespace-nowrap">Name</th>
+                        <th className="px-4 py-2 text-left whitespace-nowrap">Description</th>
+                        <th className="px-4 py-2 text-left whitespace-nowrap">Actions</th>
                       </tr>
                     </thead>
                     <tbody>
-                      {categories.map((cat) => (
+                      {displayedCategories.map((cat) => (
                         <tr key={cat.id} className="border-t">
-                          <td className="px-4 py-2">
+                          <td className="px-4 py-2 whitespace-nowrap">
                             {/* Try to show a thumbnail if available; API may include image property */}
                             {/* categories array may be simple {id,name} — if you extend API to include image, use it here */}
                             <div className="w-16 h-10 bg-gray-100 rounded overflow-hidden flex items-center justify-center">
@@ -541,6 +662,7 @@ export default function AdminSettingsPage() {
                           <td className="px-4 py-2">
                             <div className="flex space-x-2">
                               <button
+                                type="button"
                                 onClick={() => setEditingCategory({ 
                                   id: cat.id, 
                                   name: cat.name,
@@ -552,6 +674,7 @@ export default function AdminSettingsPage() {
                                 Edit
                               </button>
                               <button
+                                type="button"
                                 onClick={() => handleDeleteCategory(cat.id)}
                                 className="px-2 py-1 bg-red-500 text-white rounded hover:bg-red-600"
                               >

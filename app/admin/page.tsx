@@ -1,7 +1,7 @@
 ﻿"use client";
 
 import DashboardLayoutAdmin from "@/components/dashboard/DashboardLayoutAdmin";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 type Location = {
   country: string;
@@ -12,6 +12,8 @@ type Location = {
 export default function DashboardAdminPage() {
   const [showCreateListing, setShowCreateListing] = useState(false);
   const [selectedPreviews, setSelectedPreviews] = useState<string[]>([]);
+  const [selectedFiles, setSelectedFiles] = useState<File[]>([]);
+  const imagesInputRef = useRef<HTMLInputElement | null>(null);
   const [showCreateCategory, setShowCreateCategory] = useState(false);
   const [showMarkPopular, setShowMarkPopular] = useState(false);
   const [showAddLocation, setShowAddLocation] = useState(false);
@@ -85,10 +87,9 @@ export default function DashboardAdminPage() {
     e.preventDefault();
     try {
       const form = e.currentTarget;
-      const formData = new FormData(form);
 
-      const title = (formData.get("title") as string | null)?.trim() || "";
-      const priceRaw = (formData.get("price") as string | null) || "";
+  const title = ((form.elements.namedItem("title") as HTMLInputElement)?.value || "").trim();
+  const priceRaw = (form.elements.namedItem("price") as HTMLInputElement)?.value || "";
 
       if (!title || !selCountry || !selCity || !selTown) {
         alert("Title and full location (country, city, town) are required");
@@ -101,12 +102,28 @@ export default function DashboardAdminPage() {
         return;
       }
 
-      // build location string or submit as structured fields depending on your API
-      const locationValue = `${selCountry},${selCity},${selTown}`;
-      formData.set("location", locationValue);
-      formData.set("country", selCountry);
-      formData.set("city", selCity);
-      formData.set("town", selTown);
+      // Build form data manually so we control image ordering (first file = primary)
+      const fd = new FormData();
+      fd.append("title", title);
+      fd.append("price", String(price));
+      // owner field left for compatibility but server uses token to set userId
+  const ownerVal = (form.elements.namedItem("owner") as HTMLInputElement)?.value;
+  if (ownerVal) fd.append("owner", ownerVal);
+      fd.append("location", `${selCountry},${selCity},${selTown}`);
+      fd.append("country", selCountry);
+      fd.append("city", selCity);
+      fd.append("town", selTown);
+  const workingDaysVal = (form.elements.namedItem("workingDays") as HTMLInputElement)?.value;
+  const workingHoursVal = (form.elements.namedItem("workingHours") as HTMLInputElement)?.value;
+  if (workingDaysVal) fd.append("workingDays", workingDaysVal);
+  if (workingHoursVal) fd.append("workingHours", workingHoursVal);
+
+      // Append images in the exact order the admin selected them so first is primary
+      if (selectedFiles && selectedFiles.length > 0) {
+        for (const file of selectedFiles.slice(0, 10)) {
+          fd.append("images", file);
+        }
+      }
 
       const clientToken =
         typeof window !== "undefined" ? localStorage.getItem("rh_token_client") : null;
@@ -117,13 +134,17 @@ export default function DashboardAdminPage() {
         method: "POST",
         headers,
         credentials: "include",
-        body: formData,
+        body: fd,
       });
 
       const data = await res.json().catch(() => ({}));
       if (res.ok) {
         alert("Listing created successfully!");
         setShowCreateListing(false);
+        // clear selected previews/files
+        setSelectedPreviews([]);
+        setSelectedFiles([]);
+        if (imagesInputRef.current) imagesInputRef.current.value = "";
         window.location.reload();
       } else {
         alert(data?.error || "Failed to create listing");
@@ -198,13 +219,13 @@ export default function DashboardAdminPage() {
     }
   }
 
-  // ADD LOCATION: save to local state and optionally to backend
-  function handleAddLocationSubmit(e: React.FormEvent<HTMLFormElement>) {
+  // ADD LOCATION: save to backend and local state
+  async function handleAddLocationSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const form = e.currentTarget;
-    const country = (form.country.value as string).trim();
-    const city = (form.city.value as string).trim();
-    const town = (form.town.value as string).trim();
+    const country = ((form.elements.namedItem("country") as HTMLInputElement)?.value || "").trim();
+    const city = ((form.elements.namedItem("city") as HTMLInputElement)?.value || "").trim();
+    const town = ((form.elements.namedItem("town") as HTMLInputElement)?.value || "").trim();
 
     if (!country || !city || !town) {
       alert("All fields are required");
@@ -220,7 +241,6 @@ export default function DashboardAdminPage() {
     );
     if (exists) {
       alert("This location already exists");
-      // set selects to this value so user sees it immediately
       setSelCountry(country);
       setSelCity(city);
       setSelTown(town);
@@ -228,19 +248,33 @@ export default function DashboardAdminPage() {
       return;
     }
 
-    const newLocation: Location = { country, city, town };
-    setLocations((prev) => [...prev, newLocation]);
+    try {
+      const clientToken = typeof window !== "undefined" ? localStorage.getItem("rh_token_client") : null;
+      const headers: Record<string, string> = { "Content-Type": "application/json" };
+      if (clientToken) headers["Authorization"] = `Bearer ${clientToken}`;
 
-    // preselect newly added location in the listing form
-    setSelCountry(country);
-    setSelCity(city);
-    setSelTown(town);
+      const res = await fetch("/api/locations", {
+        method: "POST",
+        headers,
+        body: JSON.stringify({ country, city, town }),
+      });
 
-    setShowAddLocation(false);
-
-    // OPTIONAL: persist to backend (uncomment & implement API if desired)
-    // fetch('/api/locations', { method: 'POST', body: JSON.stringify(newLocation), headers: {'Content-Type':'application/json'} })
-    //   .then(r => r.json()).then(...).catch(...)
+      const data = await res.json().catch(() => ({}));
+      if (res.ok && data?.location) {
+        // persist returned location
+        const created = data.location as Location;
+        setLocations((prev) => [...prev, created]);
+        setSelCountry(created.country);
+        setSelCity(created.city);
+        setSelTown(created.town);
+        setShowAddLocation(false);
+      } else {
+        alert(data?.error || "Failed to create location");
+      }
+    } catch (err) {
+      console.error("Add location error:", err);
+      alert(err instanceof Error ? err.message : "Failed to add location");
+    }
   }
 
   return (
@@ -289,8 +323,8 @@ export default function DashboardAdminPage() {
       {/* CREATE LISTING MODAL */}
       {showCreateListing && (
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
-          <div className="bg-white p-6 rounded-xl w-full max-w-md shadow-lg">
-            <h2 className="text-xl font-semibold mb-4">Create New Listing</h2>
+                <div className="bg-white p-6 rounded-xl w-full max-w-md sm:mx-8 shadow-lg max-h-[90vh] overflow-auto">
+            <h2 className="text-xl font-semibold m-4">Create New Listing</h2>
             <form onSubmit={handleCreateListing} className="space-y-3">
               <input
                 name="title"
@@ -412,17 +446,19 @@ export default function DashboardAdminPage() {
               <div>
                 <label className="block text-sm font-medium mb-1">Upload images (up to 10)</label>
                 <input
+                  ref={imagesInputRef}
                   name="images"
                   type="file"
                   accept="image/*"
                   multiple
                   className="w-full"
-                  onChange={(e) => {
+                  onChange={(e: React.ChangeEvent<HTMLInputElement>) => {
                     const files = e.target.files;
                     if (!files) return;
                     const list = Array.from(files).slice(0, 10);
                     const urls = list.map((f) => URL.createObjectURL(f));
                     setSelectedPreviews(urls);
+                    setSelectedFiles(list);
                   }}
                 />
 
@@ -447,8 +483,8 @@ export default function DashboardAdminPage() {
 
       {/* ADD LOCATION MODAL */}
       {showAddLocation && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-60">
-          <div className="bg-white p-6 rounded-xl w-full max-w-md shadow-lg">
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+          <div className="bg-white p-6 rounded-xl w-full max-w-md sm:mx-4 shadow-lg max-h-[90vh] overflow-auto">
             <h2 className="text-xl font-semibold mb-4">Add Location</h2>
             <form onSubmit={handleAddLocationSubmit} className="space-y-3">
               <input name="country" placeholder="Country" className="w-full p-2 border rounded" required />
