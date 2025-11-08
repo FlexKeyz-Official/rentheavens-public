@@ -11,6 +11,14 @@ const S3_REGION = process.env.AWS_REGION || process.env.S3_REGION || "";
 const S3_KEY = process.env.AWS_ACCESS_KEY_ID || process.env.S3_ACCESS_KEY_ID || "";
 const S3_SECRET = process.env.AWS_SECRET_ACCESS_KEY || process.env.S3_SECRET_ACCESS_KEY || "";
 const S3_ENABLED = !!(S3_BUCKET && S3_REGION && S3_KEY && S3_SECRET);
+// Cloudflare R2 configuration
+const R2_BUCKET = process.env.CF_R2_BUCKET || process.env.R2_BUCKET || "";
+const R2_ACCOUNT_ID = process.env.CF_R2_ACCOUNT_ID || process.env.R2_ACCOUNT_ID || "";
+const R2_KEY = process.env.CF_R2_ACCESS_KEY_ID || process.env.R2_ACCESS_KEY_ID || "";
+const R2_SECRET = process.env.CF_R2_SECRET_ACCESS_KEY || process.env.R2_SECRET_ACCESS_KEY || "";
+const R2_ENDPOINT = process.env.CF_R2_ENDPOINT || process.env.R2_ENDPOINT || "";
+const R2_PUBLIC_URL = process.env.CF_R2_PUBLIC_URL || process.env.R2_PUBLIC_URL || "";
+const R2_ENABLED = !!(R2_BUCKET && (R2_ACCOUNT_ID || R2_ENDPOINT) && R2_KEY && R2_SECRET);
 
 function slugify(input: string) {
   return input
@@ -148,18 +156,32 @@ export async function DELETE(
     }
 
     // If S3 is configured, attempt to remove objects under listings/<folderName>/
-    if (S3_ENABLED) {
+    // Attempt to clean up remote storage: prefer R2 (Cloudflare), then S3
+    if (R2_ENABLED) {
+      try {
+        const clientModule: any = await new Function('return import("@aws-sdk/client-s3")')();
+        const { S3Client, ListObjectsV2Command, DeleteObjectsCommand } = clientModule;
+        const endpoint = R2_ENDPOINT || `https://${R2_ACCOUNT_ID}.r2.cloudflarestorage.com`;
+        const s3 = new S3Client({ region: S3_REGION || 'auto', endpoint, credentials: { accessKeyId: R2_KEY, secretAccessKey: R2_SECRET } });
+        const prefix = `listings/${folderName}/`;
+        const listed = await s3.send(new ListObjectsV2Command({ Bucket: R2_BUCKET, Prefix: prefix }));
+        if (listed && listed.Contents && listed.Contents.length > 0) {
+          const toDelete = listed.Contents.map((o: any) => ({ Key: o.Key }));
+          await s3.send(new DeleteObjectsCommand({ Bucket: R2_BUCKET, Delete: { Objects: toDelete } }));
+          console.log(`Removed ${toDelete.length} R2 objects with prefix ${prefix}`);
+        }
+      } catch (r2Err) {
+        console.error("R2 cleanup failed (continuing):", r2Err);
+      }
+    } else if (S3_ENABLED) {
       try {
         const clientModule: any = await new Function('return import("@aws-sdk/client-s3")')();
         const { S3Client, ListObjectsV2Command, DeleteObjectsCommand } = clientModule;
         const s3 = new S3Client({ region: S3_REGION, credentials: { accessKeyId: S3_KEY, secretAccessKey: S3_SECRET } });
         const prefix = `listings/${folderName}/`;
-
-        // List objects under prefix
         const listed = await s3.send(new ListObjectsV2Command({ Bucket: S3_BUCKET, Prefix: prefix }));
         if (listed && listed.Contents && listed.Contents.length > 0) {
           const toDelete = listed.Contents.map((o: any) => ({ Key: o.Key }));
-          // Delete in a single request (max 1000)
           await s3.send(new DeleteObjectsCommand({ Bucket: S3_BUCKET, Delete: { Objects: toDelete } }));
           console.log(`Removed ${toDelete.length} S3 objects with prefix ${prefix}`);
         }

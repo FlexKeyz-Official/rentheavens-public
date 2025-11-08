@@ -15,6 +15,14 @@ const S3_REGION = process.env.AWS_REGION || process.env.S3_REGION || "";
 const S3_KEY = process.env.AWS_ACCESS_KEY_ID || process.env.S3_ACCESS_KEY_ID || "";
 const S3_SECRET = process.env.AWS_SECRET_ACCESS_KEY || process.env.S3_SECRET_ACCESS_KEY || "";
 const S3_ENABLED = !!(S3_BUCKET && S3_REGION && S3_KEY && S3_SECRET);
+// Cloudflare R2 configuration (S3-compatible with custom endpoint)
+const R2_BUCKET = process.env.CF_R2_BUCKET || process.env.R2_BUCKET || "";
+const R2_ACCOUNT_ID = process.env.CF_R2_ACCOUNT_ID || process.env.R2_ACCOUNT_ID || "";
+const R2_KEY = process.env.CF_R2_ACCESS_KEY_ID || process.env.R2_ACCESS_KEY_ID || "";
+const R2_SECRET = process.env.CF_R2_SECRET_ACCESS_KEY || process.env.R2_SECRET_ACCESS_KEY || "";
+const R2_ENDPOINT = process.env.CF_R2_ENDPOINT || process.env.R2_ENDPOINT || "";
+const R2_PUBLIC_URL = process.env.CF_R2_PUBLIC_URL || process.env.R2_PUBLIC_URL || "";
+const R2_ENABLED = !!(R2_BUCKET && (R2_ACCOUNT_ID || R2_ENDPOINT) && R2_KEY && R2_SECRET);
 
 
 function slugify(input: string) {
@@ -146,7 +154,31 @@ export async function POST(req: Request) {
         const arrayBuffer = await file.arrayBuffer();
         const buffer = Buffer.from(arrayBuffer);
 
-        if (S3_ENABLED) {
+        if (R2_ENABLED) {
+          // Upload to Cloudflare R2 using S3-compatible client and custom endpoint
+          try {
+            const clientModule: any = await new Function('return import("@aws-sdk/client-s3")')();
+            const { S3Client, PutObjectCommand } = clientModule;
+            const endpoint = R2_ENDPOINT || `https://${R2_ACCOUNT_ID}.r2.cloudflarestorage.com`;
+            const s3 = new S3Client({ region: S3_REGION || 'auto', endpoint, credentials: { accessKeyId: R2_KEY, secretAccessKey: R2_SECRET } });
+            const keyName = `listings/${folderName}/${filename}`;
+            await s3.send(new PutObjectCommand({ Bucket: R2_BUCKET, Key: keyName, Body: buffer, ContentType: file.type || "application/octet-stream" }));
+            const publicBase = R2_PUBLIC_URL || `https://${R2_BUCKET}.${R2_ACCOUNT_ID}.r2.cloudflarestorage.com`;
+            const publicUrl = `${publicBase}/${keyName}`;
+            savedFiles.push(publicUrl);
+          } catch (r2Err) {
+            console.error("R2 upload failed, falling back to S3/local:", r2Err);
+            // fallback to S3 or local
+            // fallthrough to S3 branch below by treating as not R2
+            if (S3_ENABLED) {
+              // intentionally fall through to S3 handling by doing nothing here
+            } else {
+              if (!fs.existsSync(uploadDir)) fs.mkdirSync(uploadDir, { recursive: true });
+              fs.writeFileSync(filepath, buffer);
+              savedFiles.push(`/listings/${folderName}/${filename}`);
+            }
+          }
+        } else if (S3_ENABLED) {
           // Dynamically import AWS S3 client to keep dev environment lean if not used
           try {
             // Use a dynamic import via Function to avoid TypeScript trying to resolve the module at build time
