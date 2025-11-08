@@ -10,6 +10,11 @@ import jwt from "jsonwebtoken";
 export const runtime = "nodejs";
 
 const JWT_SECRET = process.env.JWT_SECRET || "";
+const S3_BUCKET = process.env.AWS_S3_BUCKET || process.env.S3_BUCKET || "";
+const S3_REGION = process.env.AWS_REGION || process.env.S3_REGION || "";
+const S3_KEY = process.env.AWS_ACCESS_KEY_ID || process.env.S3_ACCESS_KEY_ID || "";
+const S3_SECRET = process.env.AWS_SECRET_ACCESS_KEY || process.env.S3_SECRET_ACCESS_KEY || "";
+const S3_ENABLED = !!(S3_BUCKET && S3_REGION && S3_KEY && S3_SECRET);
 
 
 function slugify(input: string) {
@@ -137,11 +142,35 @@ export async function POST(req: Request) {
       const filepath = path.join(uploadDir, filename);
 
       try {
-        // file is a Web File/Blob; convert to Buffer then write
+        // file is a Web File/Blob; convert to Buffer then write or upload
         const arrayBuffer = await file.arrayBuffer();
         const buffer = Buffer.from(arrayBuffer);
-        fs.writeFileSync(filepath, buffer);
-        savedFiles.push(`/listings/${folderName}/${filename}`);
+
+        if (S3_ENABLED) {
+          // Dynamically import AWS S3 client to keep dev environment lean if not used
+          try {
+            // Use a dynamic import via Function to avoid TypeScript trying to resolve the module at build time
+            // If the AWS SDK isn't installed, this will throw and we'll fallback to local filesystem.
+            const clientModule: any = await new Function('return import("@aws-sdk/client-s3")')();
+            const { S3Client, PutObjectCommand } = clientModule;
+            const s3 = new S3Client({ region: S3_REGION, credentials: { accessKeyId: S3_KEY, secretAccessKey: S3_SECRET } });
+            const keyName = `listings/${folderName}/${filename}`;
+            await s3.send(new PutObjectCommand({ Bucket: S3_BUCKET, Key: keyName, Body: buffer, ContentType: file.type || "application/octet-stream", ACL: "public-read" }));
+            const publicUrl = `https://${S3_BUCKET}.s3.${S3_REGION}.amazonaws.com/${keyName}`;
+            savedFiles.push(publicUrl);
+          } catch (s3Err) {
+            console.error("S3 upload failed, falling back to local filesystem:", s3Err);
+            // fallback to local write if S3 upload fails
+            if (!fs.existsSync(uploadDir)) fs.mkdirSync(uploadDir, { recursive: true });
+            fs.writeFileSync(filepath, buffer);
+            savedFiles.push(`/listings/${folderName}/${filename}`);
+          }
+        } else {
+          // Local filesystem (development). Note: on many deployment platforms the filesystem is ephemeral.
+          if (!fs.existsSync(uploadDir)) fs.mkdirSync(uploadDir, { recursive: true });
+          fs.writeFileSync(filepath, buffer);
+          savedFiles.push(`/listings/${folderName}/${filename}`);
+        }
       } catch (fileErr) {
         console.error(`Failed to save image file: ${filename}`, fileErr);
         return NextResponse.json({ error: `Failed to save image file: ${filename}` }, { status: 500 });
