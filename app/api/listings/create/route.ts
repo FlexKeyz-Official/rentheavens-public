@@ -20,10 +20,11 @@ const S3_ENABLED = !!(S3_BUCKET && S3_REGION && S3_KEY && S3_SECRET);
 
 // Cloudflare R2 (preferred for your deployment)
 const CLOUDFLARE_ACCOUNT_ID = process.env.CLOUDFLARE_ACCOUNT_ID || process.env.CF_R2_ACCOUNT_ID || "";
-const CLOUDFLARE_API_TOKEN = process.env.CLOUDFLARE_API_TOKEN || process.env.CF_R2_ACCESS_KEY_ID || "";
+const CLOUDFLARE_ACCESS_KEY_ID = process.env.CLOUDFLARE_ACCESS_KEY_ID || process.env.R2_ACCESS_KEY_ID || "";
+const CLOUDFLARE_SECRET_ACCESS_KEY = process.env.CLOUDFLARE_SECRET_ACCESS_KEY || process.env.R2_SECRET_ACCESS_KEY || "";
 const CLOUDFLARE_BUCKET_NAME = process.env.CLOUDFLARE_BUCKET_NAME || process.env.CF_R2_BUCKET || "";
 const CLOUDFLARE_BUCKET_URL = process.env.CLOUDFLARE_BUCKET_URL || process.env.CF_R2_PUBLIC_URL || "";
-const R2_ENABLED = !!(CLOUDFLARE_BUCKET_NAME && (CLOUDFLARE_ACCOUNT_ID || CLOUDFLARE_BUCKET_URL) && CLOUDFLARE_API_TOKEN);
+const R2_ENABLED = !!(CLOUDFLARE_BUCKET_NAME && CLOUDFLARE_ACCOUNT_ID && CLOUDFLARE_ACCESS_KEY_ID && CLOUDFLARE_SECRET_ACCESS_KEY);
 
 
 function slugify(input: string) {
@@ -156,15 +157,15 @@ export async function POST(req: Request) {
         const buffer = Buffer.from(arrayBuffer);
 
         if (R2_ENABLED) {
-          // Upload to Cloudflare R2 using direct S3 client configured for R2
+          // Upload to Cloudflare R2 using S3 client configured for R2 with explicit credentials
           try {
             const endpoint = `https://${CLOUDFLARE_ACCOUNT_ID}.r2.cloudflarestorage.com`;
             const s3 = new S3Client({
               region: "auto",
               endpoint,
               credentials: {
-                accessKeyId: CLOUDFLARE_API_TOKEN,
-                secretAccessKey: CLOUDFLARE_API_TOKEN,
+                accessKeyId: CLOUDFLARE_ACCESS_KEY_ID,
+                secretAccessKey: CLOUDFLARE_SECRET_ACCESS_KEY,
               },
             });
             const keyName = `listings/${folderName}/${filename}`;
