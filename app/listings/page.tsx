@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 
 type ListingSummary = {
@@ -17,6 +17,7 @@ export default function ListingsPage() {
   const [listings, setListings] = useState<ListingSummary[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [clientParams, setClientParams] = useState<URLSearchParams | null>(null);
 
   useEffect(() => {
     let mounted = true;
@@ -57,9 +58,46 @@ export default function ListingsPage() {
     };
   }, []);
 
+  // read query params on client only to avoid prerender issues
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    setClientParams(new URLSearchParams(window.location.search));
+    const onPop = () => setClientParams(new URLSearchParams(window.location.search));
+    window.addEventListener("popstate", onPop);
+    return () => window.removeEventListener("popstate", onPop);
+  }, []);
+
+  // apply search filters from query params
+  const filtered = useMemo(() => {
+    const params = clientParams;
+    const q = params ? (params.get("q") || "").toLowerCase() : "";
+    const country = params ? (params.get("country") || "").toLowerCase() : "";
+    const region = params ? (params.get("region") || "").toLowerCase() : "";
+    const cityQ = params ? (params.get("city") || "").toLowerCase() : "";
+    const townQ = params ? (params.get("town") || "").toLowerCase() : "";
+    const minP = params ? (parseFloat(params.get("minPrice") || "") || null) : null;
+    const maxP = params ? (parseFloat(params.get("maxPrice") || "") || null) : null;
+
+    return listings.filter((l) => {
+      const title = (l.title || "").toLowerCase();
+      const location = (l.location || "").toLowerCase();
+      const price = Number(l.price || 0);
+
+      if (q && !title.includes(q) && !location.includes(q)) return false;
+      if (country && !location.includes(country)) return false;
+      if (region && !location.includes(region)) return false;
+      if (cityQ && !location.includes(cityQ)) return false;
+      if (townQ && !location.includes(townQ)) return false;
+      if (minP !== null && !Number.isNaN(minP) && price < minP) return false;
+      if (maxP !== null && !Number.isNaN(maxP) && price > maxP) return false;
+
+      return true;
+    });
+  }, [listings, clientParams]);
+
   if (loading) return <p className="text-center mt-20">Loading...</p>;
   if (error) return <p className="text-center mt-20 text-red-600">{error}</p>;
-  if (!listings || listings.length === 0)
+  if (!filtered || filtered.length === 0)
     return <p className="text-center mt-20">No listings available</p>;
 
   return (
@@ -76,7 +114,7 @@ export default function ListingsPage() {
         gap-4
       "
     >
-      {listings.map((l) => (
+      {filtered.map((l) => (
         <Link
           key={l.id}
           href={`/listings/${l.id}`}
