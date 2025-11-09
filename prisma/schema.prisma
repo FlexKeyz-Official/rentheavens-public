@@ -70,6 +70,7 @@ model RentHeavenUnit {
   price      Float
   pricePeriod PricePeriod  @default(PER_MONTH)
   availability Boolean     @default(true)
+  mapUrl     String?
   locationId String?
   location   Location?     @relation(fields: [locationId], references: [id])
   image      String?

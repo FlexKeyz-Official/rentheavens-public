@@ -11,6 +11,7 @@ export default function CreateListingPage() {
   const [location, setLocation] = useState("");
   const [pricePeriod, setPricePeriod] = useState("PER_MONTH");
   const [availability, setAvailability] = useState(true);
+  const [mapUrl, setMapUrl] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
@@ -28,6 +29,7 @@ export default function CreateListingPage() {
           title,
           price,
           location,
+          mapUrl,
           image: null, // optional placeholder
           pricePeriod,
           availability,

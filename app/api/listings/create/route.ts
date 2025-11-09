@@ -67,6 +67,7 @@ export async function POST(req: Request) {
   const title = formData.get("title")?.toString() || "";
   const price = formData.get("price")?.toString() || "";
   const location = formData.get("location")?.toString() || "";
+    const mapUrl = formData.get("mapUrl")?.toString() || null;
   const pricePeriod = formData.get("pricePeriod")?.toString() || "PER_MONTH";
   const availabilityRaw = formData.get("availability")?.toString();
   const availability = availabilityRaw === undefined || availabilityRaw === null ? true : (availabilityRaw === "true" || availabilityRaw === "on");
@@ -117,6 +118,7 @@ export async function POST(req: Request) {
         pricePeriod: (pricePeriod as any) || undefined,
         availability,
         locationId: resolvedLocationId,
+        mapUrl: mapUrl || null,
         userId,
         status: isAdmin ? 'APPROVED' : 'PENDING', // Auto-approve if admin
       },

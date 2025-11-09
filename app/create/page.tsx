@@ -14,6 +14,7 @@ export default function CreateListingPage() {
   const [error, setError] = useState("");
   const [pricePeriod, setPricePeriod] = useState("PER_MONTH");
   const [availability, setAvailability] = useState(true);
+  const [mapUrl, setMapUrl] = useState("");
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -27,6 +28,7 @@ export default function CreateListingPage() {
   formData.append("location", location);
   formData.append("pricePeriod", pricePeriod);
   formData.append("availability", availability ? "true" : "false");
+  if (mapUrl) formData.append("mapUrl", mapUrl);
       if (image) formData.append("image", image);
 
       const res = await fetch("/api/listings", {
@@ -96,6 +98,14 @@ export default function CreateListingPage() {
             onChange={(e) => setLocation(e.target.value)}
             className="border rounded-md p-2 focus:outline-none focus:ring-2 focus:ring-purple-500"
             required
+          />
+
+          <input
+            type="text"
+            placeholder="Google Maps URL (optional)"
+            value={mapUrl}
+            onChange={(e) => setMapUrl(e.target.value)}
+            className="border rounded-md p-2 focus:outline-none focus:ring-2 focus:ring-purple-500"
           />
 
           <input

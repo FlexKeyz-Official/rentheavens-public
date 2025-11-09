@@ -15,8 +15,14 @@ interface Listing {
   owner?: { email?: string };
   category?: { id: string; name: string } | null;
   categoryId?: string | null;
+  mapUrl?: string | null;
+  pricePeriod?: string | null;
+  availability?: boolean;
   createdAt: string;
+  
 }
+
+
 
 interface User {
   id: string;
@@ -178,6 +184,30 @@ export default function AdminSettingsPage() {
     }
   };
 
+  // Open edit modal by fetching full listing details (includes images + mapUrl)
+  const openEditListing = async (id: string) => {
+    try {
+      const res = await fetch(`/api/listings/${id}`);
+      if (!res.ok) return alert('Failed to load listing details');
+      const data = await res.json();
+      const listing = data.listing;
+      // Ensure categoryId normalized
+      const normalized = {
+        ...listing,
+        categoryId: listing?.category?.id ?? listing?.categoryId ?? null,
+      };
+      setEditingListing(normalized as any);
+      // reset image edit state
+      setRemovedImages([]);
+      setAddedFilesForEdit([]);
+      addedPreviewsForEdit.forEach((u) => { try { URL.revokeObjectURL(u); } catch {} });
+      setAddedPreviewsForEdit([]);
+    } catch (err) {
+      console.error('openEditListing error', err);
+      alert('Failed to load listing details');
+    }
+  };
+
   const handleDeleteCategory = async (id: string) => {
     if (!confirm("Are you sure you want to delete this category? This will remove the category and its images.")) return;
     try {
@@ -199,12 +229,29 @@ export default function AdminSettingsPage() {
 
   const handleUpdateCategory = async (id: string, form: HTMLFormElement) => {
     try {
-      const formData = new FormData(form);
+      const fileInput = form.querySelector('input[type=file][name="image"]') as HTMLInputElement | null;
+      const hasFile = !!(fileInput && fileInput.files && fileInput.files.length > 0);
+
       const clientToken = typeof window !== "undefined" ? localStorage.getItem("rh_token_client") : null;
       const headers: Record<string, string> = {};
       if (clientToken) headers["Authorization"] = `Bearer ${clientToken}`;
 
-      const res = await fetch(`/api/categories/${id}`, { method: "PATCH", credentials: "include", headers, body: formData });
+      let res: Response;
+      if (hasFile) {
+        // Use FormData when uploading an image
+        const formData = new FormData(form);
+        res = await fetch(`/api/categories/${id}`, { method: "PATCH", credentials: "include", headers, body: formData } as any);
+      } else {
+        // No file: send JSON (more reliable for simple edits)
+        const body: Record<string, any> = {};
+        const name = (form.elements.namedItem("name") as HTMLInputElement | null)?.value;
+        const description = (form.elements.namedItem("description") as HTMLTextAreaElement | null)?.value;
+        if (typeof name === "string") body.name = name;
+        if (typeof description === "string") body.description = description;
+
+        headers["Content-Type"] = "application/json";
+        res = await fetch(`/api/categories/${id}`, { method: "PATCH", credentials: "include", headers, body: JSON.stringify(body) } as any);
+      }
       const data = await res.json().catch(() => ({}));
       if (res.ok) {
         setEditingCategory(null);
@@ -278,6 +325,62 @@ export default function AdminSettingsPage() {
     }
   };
 
+  // Image edit helpers for the Edit Listing modal
+  const [removedImages, setRemovedImages] = useState<string[]>([]);
+  const [addedFilesForEdit, setAddedFilesForEdit] = useState<File[]>([]);
+  const [addedPreviewsForEdit, setAddedPreviewsForEdit] = useState<string[]>([]);
+
+  useEffect(() => {
+    // Clear edit-image state when modal closes
+    if (!editingListing) {
+      setRemovedImages([]);
+      setAddedFilesForEdit([]);
+      addedPreviewsForEdit.forEach((u) => { try { URL.revokeObjectURL(u); } catch(_){} });
+      setAddedPreviewsForEdit([]);
+    }
+  }, [editingListing]);
+
+  async function handleSaveListingAndImages(id: string) {
+    try {
+      // first update basic fields
+      await handleUpdateListing(id, {
+        title: editingListing?.title,
+        location: editingListing?.location,
+        price: editingListing?.price,
+        categoryId: editingListing?.categoryId ?? editingListing?.category?.id ?? null,
+        mapUrl: (editingListing as any)?.mapUrl ?? null,
+        availability: (editingListing as any)?.availability,
+        pricePeriod: (editingListing as any)?.pricePeriod,
+      });
+
+      // then if there are image changes, submit them
+      if (removedImages.length > 0 || addedFilesForEdit.length > 0) {
+        const fd = new FormData();
+        if (removedImages.length > 0) {
+          fd.append('remove', JSON.stringify(removedImages));
+        }
+        for (const f of addedFilesForEdit.slice(0, 10)) fd.append('images', f);
+
+        const clientToken = typeof window !== 'undefined' ? localStorage.getItem('rh_token_client') : null;
+        const headers: Record<string,string> = {};
+        if (clientToken) headers['Authorization'] = `Bearer ${clientToken}`;
+
+        const res = await fetch(`/api/admin/listings/${id}/images`, { method: 'PATCH', credentials: 'include', headers, body: fd } as any);
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          alert(data?.error || 'Failed to update listing images');
+        }
+      }
+
+      // finalize
+      setEditingListing(null);
+      fetchListings();
+    } catch (e) {
+      console.error('Failed to save listing and images', e);
+      alert(e instanceof Error ? e.message : 'Failed to save');
+    }
+  }
+
   const handleRoleChange = async (userId: string, newRole: string) => {
     try {
       const clientToken = typeof window !== "undefined" ? localStorage.getItem("rh_token_client") : null;
@@ -305,9 +408,9 @@ export default function AdminSettingsPage() {
 
         <div className="bg-white rounded-lg shadow">
           {/* Tab Navigation */}
-          <div className="flex items-center border-b p-4">
+          <div className="flex items-center border-b p-4 sm:w-full-fixed">
             {/* Make tabs horizontally scrollable on small screens; each tab has fixed min width */}
-            <div className="overflow-x-auto w-full">
+            <div className="overflow-x-auto w-full sm:w-full">
               <div className="flex space-x-4 min-w-max">
                 <button
                   type="button"
@@ -454,7 +557,7 @@ export default function AdminSettingsPage() {
                                   <>
                                     <button
                                       type="button"
-                                      onClick={() => setEditingListing(listing)}
+                                      onClick={() => openEditListing(listing.id)}
                                       className="px-2 py-1 bg-blue-500 text-white rounded hover:bg-blue-600"
                                     >
                                       Edit
@@ -558,6 +661,84 @@ export default function AdminSettingsPage() {
                                 ))}
                               </select>
                             </div>
+
+                            <div>
+                              <label className="block text-sm font-medium mb-1">Map URL (embed)</label>
+                              <input
+                                type="text"
+                                value={(editingListing as any).mapUrl || ""}
+                                onChange={(e) => setEditingListing({ ...editingListing, mapUrl: e.target.value })}
+                                placeholder="https://www.google.com/maps/embed?pb=..."
+                                className="w-full p-2 border rounded"
+                              />
+                            </div>
+
+                            <div className="flex gap-4">
+                              <div className="flex-1">
+                                <label className="block text-sm font-medium mb-1">Price Period</label>
+                                <select value={(editingListing as any).pricePeriod || "PER_MONTH"} onChange={(e) => setEditingListing({ ...editingListing, pricePeriod: e.target.value })} className="w-full p-2 border rounded">
+                                  <option value="PER_MONTH">Per month</option>
+                                  <option value="ANNUALLY">Annually</option>
+                                  <option value="WEEKLY">Weekly</option>
+                                  <option value="DAILY">Daily</option>
+                                </select>
+                              </div>
+                              <div className="flex-1">
+                                <label className="block text-sm font-medium mb-1">Availability</label>
+                                <div className="flex items-center gap-2">
+                                  <input type="checkbox" checked={(editingListing as any).availability ?? true} onChange={(e) => setEditingListing({ ...editingListing, availability: e.target.checked })} />
+                                  <span className="text-sm">Available</span>
+                                </div>
+                              </div>
+                            </div>
+
+                            <div>
+                              <label className="block text-sm font-medium mb-1">Images</label>
+                              <div className="flex gap-2 mb-2">
+                                {/* existing images */}
+                                {(() => {
+                                  const existing = [ (editingListing as any).image, ...((editingListing as any).images || []) ].filter(Boolean) as string[];
+                                  return existing.length ? (
+                                    existing.map((img: string, idx: number) => {
+                                    const removed = removedImages.includes(img);
+                                    return (
+                                      <div key={idx} className="relative w-20 h-14 rounded overflow-hidden border">
+                                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                                        <img src={img} alt={`img-${idx}`} className={`w-full h-full object-cover ${removed ? 'opacity-40' : ''}`} />
+                                        <button type="button" onClick={() => {
+                                          setRemovedImages((prev) => prev.includes(img) ? prev.filter(x => x !== img) : [...prev, img]);
+                                        }} className="absolute top-1 right-1 bg-black/60 text-white rounded-full w-6 h-6 flex items-center justify-center text-xs">{removed ? '↺' : '×'}</button>
+                                      </div>
+                                    );
+                                    })
+                                  ) : (
+                                    <div className="text-sm text-gray-500">No uploaded images</div>
+                                  );
+                                })()}
+                              </div>
+
+                              <div>
+                                <label className="block text-sm font-medium mb-1">Add Images</label>
+                                <input type="file" accept="image/*" multiple onChange={(e) => {
+                                  const files = e.target.files ? Array.from(e.target.files).slice(0,10) : [];
+                                  setAddedFilesForEdit(files);
+                                  // create previews
+                                  addedPreviewsForEdit.forEach(u => { try{ URL.revokeObjectURL(u); }catch{} });
+                                  const urls = files.map(f => URL.createObjectURL(f));
+                                  setAddedPreviewsForEdit(urls);
+                                }} />
+                                {addedPreviewsForEdit.length > 0 && (
+                                  <div className="mt-2 flex gap-2">
+                                    {addedPreviewsForEdit.map((p, i) => (
+                                      <div key={i} className="w-20 h-14 rounded overflow-hidden border">
+                                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                                        <img src={p} className="w-full h-full object-cover" />
+                                      </div>
+                                    ))}
+                                  </div>
+                                )}
+                              </div>
+                            </div>
                           </div>
                           <div className="flex justify-end space-x-3 mt-6">
                             <button
@@ -567,14 +748,7 @@ export default function AdminSettingsPage() {
                               Cancel
                             </button>
                             <button
-                              onClick={() =>
-                                handleUpdateListing(editingListing.id, {
-                                  title: editingListing.title,
-                                  location: editingListing.location,
-                                  price: editingListing.price,
-                                  categoryId: editingListing.categoryId ?? editingListing.category?.id ?? null,
-                                })
-                              }
+                              onClick={() => editingListing && handleSaveListingAndImages(editingListing.id)}
                               className="px-4 py-2 bg-blue-500 text-white rounded hover:bg-blue-600"
                             >
                               Save Changes

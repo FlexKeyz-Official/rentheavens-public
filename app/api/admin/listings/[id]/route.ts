@@ -69,6 +69,21 @@ export async function PATCH(
       validUpdates.isPopular = updates.isPopular;
     }
 
+    // Support mapUrl (embed), availability and pricePeriod updates
+    if (typeof updates.mapUrl === 'string') {
+      validUpdates.mapUrl = updates.mapUrl.trim() || null;
+    }
+    if (typeof updates.availability === 'boolean') {
+      validUpdates.availability = updates.availability;
+    }
+    if (updates.pricePeriod && typeof updates.pricePeriod === 'string') {
+      // Validate against known enum values
+      const allowed = ['PER_MONTH', 'ANNUALLY', 'WEEKLY', 'DAILY'];
+      if (allowed.includes(updates.pricePeriod)) {
+        validUpdates.pricePeriod = updates.pricePeriod;
+      }
+    }
+
     // Handle basic field updates
     if (updates.title) validUpdates.title = updates.title.trim();
     if (updates.location && typeof updates.location === "string") {
@@ -89,7 +104,8 @@ export async function PATCH(
 
     // Category update (optional)
     if (updates.categoryId && typeof updates.categoryId === "string") {
-      validUpdates.categoryId = updates.categoryId;
+      // Prisma expects relation updates via the relation field
+      validUpdates.category = { connect: { id: updates.categoryId } };
     }
 
     if (Object.keys(validUpdates).length === 0) {

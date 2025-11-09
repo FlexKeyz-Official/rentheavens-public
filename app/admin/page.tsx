@@ -21,6 +21,7 @@ export default function DashboardAdminPage() {
   // locations drives the cascading selects; initially fetched from the backend
   const [locations, setLocations] = useState<Location[]>([]);
   const [listings, setListings] = useState<any[]>([]);
+  const [categories, setCategories] = useState<Array<{ id: string; name: string }>>([]);
 
   // cascaded selects state for the listing form
   const [selCountry, setSelCountry] = useState("");
@@ -28,6 +29,8 @@ export default function DashboardAdminPage() {
   const [selTown, setSelTown] = useState("");
   const [pricePeriod, setPricePeriod] = useState("PER_MONTH");
   const [availability, setAvailability] = useState(true);
+  const [selCategory, setSelCategory] = useState<string | null>(null);
+  const [mapUrl, setMapUrl] = useState<string>("");
 
   // load existing locations on mount
   useEffect(() => {
@@ -48,6 +51,20 @@ export default function DashboardAdminPage() {
       }
     }
     loadLocations();
+  }, []);
+
+  // load categories for admin create form
+  useEffect(() => {
+    (async function loadCategories() {
+      try {
+        const res = await fetch('/api/categories');
+        if (!res.ok) return;
+        const data = await res.json();
+        setCategories(data.categories || []);
+      } catch (e) {
+        console.error('Failed to load categories', e);
+      }
+    })();
   }, []);
 
   // fetch listings for mark popular modal when opened
@@ -128,6 +145,11 @@ export default function DashboardAdminPage() {
           fd.append("images", file);
         }
       }
+
+      if (selCategory) {
+        fd.append('categoryId', selCategory);
+      }
+      if (mapUrl) fd.append('mapUrl', mapUrl);
 
       const clientToken =
         typeof window !== "undefined" ? localStorage.getItem("rh_token_client") : null;
@@ -363,6 +385,29 @@ export default function DashboardAdminPage() {
                 className="w-full p-2 border rounded"
                 required
               />
+
+              <input
+                name="mapUrl"
+                placeholder="Google Maps URL (optional)"
+                value={mapUrl}
+                onChange={(e) => setMapUrl(e.target.value)}
+                className="w-full p-2 border rounded"
+              />
+
+              <div>
+                <label className="block text-sm font-medium mb-1">Category</label>
+                <select
+                  name="categoryId"
+                  value={selCategory ?? ""}
+                  onChange={(e) => setSelCategory(e.target.value || null)}
+                  className="w-full p-2 border rounded"
+                >
+                  <option value="">(None)</option>
+                  {categories.map((c) => (
+                    <option key={c.id} value={c.id}>{c.name}</option>
+                  ))}
+                </select>
+              </div>
 
               <label className="block text-sm font-medium mb-1">Location</label>
 

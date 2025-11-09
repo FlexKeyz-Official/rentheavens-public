@@ -173,6 +173,7 @@ export async function POST(req: NextRequest) {
   const title = body.title;
   const price = body.price;
   const location = body.location;
+  const mapUrl = body.mapUrl || null;
   const image = body.image;
   const pricePeriod = body.pricePeriod || "PER_MONTH";
   const availability = body.availability === undefined ? true : !!body.availability;
@@ -222,6 +223,7 @@ export async function POST(req: NextRequest) {
         price: numericPrice,
         pricePeriod: pricePeriod,
         availability,
+        mapUrl: mapUrl || null,
         locationId: resolvedLocationId,
         image: image?.trim() || null,
         userId: user.id,

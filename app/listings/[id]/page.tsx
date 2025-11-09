@@ -11,6 +11,7 @@ type Listing = {
   location: string;
   image?: string;
   images?: string[];
+  mapUrl?: string | null;
   pricePeriod?: string;
   availability?: boolean;
   status: "PENDING" | "APPROVED" | "REJECTED";
@@ -199,6 +200,23 @@ export default function ListingPage() {
                   About this property
                 </h2>
                 <p className="text-gray-700">{listing.description}</p>
+              </div>
+            )}
+
+            {/* Map: show embedded Google Map if mapUrl provided */}
+            {listing.mapUrl && (
+              <div className="border-t pt-6">
+                <h2 className="text-xl font-semibold text-gray-900 mb-4">Location on map</h2>
+                <div className="w-full rounded-lg overflow-hidden bg-gray-100">
+                  <iframe
+                    src={listing.mapUrl}
+                    title={`Map for ${listing.title}`}
+                    className="w-full h-80 border-0"
+                    loading="lazy"
+                    referrerPolicy="no-referrer-when-downgrade"
+                    aria-label="Location map"
+                  />
+                </div>
               </div>
             )}
 
