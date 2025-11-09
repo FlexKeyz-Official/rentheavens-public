@@ -33,6 +33,9 @@ export default function AdminSettingsPage() {
   const [searchListings, setSearchListings] = useState("");
   const [searchUsers, setSearchUsers] = useState("");
   const [searchCategories, setSearchCategories] = useState("");
+  const [debouncedSearchListings, setDebouncedSearchListings] = useState("");
+  const [debouncedSearchUsers, setDebouncedSearchUsers] = useState("");
+  const [debouncedSearchCategories, setDebouncedSearchCategories] = useState("");
   // pagination state (10 rows per page)
   const [currentPageListings, setCurrentPageListings] = useState(1);
   const [currentPageUsers, setCurrentPageUsers] = useState(1);
@@ -88,9 +91,25 @@ export default function AdminSettingsPage() {
 
   const PAGE_SIZE = 10;
 
-  // Apply search filters before pagination
+  // Debounce search inputs so we don't filter on every keystroke
+  useEffect(() => {
+    const t = setTimeout(() => setDebouncedSearchListings(searchListings.trim()), 300);
+    return () => clearTimeout(t);
+  }, [searchListings]);
+
+  useEffect(() => {
+    const t = setTimeout(() => setDebouncedSearchUsers(searchUsers.trim()), 300);
+    return () => clearTimeout(t);
+  }, [searchUsers]);
+
+  useEffect(() => {
+    const t = setTimeout(() => setDebouncedSearchCategories(searchCategories.trim()), 300);
+    return () => clearTimeout(t);
+  }, [searchCategories]);
+
+  // Apply search filters before pagination (use debounced values)
   const filteredListings = listings.filter((l) => {
-    const q = searchListings.trim().toLowerCase();
+    const q = debouncedSearchListings.toLowerCase();
     if (!q) return true;
     return (
       (l.title || "").toString().toLowerCase().includes(q) ||
@@ -100,7 +119,7 @@ export default function AdminSettingsPage() {
   });
 
   const filteredUsers = users.filter((u) => {
-    const q = searchUsers.trim().toLowerCase();
+    const q = debouncedSearchUsers.toLowerCase();
     if (!q) return true;
     return (
       (u.email || "").toLowerCase().includes(q) ||
@@ -109,7 +128,7 @@ export default function AdminSettingsPage() {
   });
 
   const filteredCategories = categories.filter((c) => {
-    const q = searchCategories.trim().toLowerCase();
+    const q = debouncedSearchCategories.toLowerCase();
     if (!q) return true;
     return (
       (c.name || "").toLowerCase().includes(q) ||
