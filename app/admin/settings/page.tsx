@@ -30,6 +30,9 @@ export default function AdminSettingsPage() {
 
   const [listings, setListings] = useState<Listing[]>([]);
   const [users, setUsers] = useState<User[]>([]);
+  const [searchListings, setSearchListings] = useState("");
+  const [searchUsers, setSearchUsers] = useState("");
+  const [searchCategories, setSearchCategories] = useState("");
   // pagination state (10 rows per page)
   const [currentPageListings, setCurrentPageListings] = useState(1);
   const [currentPageUsers, setCurrentPageUsers] = useState(1);
@@ -85,13 +88,42 @@ export default function AdminSettingsPage() {
 
   const PAGE_SIZE = 10;
 
-  const totalPagesListings = Math.max(1, Math.ceil(listings.length / PAGE_SIZE));
-  const totalPagesUsers = Math.max(1, Math.ceil(users.length / PAGE_SIZE));
-  const totalPagesCategories = Math.max(1, Math.ceil(categories.length / PAGE_SIZE));
+  // Apply search filters before pagination
+  const filteredListings = listings.filter((l) => {
+    const q = searchListings.trim().toLowerCase();
+    if (!q) return true;
+    return (
+      (l.title || "").toString().toLowerCase().includes(q) ||
+      (l.location || "").toString().toLowerCase().includes(q) ||
+      ((l.owner && (l.owner as any).email) || "").toString().toLowerCase().includes(q)
+    );
+  });
 
-  const displayedListings = listings.slice((currentPageListings - 1) * PAGE_SIZE, currentPageListings * PAGE_SIZE);
-  const displayedUsers = users.slice((currentPageUsers - 1) * PAGE_SIZE, currentPageUsers * PAGE_SIZE);
-  const displayedCategories = categories.slice((currentPageCategories - 1) * PAGE_SIZE, currentPageCategories * PAGE_SIZE);
+  const filteredUsers = users.filter((u) => {
+    const q = searchUsers.trim().toLowerCase();
+    if (!q) return true;
+    return (
+      (u.email || "").toLowerCase().includes(q) ||
+      (u.role || "").toLowerCase().includes(q)
+    );
+  });
+
+  const filteredCategories = categories.filter((c) => {
+    const q = searchCategories.trim().toLowerCase();
+    if (!q) return true;
+    return (
+      (c.name || "").toLowerCase().includes(q) ||
+      ((c.description || "") as string).toLowerCase().includes(q)
+    );
+  });
+
+  const totalPagesListings = Math.max(1, Math.ceil(filteredListings.length / PAGE_SIZE));
+  const totalPagesUsers = Math.max(1, Math.ceil(filteredUsers.length / PAGE_SIZE));
+  const totalPagesCategories = Math.max(1, Math.ceil(filteredCategories.length / PAGE_SIZE));
+
+  const displayedListings = filteredListings.slice((currentPageListings - 1) * PAGE_SIZE, currentPageListings * PAGE_SIZE);
+  const displayedUsers = filteredUsers.slice((currentPageUsers - 1) * PAGE_SIZE, currentPageUsers * PAGE_SIZE);
+  const displayedCategories = filteredCategories.slice((currentPageCategories - 1) * PAGE_SIZE, currentPageCategories * PAGE_SIZE);
 
   useEffect(() => {
     fetchListings();
@@ -293,40 +325,52 @@ export default function AdminSettingsPage() {
                   <>
                     <div className="w-full">
                       {/* Pagination on top for mobile so the scrollbar appears beneath it */}
-                      <div className="mb-2 flex items-center justify-center gap-2">
-                        <button
-                          type="button"
-                          onClick={() => setCurrentPageListings((p) => Math.max(1, p - 1))}
-                          className="px-3 py-1 bg-gray-100 rounded"
-                          disabled={currentPageListings === 1}
-                        >
-                          Prev
-                        </button>
+                      <div className="mb-2 flex items-center justify-between gap-2">
+                        <div className="flex-1 mr-4">
+                          <input
+                            type="search"
+                            value={searchListings}
+                            onChange={(e) => { setSearchListings(e.target.value); setCurrentPageListings(1); }}
+                            placeholder="Search listings by title, location or owner..."
+                            className="w-full max-w-md p-2 border rounded"
+                          />
+                        </div>
 
-                        {Array.from({ length: Math.min(2, totalPagesListings) }).map((_, idx) => {
-                          const pageNum = idx + 1;
-                          return (
-                            <button
-                              key={pageNum}
-                              type="button"
-                              onClick={() => setCurrentPageListings(pageNum)}
-                              className={`px-3 py-1 rounded ${currentPageListings === pageNum ? "bg-blue-600 text-white" : "bg-gray-100"}`}
-                            >
-                              {pageNum}
-                            </button>
-                          );
-                        })}
+                        <div className="flex items-center gap-2">
+                          <button
+                            type="button"
+                            onClick={() => setCurrentPageListings((p) => Math.max(1, p - 1))}
+                            className="px-3 py-1 bg-gray-100 rounded"
+                            disabled={currentPageListings === 1}
+                          >
+                            Prev
+                          </button>
 
-                        {totalPagesListings > 2 && <span className="px-2">...</span>}
+                          {Array.from({ length: Math.min(2, totalPagesListings) }).map((_, idx) => {
+                            const pageNum = idx + 1;
+                            return (
+                              <button
+                                key={pageNum}
+                                type="button"
+                                onClick={() => setCurrentPageListings(pageNum)}
+                                className={`px-3 py-1 rounded ${currentPageListings === pageNum ? "bg-blue-600 text-white" : "bg-gray-100"}`}
+                              >
+                                {pageNum}
+                              </button>
+                            );
+                          })}
 
-                        <button
-                          type="button"
-                          onClick={() => setCurrentPageListings((p) => Math.min(totalPagesListings, p + 1))}
-                          className="px-3 py-1 bg-gray-100 rounded"
-                          disabled={currentPageListings === totalPagesListings}
-                        >
-                          Next
-                        </button>
+                          {totalPagesListings > 2 && <span className="px-2">...</span>}
+
+                          <button
+                            type="button"
+                            onClick={() => setCurrentPageListings((p) => Math.min(totalPagesListings, p + 1))}
+                            className="px-3 py-1 bg-gray-100 rounded"
+                            disabled={currentPageListings === totalPagesListings}
+                          >
+                            Next
+                          </button>
+                        </div>
                       </div>
 
                       {/* Scrollable table area - this will create an inner horizontal scrollbar on small screens */}
@@ -536,40 +580,52 @@ export default function AdminSettingsPage() {
                   <>
                       <div className="w-full">
                         {/* Pagination on top for mobile so the scrollbar appears beneath it */}
-                        <div className="mb-2 flex items-center justify-center gap-2">
-                          <button
-                            type="button"
-                            onClick={() => setCurrentPageUsers((p) => Math.max(1, p - 1))}
-                            className="px-3 py-1 bg-gray-100 rounded"
-                            disabled={currentPageUsers === 1}
-                          >
-                            Prev
-                          </button>
+                        <div className="mb-2 flex items-center justify-between gap-2">
+                          <div className="flex-1 mr-4">
+                            <input
+                              type="search"
+                              value={searchUsers}
+                              onChange={(e) => { setSearchUsers(e.target.value); setCurrentPageUsers(1); }}
+                              placeholder="Search users by email or role..."
+                              className="w-full max-w-md p-2 border rounded"
+                            />
+                          </div>
 
-                          {Array.from({ length: Math.min(2, totalPagesUsers) }).map((_, idx) => {
-                            const pageNum = idx + 1;
-                            return (
-                              <button
-                                key={pageNum}
-                                type="button"
-                                onClick={() => setCurrentPageUsers(pageNum)}
-                                className={`px-3 py-1 rounded ${currentPageUsers === pageNum ? "bg-blue-600 text-white" : "bg-gray-100"}`}
-                              >
-                                {pageNum}
-                              </button>
-                            );
-                          })}
+                          <div className="flex items-center gap-2">
+                            <button
+                              type="button"
+                              onClick={() => setCurrentPageUsers((p) => Math.max(1, p - 1))}
+                              className="px-3 py-1 bg-gray-100 rounded"
+                              disabled={currentPageUsers === 1}
+                            >
+                              Prev
+                            </button>
 
-                          {totalPagesUsers > 2 && <span className="px-2">...</span>}
+                            {Array.from({ length: Math.min(2, totalPagesUsers) }).map((_, idx) => {
+                              const pageNum = idx + 1;
+                              return (
+                                <button
+                                  key={pageNum}
+                                  type="button"
+                                  onClick={() => setCurrentPageUsers(pageNum)}
+                                  className={`px-3 py-1 rounded ${currentPageUsers === pageNum ? "bg-blue-600 text-white" : "bg-gray-100"}`}
+                                >
+                                  {pageNum}
+                                </button>
+                              );
+                            })}
 
-                          <button
-                            type="button"
-                            onClick={() => setCurrentPageUsers((p) => Math.min(totalPagesUsers, p + 1))}
-                            className="px-3 py-1 bg-gray-100 rounded"
-                            disabled={currentPageUsers === totalPagesUsers}
-                          >
-                            Next
-                          </button>
+                            {totalPagesUsers > 2 && <span className="px-2">...</span>}
+
+                            <button
+                              type="button"
+                              onClick={() => setCurrentPageUsers((p) => Math.min(totalPagesUsers, p + 1))}
+                              className="px-3 py-1 bg-gray-100 rounded"
+                              disabled={currentPageUsers === totalPagesUsers}
+                            >
+                              Next
+                            </button>
+                          </div>
                         </div>
 
                         <div className="overflow-x-auto">
@@ -632,40 +688,52 @@ export default function AdminSettingsPage() {
                   <p className="text-center py-4">Loading categories...</p>
                 ) : (
                   <div className="w-full">
-                    <div className="mb-2 flex items-center justify-center gap-2">
-                      <button
-                        type="button"
-                        onClick={() => setCurrentPageCategories((p) => Math.max(1, p - 1))}
-                        className="px-3 py-1 bg-gray-100 rounded"
-                        disabled={currentPageCategories === 1}
-                      >
-                        Prev
-                      </button>
+                    <div className="mb-2 flex items-center justify-between gap-2">
+                      <div className="flex-1 mr-4">
+                        <input
+                          type="search"
+                          value={searchCategories}
+                          onChange={(e) => { setSearchCategories(e.target.value); setCurrentPageCategories(1); }}
+                          placeholder="Search categories by name or description..."
+                          className="w-full max-w-md p-2 border rounded"
+                        />
+                      </div>
 
-                      {Array.from({ length: Math.min(2, totalPagesCategories) }).map((_, idx) => {
-                        const pageNum = idx + 1;
-                        return (
-                          <button
-                            key={pageNum}
-                            type="button"
-                            onClick={() => setCurrentPageCategories(pageNum)}
-                            className={`px-3 py-1 rounded ${currentPageCategories === pageNum ? "bg-blue-600 text-white" : "bg-gray-100"}`}
-                          >
-                            {pageNum}
-                          </button>
-                        );
-                      })}
+                      <div className="flex items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() => setCurrentPageCategories((p) => Math.max(1, p - 1))}
+                          className="px-3 py-1 bg-gray-100 rounded"
+                          disabled={currentPageCategories === 1}
+                        >
+                          Prev
+                        </button>
 
-                      {totalPagesCategories > 2 && <span className="px-2">...</span>}
+                        {Array.from({ length: Math.min(2, totalPagesCategories) }).map((_, idx) => {
+                          const pageNum = idx + 1;
+                          return (
+                            <button
+                              key={pageNum}
+                              type="button"
+                              onClick={() => setCurrentPageCategories(pageNum)}
+                              className={`px-3 py-1 rounded ${currentPageCategories === pageNum ? "bg-blue-600 text-white" : "bg-gray-100"}`}
+                            >
+                              {pageNum}
+                            </button>
+                          );
+                        })}
 
-                      <button
-                        type="button"
-                        onClick={() => setCurrentPageCategories((p) => Math.min(totalPagesCategories, p + 1))}
-                        className="px-3 py-1 bg-gray-100 rounded"
-                        disabled={currentPageCategories === totalPagesCategories}
-                      >
-                        Next
-                      </button>
+                        {totalPagesCategories > 2 && <span className="px-2">...</span>}
+
+                        <button
+                          type="button"
+                          onClick={() => setCurrentPageCategories((p) => Math.min(totalPagesCategories, p + 1))}
+                          className="px-3 py-1 bg-gray-100 rounded"
+                          disabled={currentPageCategories === totalPagesCategories}
+                        >
+                          Next
+                        </button>
+                      </div>
                     </div>
 
                     <div className="overflow-x-auto">
@@ -684,25 +752,25 @@ export default function AdminSettingsPage() {
                           <td className="px-4 py-2 whitespace-nowrap">
                             {/* Try to show a thumbnail if available; API may include image property */}
                             {/* categories array may be simple {id,name} — if you extend API to include image, use it here */}
-                            <div className="w-16 h-10 bg-gray-100 rounded overflow-hidden flex items-center justify-center">
-                              {cat.image ? (
-                                <img 
-                                  src={cat.image} 
-                                  alt={cat.name} 
-                                  className="object-cover w-full h-full"
-                                  onError={(e) => {
-                                    console.warn(`Failed to load category image: ${cat.image}`);
-                                    (e.target as HTMLImageElement).style.display = 'none';
-                                  }}
-                                />
-                              ) : (
-                                <span className="text-gray-400 text-sm">No image</span>
-                              )}
-                            </div>
+                              <div className="w-12 h-8 bg-gray-100 rounded overflow-hidden flex items-center justify-center">
+                                {cat.image ? (
+                                  <img 
+                                    src={cat.image} 
+                                    alt={cat.name} 
+                                    className="object-cover w-full h-full"
+                                    onError={(e) => {
+                                      console.warn(`Failed to load category image: ${cat.image}`);
+                                      (e.target as HTMLImageElement).style.display = 'none';
+                                    }}
+                                  />
+                                ) : (
+                                  <span className="text-gray-400 text-sm">No image</span>
+                                )}
+                              </div>
                           </td>
-                          <td className="px-4 py-2">{cat.name}</td>
-                          <td className="px-4 py-2">{cat.description || '-'}</td>
-                          <td className="px-4 py-2">
+                          <td className="px-3 py-1">{cat.name}</td>
+                          <td className="px-3 py-1">{cat.description || '-'}</td>
+                          <td className="px-3 py-1">
                             <div className="flex space-x-2">
                               <button
                                 type="button"
