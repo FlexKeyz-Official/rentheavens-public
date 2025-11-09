@@ -3,6 +3,7 @@ import prisma from "@/lib/prisma";
 import jwt from "jsonwebtoken";
 import fs from "fs";
 import path from "path";
+import { S3Client, PutObjectCommand } from "@aws-sdk/client-s3";
 
 const JWT_SECRET = process.env.JWT_SECRET!;
 
@@ -13,6 +14,8 @@ function slugify(input: string) {
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-+|-+$/g, "");
 }
+
+export const runtime = "nodejs";
 
 export async function GET() {
   try {
@@ -88,6 +91,14 @@ export async function POST(req: NextRequest) {
     // Create category first so we have an id for the folder
     const category = await (prisma as any).category.create({ data: { name: name.trim(), description: description?.trim() || null } });
 
+    // Cloudflare R2 config
+    const CLOUDFLARE_ACCOUNT_ID = process.env.CLOUDFLARE_ACCOUNT_ID || process.env.CF_R2_ACCOUNT_ID || "";
+    const CLOUDFLARE_ACCESS_KEY_ID = process.env.CLOUDFLARE_ACCESS_KEY_ID || process.env.R2_ACCESS_KEY_ID || "";
+    const CLOUDFLARE_SECRET_ACCESS_KEY = process.env.CLOUDFLARE_SECRET_ACCESS_KEY || process.env.R2_SECRET_ACCESS_KEY || "";
+    const CLOUDFLARE_BUCKET_NAME = process.env.CLOUDFLARE_BUCKET_NAME || process.env.CF_R2_BUCKET || "";
+    const CLOUDFLARE_BUCKET_URL = process.env.CLOUDFLARE_BUCKET_URL || process.env.CF_R2_PUBLIC_URL || "";
+    const R2_ENABLED = !!(CLOUDFLARE_BUCKET_NAME && CLOUDFLARE_ACCOUNT_ID && CLOUDFLARE_ACCESS_KEY_ID && CLOUDFLARE_SECRET_ACCESS_KEY);
+
     // Handle optional image file
     const uploadDir = path.join(process.cwd(), "public/categories", `${slugify(name)}-${category.id}`);
     if (!fs.existsSync(uploadDir)) fs.mkdirSync(uploadDir, { recursive: true });
@@ -99,18 +110,46 @@ export async function POST(req: NextRequest) {
         const originalName = (value.name as string) || `${Date.now()}.jpg`;
         const safeName = originalName.replace(/[^a-zA-Z0-9.\-]/g, "_");
         const filename = `image-${Date.now()}-${safeName}`;
-        const filepath = path.join(uploadDir, filename);
         const arrayBuffer = await value.arrayBuffer();
         const buffer = Buffer.from(arrayBuffer);
-        fs.writeFileSync(filepath, buffer);
 
+        if (R2_ENABLED) {
+          try {
+            const endpoint = `https://${CLOUDFLARE_ACCOUNT_ID}.r2.cloudflarestorage.com`;
+            const s3 = new S3Client({
+              region: "auto",
+              endpoint,
+              credentials: {
+                accessKeyId: CLOUDFLARE_ACCESS_KEY_ID,
+                secretAccessKey: CLOUDFLARE_SECRET_ACCESS_KEY,
+              },
+            });
+            const keyName = `categories/${slugify(name)}-${category.id}/${filename}`;
+            await s3.send(new PutObjectCommand({ Bucket: CLOUDFLARE_BUCKET_NAME, Key: keyName, Body: buffer, ContentType: value.type || "application/octet-stream" }));
+            const publicBase = CLOUDFLARE_BUCKET_URL || `https://${CLOUDFLARE_BUCKET_NAME}.${CLOUDFLARE_ACCOUNT_ID}.r2.cloudflarestorage.com`;
+            const publicPath = `${publicBase}/${keyName}`;
+            try {
+              await (prisma as any).category.update({ where: { id: category.id }, data: { image: publicPath } });
+              (category as any).image = publicPath;
+            } catch (e) {
+              console.warn("Failed to persist category.image to DB:", e);
+              (category as any).image = publicPath;
+            }
+            break;
+          } catch (r2Err) {
+            console.error("R2 upload failed, falling back to local write:", r2Err);
+            // fallback to local write below
+          }
+        }
+
+        // Local filesystem fallback
+        const filepath = path.join(uploadDir, filename);
+        fs.writeFileSync(filepath, buffer);
         const publicPath = `/categories/${slugify(name)}-${category.id}/${filename}`;
-        // Update category image and break (only first file used)
         try {
           await (prisma as any).category.update({ where: { id: category.id }, data: { image: publicPath } });
           (category as any).image = publicPath;
         } catch (e) {
-          // If DB schema not yet updated (or other DB error), don't fail creation — return category with image path
           console.warn("Failed to persist category.image to DB:", e);
           (category as any).image = publicPath;
         }

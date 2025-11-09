@@ -456,6 +456,8 @@ export default function DashboardAdminPage() {
                     const files = e.target.files;
                     if (!files) return;
                     const list = Array.from(files).slice(0, 10);
+                    // Revoke previous previews
+                    selectedPreviews.forEach((u) => URL.revokeObjectURL(u));
                     const urls = list.map((f) => URL.createObjectURL(f));
                     setSelectedPreviews(urls);
                     setSelectedFiles(list);
@@ -465,8 +467,25 @@ export default function DashboardAdminPage() {
                 {selectedPreviews.length > 0 && (
                   <div className="mt-2 grid grid-cols-5 gap-2">
                     {selectedPreviews.map((src, idx) => (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img key={idx} src={src} alt={`preview-${idx}`} className="h-16 w-full object-cover rounded" />
+                      <div key={idx} className="relative h-16 w-full rounded overflow-hidden">
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img src={src} alt={`preview-${idx}`} className="h-16 w-full object-cover" />
+                        <button
+                          type="button"
+                          onClick={() => {
+                            // revoke URL and remove file/preview at idx
+                            try { URL.revokeObjectURL(src); } catch (e) {}
+                            setSelectedFiles((prev) => prev.filter((_, i) => i !== idx));
+                            setSelectedPreviews((prev) => prev.filter((_, i) => i !== idx));
+                            // Clear the input value so re-selecting same file works
+                            if (imagesInputRef.current) imagesInputRef.current.value = "";
+                          }}
+                          className="absolute top-1 right-1 bg-black/60 text-white rounded-full w-6 h-6 flex items-center justify-center text-xs"
+                          aria-label={`Remove image ${idx + 1}`}
+                        >
+                          ×
+                        </button>
+                      </div>
                     ))}
                   </div>
                 )}

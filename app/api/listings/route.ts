@@ -1,5 +1,6 @@
 // app/api/listings/route.ts
 import { NextResponse, NextRequest } from "next/server";
+import { S3Client, ListObjectsV2Command } from "@aws-sdk/client-s3";
 import prisma from "@/lib/prisma";
 import jwt from "jsonwebtoken";
 import fs from "fs";
@@ -54,6 +55,7 @@ type RentHeavenUnit = {
 };
 
 // ✅ GET: Fetch all listings
+export const runtime = "nodejs";
 export async function GET(req: NextRequest) {
   try {
     // Try to get listings from DB, but handle unreachable DB gracefully
@@ -69,36 +71,79 @@ export async function GET(req: NextRequest) {
       listings = [];
     }
 
-    // Augment each listing with images array if we have local files stored
-    const originFromEnv = process.env.NEXT_PUBLIC_BASE_URL || "";
+  // Augment each listing with images array if we have local files stored
+  const originFromEnv = process.env.NEXT_PUBLIC_BASE_URL || "";
     // derive origin from request if available
     const reqOrigin = originFromEnv || `${req.headers.get("x-forwarded-proto") || "http"}://${req.headers.get("host") || ""}`;
 
-    const augmented = listings.map((l) => {
-      try {
-        const slug = (l.title || "").toLowerCase().trim().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
-        const folder = `${slug}-${l.id}`;
-        const dir = path.join(process.cwd(), "public/listings", folder);
-        if (fs.existsSync(dir)) {
-          const files = fs.readdirSync(dir).filter(Boolean);
-          const images = files.map((f) => {
-            const rel = `/listings/${folder}/${f}`;
-            return rel.startsWith("http") ? rel : `${reqOrigin}${rel}`;
-          });
-          const primary = l.image || images[0] || "/placeholder.jpg";
-          const primaryUrl = primary.startsWith("http") ? primary : `${reqOrigin}${primary}`;
-          return { ...l, images, image: primaryUrl };
+    // Cloudflare R2 config (optional)
+    const CLOUDFLARE_ACCOUNT_ID = process.env.CLOUDFLARE_ACCOUNT_ID || process.env.CF_R2_ACCOUNT_ID || "";
+    const CLOUDFLARE_ACCESS_KEY_ID = process.env.CLOUDFLARE_ACCESS_KEY_ID || process.env.R2_ACCESS_KEY_ID || "";
+    const CLOUDFLARE_SECRET_ACCESS_KEY = process.env.CLOUDFLARE_SECRET_ACCESS_KEY || process.env.R2_SECRET_ACCESS_KEY || "";
+    const CLOUDFLARE_BUCKET_NAME = process.env.CLOUDFLARE_BUCKET_NAME || process.env.CF_R2_BUCKET || "";
+    const CLOUDFLARE_BUCKET_URL = process.env.CLOUDFLARE_BUCKET_URL || process.env.CF_R2_PUBLIC_URL || "";
+    const R2_ENABLED = !!(CLOUDFLARE_BUCKET_NAME && CLOUDFLARE_ACCOUNT_ID && CLOUDFLARE_ACCESS_KEY_ID && CLOUDFLARE_SECRET_ACCESS_KEY);
+
+    const augmented = await Promise.all(
+      listings.map(async (l) => {
+        try {
+          const slug = (l.title || "").toLowerCase().trim().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
+          const folder = `${slug}-${l.id}`;
+          const dir = path.join(process.cwd(), "public/listings", folder);
+
+          // 1) If local filesystem images exist (dev), use them
+          if (fs.existsSync(dir)) {
+            const files = fs.readdirSync(dir).filter(Boolean);
+            const images = files.map((f) => {
+              const rel = `/listings/${folder}/${f}`;
+              return rel.startsWith("http") ? rel : `${reqOrigin}${rel}`;
+            });
+            const primary = (l as any).image || images[0] || "/placeholder.jpg";
+            const primaryUrl = primary.startsWith("http") ? primary : `${reqOrigin}${primary}`;
+            return { ...l, images, image: primaryUrl };
+          }
+
+          // 2) If R2 is enabled and listing.image looks like a public URL, try listing objects in the R2 prefix
+          if (R2_ENABLED && (l as any).image && typeof (l as any).image === "string" && (l as any).image.startsWith("http")) {
+            try {
+              const endpoint = `https://${CLOUDFLARE_ACCOUNT_ID}.r2.cloudflarestorage.com`;
+              const s3 = new S3Client({
+                region: "auto",
+                endpoint,
+                credentials: {
+                  accessKeyId: CLOUDFLARE_ACCESS_KEY_ID,
+                  secretAccessKey: CLOUDFLARE_SECRET_ACCESS_KEY,
+                },
+              });
+              const prefix = `listings/${folder}/`;
+              const cmd = new ListObjectsV2Command({ Bucket: CLOUDFLARE_BUCKET_NAME, Prefix: prefix });
+              const resp = await s3.send(cmd);
+              const contents = resp.Contents || [];
+              if (contents.length > 0) {
+                const publicBase = CLOUDFLARE_BUCKET_URL || `https://${CLOUDFLARE_BUCKET_NAME}.${CLOUDFLARE_ACCOUNT_ID}.r2.cloudflarestorage.com`;
+                const images = contents
+                  .filter((c) => c.Key)
+                  .map((c) => `${publicBase}/${c.Key}`);
+                const primary = (l as any).image || images[0] || "/placeholder.jpg";
+                const primaryUrl = primary.startsWith("http") ? primary : `${reqOrigin}${primary}`;
+                return { ...l, images, image: primaryUrl };
+              }
+            } catch (r2Err) {
+              console.warn("R2 listing failed, falling back to primary only:", r2Err);
+            }
+          }
+        } catch (e) {
+          // ignore filesystem errors and return listing as-is
+          console.error("Error reading listing images:", e);
         }
-      } catch (e) {
-        // ignore filesystem errors and return listing as-is
-        console.error("Error reading listing images:", e);
-      }
-  const primary = l.image || "/placeholder.jpg";
-  const primaryUrl = primary.startsWith("http") ? primary : `${reqOrigin}${primary}`;
-  // If the primary image is a full URL (e.g., uploaded to R2), include it in images
-  const images = primary.startsWith("http") ? [primaryUrl] : [];
-  return { ...l, images, image: primaryUrl };
-    });
+
+        const primary = (l as any).image || "/placeholder.jpg";
+        const primaryUrl = primary.startsWith("http") ? primary : `${reqOrigin}${primary}`;
+        // If the primary image is a full URL (e.g., uploaded to R2), include it in images
+        const images = primary.startsWith("http") ? [primaryUrl] : [];
+        return { ...l, images, image: primaryUrl };
+      })
+    );
 
     // Ensure frontend receives a simple string for `location` (many client components expect a string)
     const formatted = augmented.map((l: any) => {
