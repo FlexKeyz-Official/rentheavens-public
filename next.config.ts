@@ -8,6 +8,10 @@ const nextConfig = {
       },
       {
         protocol: "https",
+        hostname: "pub-963bc3e7b5a94c2f96224c97853112d0.r2.dev",
+      },
+      {
+        protocol: "https",
         hostname: "images.unsplash.com",
       },
       {

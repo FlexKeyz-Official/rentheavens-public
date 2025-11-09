@@ -93,9 +93,11 @@ export async function GET(req: NextRequest) {
         // ignore filesystem errors and return listing as-is
         console.error("Error reading listing images:", e);
       }
-      const primary = l.image || "/placeholder.jpg";
-      const primaryUrl = primary.startsWith("http") ? primary : `${reqOrigin}${primary}`;
-      return { ...l, images: [], image: primaryUrl };
+  const primary = l.image || "/placeholder.jpg";
+  const primaryUrl = primary.startsWith("http") ? primary : `${reqOrigin}${primary}`;
+  // If the primary image is a full URL (e.g., uploaded to R2), include it in images
+  const images = primary.startsWith("http") ? [primaryUrl] : [];
+  return { ...l, images, image: primaryUrl };
     });
 
     // Ensure frontend receives a simple string for `location` (many client components expect a string)
