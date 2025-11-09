@@ -1,7 +1,6 @@
 "use client";
 
 import Image from "next/image";
-
 import Link from "next/link";
 
 type Listing = {
@@ -13,41 +12,83 @@ type Listing = {
   location?: string;
 };
 
+function Collage({ images, title }: { images: string[]; title: string }) {
+  const count = images.length;
+
+  // 1 image handled elsewhere, this renders 2+ images
+  if (count === 2) {
+    return (
+      <div className="grid grid-cols-2 gap-1 h-full w-full">
+        {images.slice(0, 2).map((src, i) => (
+          <div key={i} className="relative h-full">
+            <Image src={src} alt={`${title} ${i + 1}`} fill className="object-cover" />
+          </div>
+        ))}
+      </div>
+    );
+  }
+
+  if (count === 3) {
+    return (
+      <div className="grid grid-cols-3 grid-rows-2 gap-1 h-full w-full">
+        <div className="relative col-span-2 row-span-2">
+          <Image src={images[0]} alt={`${title} 1`} fill className="object-cover" />
+        </div>
+        <div className="relative col-span-1 row-span-1">
+          <Image src={images[1]} alt={`${title} 2`} fill className="object-cover" />
+        </div>
+        <div className="relative col-span-1 row-span-1">
+          <Image src={images[2]} alt={`${title} 3`} fill className="object-cover" />
+        </div>
+      </div>
+    );
+  }
+
+  // 4 or more: 2x2 grid, show +N overlay on last cell if more than 4
+  return (
+    <div className="grid grid-cols-2 grid-rows-2 gap-1 h-full w-full">
+      {images.slice(0, 4).map((src, i) => (
+        <div key={i} className="relative h-full">
+          <Image src={src} alt={`${title} ${i + 1}`} fill className="object-cover" />
+          {i === 3 && images.length > 4 && (
+            <div className="absolute inset-0 bg-black/40 flex items-center justify-center text-white text-lg font-semibold">
+              +{images.length - 4}
+            </div>
+          )}
+        </div>
+      ))}
+    </div>
+  );
+}
+
 const ListingCard = ({ listing }: { listing: Listing }) => {
+  const imgs = listing.images && listing.images.length ? listing.images : listing.image ? [listing.image] : [];
+
   return (
     <Link href={`/listings/${listing.id}`} className="block">
       <div className="bg-white rounded-2xl shadow-lg overflow-hidden hover:shadow-2xl transition-all duration-300 hover:-translate-y-1 cursor-pointer w-[300px]">
         {/* Image section */}
-        <div className="relative h-48 w-full">
-          {/* If multiple images exist, show a small collage; otherwise show single image */}
-          {listing.images && listing.images.length > 1 ? (
-            <div className="grid grid-cols-3 gap-0 h-full w-full">
-              {listing.images.slice(0, 3).map((src, i) => (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img key={i} src={src} alt={`${listing.title} ${i + 1}`} className={`w-full h-full object-cover ${i === 0 ? "col-span-2 row-span-2" : ""}`} />
-              ))}
+        <div className="relative h-48 w-full bg-gray-100">
+          {imgs.length === 0 ? (
+            <div className="w-full h-full flex items-center justify-center text-gray-400">No image</div>
+          ) : imgs.length === 1 ? (
+            <div className="relative h-full w-full">
+              <Image src={imgs[0]} alt={listing.title} fill className="object-cover" />
             </div>
           ) : (
-            <Image
-              src={listing.image || "/placeholder.jpg"}
-              alt={listing.title}
-              fill
-              className="object-cover"
-            />
+            <Collage images={imgs} title={listing.title} />
           )}
 
           {/* Price Badge */}
-          <div className="absolute bottom-2 left-2 bg-black/70 text-white text-sm font-semibold py-1 px-3 rounded-full">
+          <div className="absolute bottom-2 left-2 bg-black/70 text-white text-sm font-semibold py-1 px-3 rounded-full z-10">
             GHS {listing.price}
           </div>
         </div>
 
         {/* Details */}
         <div className="p-4">
-          <h3 className="text-lg font-semibold text-gray-900 mb-1">
-            {listing.title}
-          </h3>
-          <p className="text-gray-500 text-sm">{listing.location}</p>
+          <h3 className="text-lg font-semibold text-gray-900 mb-1 truncate">{listing.title}</h3>
+          <p className="text-gray-500 text-sm truncate">{listing.location}</p>
         </div>
       </div>
     </Link>

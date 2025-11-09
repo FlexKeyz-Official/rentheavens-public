@@ -3,6 +3,7 @@ import prisma from "@/lib/prisma";
 import jwt from "jsonwebtoken";
 import path from "path";
 import fs from "fs";
+import { S3Client, ListObjectsV2Command } from "@aws-sdk/client-s3";
 
 function slugify(input: string) {
   return input
@@ -63,6 +64,43 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
               location: locStr,
             },
           });
+      }
+
+      // If no local files, try Cloudflare R2 (S3-compatible) if configured
+      const CLOUDFLARE_ACCOUNT_ID = process.env.CLOUDFLARE_ACCOUNT_ID || process.env.CF_R2_ACCOUNT_ID || "";
+      const CLOUDFLARE_ACCESS_KEY_ID = process.env.CLOUDFLARE_ACCESS_KEY_ID || process.env.R2_ACCESS_KEY_ID || "";
+      const CLOUDFLARE_SECRET_ACCESS_KEY = process.env.CLOUDFLARE_SECRET_ACCESS_KEY || process.env.R2_SECRET_ACCESS_KEY || "";
+      const CLOUDFLARE_BUCKET_NAME = process.env.CLOUDFLARE_BUCKET_NAME || process.env.CF_R2_BUCKET || "";
+      const CLOUDFLARE_BUCKET_URL = process.env.CLOUDFLARE_BUCKET_URL || process.env.CF_R2_PUBLIC_URL || "";
+      const R2_ENABLED = !!(CLOUDFLARE_BUCKET_NAME && CLOUDFLARE_ACCOUNT_ID && CLOUDFLARE_ACCESS_KEY_ID && CLOUDFLARE_SECRET_ACCESS_KEY);
+
+      if (R2_ENABLED && listing!.image && typeof listing!.image === "string" && listing!.image.startsWith("http")) {
+        try {
+          const endpoint = `https://${CLOUDFLARE_ACCOUNT_ID}.r2.cloudflarestorage.com`;
+          const s3 = new S3Client({
+            region: "auto",
+            endpoint,
+            credentials: {
+              accessKeyId: CLOUDFLARE_ACCESS_KEY_ID,
+              secretAccessKey: CLOUDFLARE_SECRET_ACCESS_KEY,
+            },
+          });
+          const prefix = `listings/${folder}/`;
+          const cmd = new ListObjectsV2Command({ Bucket: CLOUDFLARE_BUCKET_NAME, Prefix: prefix });
+          const resp = await s3.send(cmd);
+          const contents = resp.Contents || [];
+          if (contents.length > 0) {
+            const publicBase = CLOUDFLARE_BUCKET_URL || `https://${CLOUDFLARE_BUCKET_NAME}.${CLOUDFLARE_ACCOUNT_ID}.r2.cloudflarestorage.com`;
+            const images = contents.filter((c) => c.Key).map((c) => `${publicBase}/${c.Key}`);
+            const primary = listing!.image || images[0] || "/placeholder.jpg";
+            const primaryUrl = primary.startsWith("http") ? primary : primary;
+            const locObj = (listing as any).location;
+            const locStr = locObj ? `${locObj.country}, ${locObj.city}, ${locObj.town}` : (listing!.locationId ?? "Unknown");
+            return NextResponse.json({ listing: { ...listing, images, image: primaryUrl, location: locStr } });
+          }
+        } catch (r2Err) {
+          console.warn("R2 listing failed, falling back to primary only:", r2Err);
+        }
       }
     } catch (e) {
       console.warn("Failed to read listing images:", e);
