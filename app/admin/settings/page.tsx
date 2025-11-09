@@ -292,7 +292,46 @@ export default function AdminSettingsPage() {
                 ) : (
                   <>
                     <div className="w-full">
-                      <table className="w-[900px] md:w-full table-auto">
+                      {/* Pagination on top for mobile so the scrollbar appears beneath it */}
+                      <div className="mb-2 flex items-center justify-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() => setCurrentPageListings((p) => Math.max(1, p - 1))}
+                          className="px-3 py-1 bg-gray-100 rounded"
+                          disabled={currentPageListings === 1}
+                        >
+                          Prev
+                        </button>
+
+                        {Array.from({ length: Math.min(2, totalPagesListings) }).map((_, idx) => {
+                          const pageNum = idx + 1;
+                          return (
+                            <button
+                              key={pageNum}
+                              type="button"
+                              onClick={() => setCurrentPageListings(pageNum)}
+                              className={`px-3 py-1 rounded ${currentPageListings === pageNum ? "bg-blue-600 text-white" : "bg-gray-100"}`}
+                            >
+                              {pageNum}
+                            </button>
+                          );
+                        })}
+
+                        {totalPagesListings > 2 && <span className="px-2">...</span>}
+
+                        <button
+                          type="button"
+                          onClick={() => setCurrentPageListings((p) => Math.min(totalPagesListings, p + 1))}
+                          className="px-3 py-1 bg-gray-100 rounded"
+                          disabled={currentPageListings === totalPagesListings}
+                        >
+                          Next
+                        </button>
+                      </div>
+
+                      {/* Scrollable table area - this will create an inner horizontal scrollbar on small screens */}
+                      <div className="overflow-x-auto">
+                        <table className="min-w-[900px] md:w-full table-auto">
                       <thead>
                         <tr className="bg-gray-50">
                           <th className="px-4 py-2 text-left whitespace-nowrap">Title</th>
@@ -382,43 +421,7 @@ export default function AdminSettingsPage() {
                           </tr>
                         ))}
                       </tbody>
-                      </table>
-
-                      {/* Pagination for listings (10 per page) */}
-                      <div className="mt-4 flex items-center justify-center gap-2">
-                        <button
-                          type="button"
-                          onClick={() => setCurrentPageListings((p) => Math.max(1, p - 1))}
-                          className="px-3 py-1 bg-gray-100 rounded"
-                          disabled={currentPageListings === 1}
-                        >
-                          Prev
-                        </button>
-
-                        {Array.from({ length: Math.min(2, totalPagesListings) }).map((_, idx) => {
-                          const pageNum = idx + 1;
-                          return (
-                            <button
-                              key={pageNum}
-                              type="button"
-                              onClick={() => setCurrentPageListings(pageNum)}
-                              className={`px-3 py-1 rounded ${currentPageListings === pageNum ? "bg-blue-600 text-white" : "bg-gray-100"}`}
-                            >
-                              {pageNum}
-                            </button>
-                          );
-                        })}
-
-                        {totalPagesListings > 2 && <span className="px-2">...</span>}
-
-                        <button
-                          type="button"
-                          onClick={() => setCurrentPageListings((p) => Math.min(totalPagesListings, p + 1))}
-                          className="px-3 py-1 bg-gray-100 rounded"
-                          disabled={currentPageListings === totalPagesListings}
-                        >
-                          Next
-                        </button>
+                        </table>
                       </div>
                     </div>
 
@@ -531,8 +534,46 @@ export default function AdminSettingsPage() {
                   <p className="text-center py-4">Loading users...</p>
                 ) : (
                   <>
-                    <div className="w-full">
-                      <table className="w-[700px] md:w-full table-auto">
+                      <div className="w-full">
+                        {/* Pagination on top for mobile so the scrollbar appears beneath it */}
+                        <div className="mb-2 flex items-center justify-center gap-2">
+                          <button
+                            type="button"
+                            onClick={() => setCurrentPageUsers((p) => Math.max(1, p - 1))}
+                            className="px-3 py-1 bg-gray-100 rounded"
+                            disabled={currentPageUsers === 1}
+                          >
+                            Prev
+                          </button>
+
+                          {Array.from({ length: Math.min(2, totalPagesUsers) }).map((_, idx) => {
+                            const pageNum = idx + 1;
+                            return (
+                              <button
+                                key={pageNum}
+                                type="button"
+                                onClick={() => setCurrentPageUsers(pageNum)}
+                                className={`px-3 py-1 rounded ${currentPageUsers === pageNum ? "bg-blue-600 text-white" : "bg-gray-100"}`}
+                              >
+                                {pageNum}
+                              </button>
+                            );
+                          })}
+
+                          {totalPagesUsers > 2 && <span className="px-2">...</span>}
+
+                          <button
+                            type="button"
+                            onClick={() => setCurrentPageUsers((p) => Math.min(totalPagesUsers, p + 1))}
+                            className="px-3 py-1 bg-gray-100 rounded"
+                            disabled={currentPageUsers === totalPagesUsers}
+                          >
+                            Next
+                          </button>
+                        </div>
+
+                        <div className="overflow-x-auto">
+                          <table className="min-w-[700px] md:w-full table-auto">
                         <thead>
                           <tr className="bg-gray-50">
                             <th className="px-4 py-2 text-left whitespace-nowrap">Email</th>
@@ -567,45 +608,9 @@ export default function AdminSettingsPage() {
                             </tr>
                           ))}
                         </tbody>
-                      </table>
-
-                      {/* Pagination for users */}
-                      <div className="mt-4 flex items-center justify-center gap-2">
-                        <button
-                          type="button"
-                          onClick={() => setCurrentPageUsers((p) => Math.max(1, p - 1))}
-                          className="px-3 py-1 bg-gray-100 rounded"
-                          disabled={currentPageUsers === 1}
-                        >
-                          Prev
-                        </button>
-
-                        {Array.from({ length: Math.min(2, totalPagesUsers) }).map((_, idx) => {
-                          const pageNum = idx + 1;
-                          return (
-                            <button
-                              key={pageNum}
-                              type="button"
-                              onClick={() => setCurrentPageUsers(pageNum)}
-                              className={`px-3 py-1 rounded ${currentPageUsers === pageNum ? "bg-blue-600 text-white" : "bg-gray-100"}`}
-                            >
-                              {pageNum}
-                            </button>
-                          );
-                        })}
-
-                        {totalPagesUsers > 2 && <span className="px-2">...</span>}
-
-                        <button
-                          type="button"
-                          onClick={() => setCurrentPageUsers((p) => Math.min(totalPagesUsers, p + 1))}
-                          className="px-3 py-1 bg-gray-100 rounded"
-                          disabled={currentPageUsers === totalPagesUsers}
-                        >
-                          Next
-                        </button>
+                          </table>
+                        </div>
                       </div>
-                    </div>
                   </>
                 )}
               </div>
@@ -626,7 +631,45 @@ export default function AdminSettingsPage() {
                 {loadingCategories ? (
                   <p className="text-center py-4">Loading categories...</p>
                 ) : (
-                  <table className="w-[700px] md:w-full table-auto">
+                  <div className="w-full">
+                    <div className="mb-2 flex items-center justify-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setCurrentPageCategories((p) => Math.max(1, p - 1))}
+                        className="px-3 py-1 bg-gray-100 rounded"
+                        disabled={currentPageCategories === 1}
+                      >
+                        Prev
+                      </button>
+
+                      {Array.from({ length: Math.min(2, totalPagesCategories) }).map((_, idx) => {
+                        const pageNum = idx + 1;
+                        return (
+                          <button
+                            key={pageNum}
+                            type="button"
+                            onClick={() => setCurrentPageCategories(pageNum)}
+                            className={`px-3 py-1 rounded ${currentPageCategories === pageNum ? "bg-blue-600 text-white" : "bg-gray-100"}`}
+                          >
+                            {pageNum}
+                          </button>
+                        );
+                      })}
+
+                      {totalPagesCategories > 2 && <span className="px-2">...</span>}
+
+                      <button
+                        type="button"
+                        onClick={() => setCurrentPageCategories((p) => Math.min(totalPagesCategories, p + 1))}
+                        className="px-3 py-1 bg-gray-100 rounded"
+                        disabled={currentPageCategories === totalPagesCategories}
+                      >
+                        Next
+                      </button>
+                    </div>
+
+                    <div className="overflow-x-auto">
+                      <table className="min-w-[700px] md:w-full table-auto">
                     <thead>
                       <tr className="bg-gray-50">
                         <th className="px-4 py-2 text-left whitespace-nowrap">Image</th>
@@ -685,7 +728,9 @@ export default function AdminSettingsPage() {
                         </tr>
                       ))}
                     </tbody>
-                  </table>
+                      </table>
+                    </div>
+                  </div>
                 )}
               </div>
 
