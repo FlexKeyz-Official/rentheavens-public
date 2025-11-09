@@ -12,6 +12,8 @@ export default function CreateListingPage() {
   const [image, setImage] = useState<File | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const [pricePeriod, setPricePeriod] = useState("PER_MONTH");
+  const [availability, setAvailability] = useState(true);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -20,9 +22,11 @@ export default function CreateListingPage() {
 
     try {
       const formData = new FormData();
-      formData.append("title", title);
-      formData.append("price", price);
-      formData.append("location", location);
+  formData.append("title", title);
+  formData.append("price", price);
+  formData.append("location", location);
+  formData.append("pricePeriod", pricePeriod);
+  formData.append("availability", availability ? "true" : "false");
       if (image) formData.append("image", image);
 
       const res = await fetch("/api/listings", {
@@ -72,6 +76,18 @@ export default function CreateListingPage() {
             className="border rounded-md p-2 focus:outline-none focus:ring-2 focus:ring-purple-500"
             required
           />
+
+          <select value={pricePeriod} onChange={(e) => setPricePeriod(e.target.value)} className="border rounded-md p-2">
+            <option value="PER_MONTH">Per month</option>
+            <option value="ANNUALLY">Annually</option>
+            <option value="WEEKLY">Weekly</option>
+            <option value="DAILY">Daily</option>
+          </select>
+
+          <label className="flex items-center gap-2">
+            <input type="checkbox" checked={availability} onChange={(e) => setAvailability(e.target.checked)} />
+            <span className="text-sm">Available</span>
+          </label>
 
           <input
             type="text"

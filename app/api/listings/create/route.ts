@@ -64,9 +64,12 @@ export async function POST(req: Request) {
     // Parse form data from the Web Request (App Router). Request.formData() returns a FormData
     // with File/Blob entries which we can read and write to disk.
     const formData = await (req as Request).formData();
-    const title = formData.get("title")?.toString() || "";
-    const price = formData.get("price")?.toString() || "";
-    const location = formData.get("location")?.toString() || "";
+  const title = formData.get("title")?.toString() || "";
+  const price = formData.get("price")?.toString() || "";
+  const location = formData.get("location")?.toString() || "";
+  const pricePeriod = formData.get("pricePeriod")?.toString() || "PER_MONTH";
+  const availabilityRaw = formData.get("availability")?.toString();
+  const availability = availabilityRaw === undefined || availabilityRaw === null ? true : (availabilityRaw === "true" || availabilityRaw === "on");
 
     if (!title || !price || !location) {
       return NextResponse.json({ error: "Missing required fields" }, { status: 400 });
@@ -106,10 +109,13 @@ export async function POST(req: Request) {
       }
     }
 
-    const listing = await prisma.rentHeavenUnit.create({
+    // Use a typed-escape here because the Prisma schema may differ between dev and prod
+    const listing = await (prisma as any).rentHeavenUnit.create({
       data: {
         title: title.trim(),
         price: parseFloat(price as string),
+        pricePeriod: (pricePeriod as any) || undefined,
+        availability,
         locationId: resolvedLocationId,
         userId,
         status: isAdmin ? 'APPROVED' : 'PENDING', // Auto-approve if admin

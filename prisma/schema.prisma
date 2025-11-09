@@ -31,6 +31,13 @@ enum ListingStatus {
   REJECTED
 }
 
+enum PricePeriod {
+  PER_MONTH
+  ANNUALLY
+  WEEKLY
+  DAILY
+}
+
 // ------------------------------------
 // MODELS
 // ------------------------------------
@@ -61,6 +68,8 @@ model RentHeavenUnit {
   id         String        @id @default(cuid())
   title      String
   price      Float
+  pricePeriod PricePeriod  @default(PER_MONTH)
+  availability Boolean     @default(true)
   locationId String?
   location   Location?     @relation(fields: [locationId], references: [id])
   image      String?

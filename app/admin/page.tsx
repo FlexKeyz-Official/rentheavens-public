@@ -26,6 +26,8 @@ export default function DashboardAdminPage() {
   const [selCountry, setSelCountry] = useState("");
   const [selCity, setSelCity] = useState("");
   const [selTown, setSelTown] = useState("");
+  const [pricePeriod, setPricePeriod] = useState("PER_MONTH");
+  const [availability, setAvailability] = useState(true);
 
   // load existing locations on mount
   useEffect(() => {
@@ -109,10 +111,12 @@ export default function DashboardAdminPage() {
       // owner field left for compatibility but server uses token to set userId
   const ownerVal = (form.elements.namedItem("owner") as HTMLInputElement)?.value;
   if (ownerVal) fd.append("owner", ownerVal);
-      fd.append("location", `${selCountry},${selCity},${selTown}`);
-      fd.append("country", selCountry);
-      fd.append("city", selCity);
-      fd.append("town", selTown);
+  fd.append("location", `${selCountry},${selCity},${selTown}`);
+  fd.append("country", selCountry);
+  fd.append("city", selCity);
+  fd.append("town", selTown);
+  fd.append("pricePeriod", pricePeriod);
+  fd.append("availability", availability ? "true" : "false");
   const workingDaysVal = (form.elements.namedItem("workingDays") as HTMLInputElement)?.value;
   const workingHoursVal = (form.elements.namedItem("workingHours") as HTMLInputElement)?.value;
   if (workingDaysVal) fd.append("workingDays", workingDaysVal);
@@ -332,13 +336,27 @@ export default function DashboardAdminPage() {
                 className="w-full p-2 border rounded"
                 required
               />
-              <input
-                name="price"
-                placeholder="Price"
-                type="number"
-                className="w-full p-2 border rounded"
-                required
-              />
+              <div className="grid grid-cols-2 gap-2">
+                <input
+                  name="price"
+                  placeholder="Price"
+                  type="number"
+                  className="w-full p-2 border rounded"
+                  required
+                />
+
+                <select
+                  name="pricePeriod"
+                  value={pricePeriod}
+                  onChange={(e) => setPricePeriod(e.target.value)}
+                  className="w-full p-2 border rounded"
+                >
+                  <option value="PER_MONTH">Per month</option>
+                  <option value="ANNUALLY">Annually</option>
+                  <option value="WEEKLY">Weekly</option>
+                  <option value="DAILY">Daily</option>
+                </select>
+              </div>
               <input
                 name="owner"
                 placeholder="Owner"
@@ -490,6 +508,13 @@ export default function DashboardAdminPage() {
                   </div>
                 )}
               </div>
+
+                <div className="flex items-center gap-3">
+                  <label className="flex items-center gap-2">
+                    <input type="checkbox" name="availability" checked={availability} onChange={(e) => setAvailability(e.target.checked)} />
+                    <span className="text-sm">Available</span>
+                  </label>
+                </div>
 
               <div className="flex justify-end gap-2 mt-4">
                 <button type="button" onClick={() => setShowCreateListing(false)} className="px-4 py-2 text-gray-600 hover:text-gray-800">Cancel</button>

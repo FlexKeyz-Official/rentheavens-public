@@ -169,7 +169,13 @@ export async function GET(req: NextRequest) {
 export async function POST(req: NextRequest) {
   try {
     const user = verifyUser(req);
-    const { title, price, location, image } = await req.json();
+  const body = await req.json();
+  const title = body.title;
+  const price = body.price;
+  const location = body.location;
+  const image = body.image;
+  const pricePeriod = body.pricePeriod || "PER_MONTH";
+  const availability = body.availability === undefined ? true : !!body.availability;
 
     if (!title || !price || !location) {
       return NextResponse.json(
@@ -210,10 +216,12 @@ export async function POST(req: NextRequest) {
       }
     }
 
-    const listing = await prisma.rentHeavenUnit.create({
+    const listing = await (prisma as any).rentHeavenUnit.create({
       data: {
         title: title.trim(),
         price: numericPrice,
+        pricePeriod: pricePeriod,
+        availability,
         locationId: resolvedLocationId,
         image: image?.trim() || null,
         userId: user.id,

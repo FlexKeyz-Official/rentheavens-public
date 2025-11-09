@@ -11,6 +11,8 @@ type Listing = {
   location: string;
   image?: string;
   images?: string[];
+  pricePeriod?: string;
+  availability?: boolean;
   status: "PENDING" | "APPROVED" | "REJECTED";
   description?: string;
   amenities?: string[];
@@ -160,7 +162,10 @@ export default function ListingPage() {
                   <h1 className="text-3xl font-bold text-gray-900">
                     {listing.title}
                   </h1>
-                  <p className="mt-2 text-gray-500">{listing.location}</p>
+                    <p className="mt-2 text-gray-500">{listing.location}</p>
+                    {!listing.availability && (
+                      <p className="mt-2 text-sm text-red-600 font-semibold">Not available</p>
+                    )}
                   {listing.category && (
                     <Link
                       href={`/categories/${listing.category.id}`}
@@ -221,17 +226,21 @@ export default function ListingPage() {
               </h2>
               <div className="bg-gray-50 rounded-lg p-6">
                 {ownerEmail ? (
-                  <>
-                    <p className="text-gray-700 mb-4">
-                      Contact the owner to learn more about this property:
-                    </p>
-                    <a
-                      href={`mailto:${ownerEmail}`}
-                      className="inline-flex items-center px-4 py-2 border border-transparent text-base font-medium rounded-md shadow-sm text-white bg-indigo-600 hover:bg-indigo-700"
-                    >
-                      Email Owner
-                    </a>
-                  </>
+                  listing.availability ? (
+                    <>
+                      <p className="text-gray-700 mb-4">
+                        Contact the owner to learn more about this property:
+                      </p>
+                      <a
+                        href={`mailto:${ownerEmail}`}
+                        className="inline-flex items-center px-4 py-2 border border-transparent text-base font-medium rounded-md shadow-sm text-white bg-indigo-600 hover:bg-indigo-700"
+                      >
+                        Email Owner
+                      </a>
+                    </>
+                  ) : (
+                    <p className="text-gray-700 mb-4">This listing is currently not available for requests.</p>
+                  )
                 ) : (
                   <p className="text-gray-500">Contact information unavailable</p>
                 )}

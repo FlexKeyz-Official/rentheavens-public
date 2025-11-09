@@ -10,6 +10,7 @@ type Listing = {
   title: string;
   price: number | string;
   location?: string;
+  availability?: boolean;
 };
 
 function Collage({ images, title }: { images: string[]; title: string }) {
@@ -83,6 +84,12 @@ const ListingCard = ({ listing }: { listing: Listing }) => {
           <div className="absolute bottom-2 left-2 bg-black/70 text-white text-sm font-semibold py-1 px-3 rounded-full z-10">
             GHS {listing.price}
           </div>
+
+          {!listing.availability && (
+            <div className="absolute top-2 right-2 bg-red-600 text-white text-xs font-semibold py-1 px-2 rounded z-20">
+              Not available
+            </div>
+          )}
         </div>
 
         {/* Details */}
