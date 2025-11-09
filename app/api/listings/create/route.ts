@@ -170,7 +170,7 @@ export async function POST(req: Request) {
             });
             const keyName = `listings/${folderName}/${filename}`;
             await s3.send(new PutObjectCommand({ Bucket: CLOUDFLARE_BUCKET_NAME, Key: keyName, Body: buffer, ContentType: file.type || "application/octet-stream" }));
-            const publicBase = CLOUDFLARE_BUCKET_URL || `https://${CLOUDFLARE_BUCKET_NAME}.${CLOUDFLARE_ACCOUNT_ID}.r2.cloudflarestorage.com`;
+            const publicBase = CLOUDFLARE_BUCKET_URL || "https://pub-963bc3e7b5a94c2f96224c97853112d0.r2.dev";
             const publicUrl = `${publicBase}/${keyName}`;
             savedFiles.push(publicUrl);
           } catch (r2Err) {
