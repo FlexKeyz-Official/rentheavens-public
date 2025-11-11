@@ -57,6 +57,8 @@ export default function LoginPage() {
       try {
         if (data?.token) {
           localStorage.setItem("rh_token_client", data.token);
+          // signal other windows/components that auth state changed
+          try { localStorage.setItem("rh_auth", Date.now().toString()); } catch (e) {}
         }
       } catch (e) {
         // localStorage may be unavailable in some environments; ignore.

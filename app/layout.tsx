@@ -15,7 +15,8 @@ export default function RootLayout({ children }: { children: ReactNode }) {
     <html lang="en">
       <body className="m-0 p-0 flex flex-col min-h-screen">
         <Navbar />
-        <main className="flex-1 pt-[60px]">{children}</main>
+        {/* Removed fixed top padding so page content sits directly under the navbar */}
+        <main className="flex-1">{children}</main>
         <Footer />
       </body>
     </html>

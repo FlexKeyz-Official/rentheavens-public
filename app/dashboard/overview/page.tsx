@@ -24,6 +24,9 @@ const defaultData = [
 export default function OverviewPage() {
   const [userEmail, setUserEmail] = useState<string | null>(null);
   const [chartData, setChartData] = useState<any[]>(defaultData);
+  const [favCount, setFavCount] = useState<number | null>(null);
+  const [appCount, setAppCount] = useState<number | null>(null);
+  const [unreadCount, setUnreadCount] = useState<number | null>(null);
 
   useEffect(() => {
     async function loadUser() {
@@ -45,7 +48,7 @@ export default function OverviewPage() {
       }
     }
 
-    loadUser();
+  loadUser();
     // fetch engagement
     (async function loadEngagement() {
       try {
@@ -55,6 +58,39 @@ export default function OverviewPage() {
         if (d?.data) setChartData(d.data.map((r: any) => ({ name: r.name, views: r.views })));
       } catch (err) {
         console.error('Failed to load engagement', err);
+      }
+    })();
+
+    // fetch dashboard counts (favorites, applications, unread messages via notifications)
+    (async function loadCounts() {
+      try {
+        const [fRes, aRes, nRes] = await Promise.all([
+          fetch('/api/favorites', { credentials: 'include' }),
+          fetch('/api/applications', { credentials: 'include' }),
+          fetch('/api/notifications', { credentials: 'include' }),
+        ]);
+
+        if (fRes.ok) {
+          const f = await fRes.json();
+          setFavCount((f.favorites || []).length);
+        } else setFavCount(0);
+
+        if (aRes.ok) {
+          const a = await aRes.json();
+          setAppCount((a.applications || []).length);
+        } else setAppCount(0);
+
+        if (nRes.ok) {
+          const n = await nRes.json();
+          const notes = n.notifications || [];
+          const unreadMessages = notes.filter((x: any) => x.type === 'MESSAGE' && !x.read).length;
+          setUnreadCount(unreadMessages);
+        } else setUnreadCount(0);
+      } catch (err) {
+        console.error('Failed to load counts', err);
+        setFavCount(0);
+        setAppCount(0);
+        setUnreadCount(0);
       }
     })();
   }, []);
@@ -67,9 +103,9 @@ export default function OverviewPage() {
       </h1>
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-        <StatCard label="Favorites" value={8} />
-        <StatCard label="Applications" value={3} />
-        <StatCard label="Unread Messages" value={2} />
+        <StatCard label="Favorites" value={favCount ?? 0} />
+        <StatCard label="Applications" value={appCount ?? 0} />
+        <StatCard label="Unread Messages" value={unreadCount ?? 0} />
       </div>
 
       <div className="bg-white p-6 rounded-xl shadow-lg">

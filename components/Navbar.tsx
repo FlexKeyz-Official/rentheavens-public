@@ -1,6 +1,7 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useCallback } from "react";
+import { usePathname } from "next/navigation";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 
@@ -37,6 +38,7 @@ type NavLink = {
 
 export default function Navbar() {
   const router = useRouter();
+  const pathname = usePathname();
   const [isOpen, setIsOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const [isLoggedIn, setIsLoggedIn] = useState(false);
@@ -44,48 +46,63 @@ export default function Navbar() {
   const [isLoading, setIsLoading] = useState(true);
 
   // Check auth & user role
-  useEffect(() => {
-    const checkAuth = async () => {
+  // expose reusable auth check so other events (storage, route change) can re-run it
+  const checkAuth = useCallback(async () => {
+    setIsLoading(true);
+    try {
+      const res = await fetch("/api/me", { credentials: "include" });
+      const text = await res.text();
+      let data: any = {};
       try {
-        const res = await fetch("/api/me", { credentials: "include" });
-        const text = await res.text();
-        let data: any = {};
-        try {
-          data = text ? JSON.parse(text) : {};
-        } catch (e) {
-          console.warn('Could not parse /api/me response as JSON:', text);
-        }
+        data = text ? JSON.parse(text) : {};
+      } catch (e) {
+        console.warn("Could not parse /api/me response as JSON:", text);
+      }
 
-        console.debug("/api/me response status:", res.status, "body:", data);
+      // Support both { user } and direct user payload shapes
+      const user = data?.user ?? data;
 
-        // Support both { user } and direct user payload shapes
-        const user = data?.user ?? data;
-
-        // If API returned 401/403 or an error, treat as logged out
-        if (!res.ok) {
-          setIsLoggedIn(false);
-          setUserRole(null);
-        } else if (user && (user.id || user.email)) {
-          setIsLoggedIn(true);
-          setUserRole(user.role ?? null);
-        } else if (data?.token) {
-          // Some endpoints may return a token alongside user info
-          setIsLoggedIn(true);
-          setUserRole(data.role ?? null);
-        } else {
-          setIsLoggedIn(false);
-          setUserRole(null);
-        }
-      } catch (err) {
-        console.error("Auth check failed:", err);
+      if (!res.ok) {
         setIsLoggedIn(false);
         setUserRole(null);
-      } finally {
-        setIsLoading(false);
+      } else if (user && (user.id || user.email)) {
+        setIsLoggedIn(true);
+        setUserRole(user.role ?? null);
+      } else if (data?.token) {
+        setIsLoggedIn(true);
+        setUserRole(data.role ?? null);
+      } else {
+        setIsLoggedIn(false);
+        setUserRole(null);
+      }
+    } catch (err) {
+      console.error("Auth check failed:", err);
+      setIsLoggedIn(false);
+      setUserRole(null);
+    } finally {
+      setIsLoading(false);
+    }
+  }, []);
+
+  // initial check + listeners for storage changes and route navigation
+  useEffect(() => {
+    checkAuth();
+
+    const onStorage = (e: StorageEvent) => {
+      if (!e.key || e.key === "rh_auth") {
+        // re-check auth when login state in localStorage changes
+        checkAuth();
       }
     };
+
+    window.addEventListener("storage", onStorage);
+    return () => window.removeEventListener("storage", onStorage);
+  }, [checkAuth]);
+
+  // also refresh on route changes (helps when login redirects without full reload)
+  useEffect(() => {
     checkAuth();
-  }, []);
+  }, [pathname, checkAuth]);
 
   // Scroll effect
   useEffect(() => {
