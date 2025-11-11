@@ -12,8 +12,8 @@ export async function GET() {
       orderBy: { createdAt: "desc" },
     });
 
-    const formatted = listings.map((l) => {
-      const loc = (l as any).location as
+    const formatted = listings.map((l: typeof listings[number]) => {
+      const loc = l.location as
         | { country: string; city: string; town: string }
         | null
         | undefined;
@@ -31,6 +31,9 @@ export async function GET() {
     return NextResponse.json({ listings: formatted });
   } catch (error: any) {
     console.error("Error fetching pending listings:", error);
-    return NextResponse.json({ error: "Failed to fetch pending listings" }, { status: 500 });
+    return NextResponse.json(
+      { error: "Failed to fetch pending listings" },
+      { status: 500 }
+    );
   }
 }
