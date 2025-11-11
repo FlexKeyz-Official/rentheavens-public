@@ -38,6 +38,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
 
       {/* Sidebar */}
       <aside
+        style={{ paddingTop: 'var(--nav-height, 60px)' }}
         className={`fixed inset-y-0 left-0 z-50 w-64 bg-white shadow-lg
           transform transition-transform duration-300 ease-in-out
           ${open ? "translate-x-0" : "-translate-x-full"}
@@ -57,12 +58,16 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
             {menu.map((item) => {
               const Icon = item.icon;
               const active = pathname.startsWith(item.href);
+
               return (
                 <Link
                   key={item.href}
                   href={item.href}
                   className={`flex items-center gap-3 px-4 py-3 rounded-lg font-medium transition-colors
-                    ${active ? "bg-purple-600 text-white" : "text-gray-700 hover:bg-gray-100"}`}
+                    ${
+                      active ? "bg-purple-600 text-white" : "text-gray-700 hover:bg-gray-100"
+                    }
+                  `}
                   onClick={() => setOpen(false)}
                 >
                   <Icon size={20} />
@@ -76,7 +81,8 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
 
       {/* Mobile menu toggle */}
       <button
-        className="fixed top-16 left-4 z-40 p-2.5 rounded-lg bg-purple-600 text-white md:hidden
+        style={{ top: 'calc(var(--nav-height, 60px) + 10px)' }}
+        className="fixed left-4 z-40 p-2.5 rounded-lg bg-purple-600 text-white md:hidden
           hover:bg-purple-700 focus:outline-none focus:ring-2 focus:ring-purple-500 focus:ring-offset-2 shadow-lg"
         onClick={() => setOpen(true)}
         aria-label="Open menu"

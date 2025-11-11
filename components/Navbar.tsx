@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect, useCallback } from "react";
+import React, { useState, useEffect, useCallback, useRef } from "react";
 import { usePathname } from "next/navigation";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -84,6 +84,24 @@ export default function Navbar() {
     }
   }, []);
 
+  const navRef = useRef<HTMLElement | null>(null);
+
+  // publish nav height as a CSS variable so pages can offset themselves
+  useEffect(() => {
+    const setNavVar = () => {
+      try {
+        const h = navRef.current?.offsetHeight ?? 60;
+        document.documentElement.style.setProperty("--nav-height", `${h}px`);
+      } catch (e) {
+        // ignore
+      }
+    };
+
+    setNavVar();
+    window.addEventListener("resize", setNavVar);
+    return () => window.removeEventListener("resize", setNavVar);
+  }, []);
+
   // initial check + listeners for storage changes and route navigation
   useEffect(() => {
     checkAuth();
@@ -161,6 +179,7 @@ export default function Navbar() {
 
   return (
     <nav
+      ref={navRef}
       className={`fixed top-0 left-0 w-full z-[9999] transition-all duration-300 ${
         scrolled ? "backdrop-blur-lg shadow-md" : ""
       }`}

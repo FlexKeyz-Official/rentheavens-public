@@ -77,6 +77,7 @@ export default function DashboardLayout({
 
       {/* Sidebar */}
       <aside
+        style={{ paddingTop: 'var(--nav-height, 60px)' }}
         className={`fixed inset-y-0 left-0 z-50 w-64 bg-white shadow-lg
           transform transition-transform duration-300 ease-in-out
           ${open ? "translate-x-0" : "-translate-x-full"}
@@ -127,7 +128,8 @@ export default function DashboardLayout({
 
       {/* Mobile menu toggle - single button */}
       <button
-        className="fixed top-16 left-4 z-40 p-2.5 rounded-lg bg-purple-600 text-white md:hidden
+        style={{ top: 'calc(var(--nav-height, 60px) + 10px)' }}
+        className="fixed left-4 z-40 p-2.5 rounded-lg bg-purple-600 text-white md:hidden
           hover:bg-purple-700 focus:outline-none focus:ring-2 focus:ring-purple-500 focus:ring-offset-2 shadow-lg"
         onClick={() => setOpen(true)}
         aria-label="Open menu"

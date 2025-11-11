@@ -107,7 +107,7 @@ export default function SearchHero() {
   }
 
   return (
-    <section className="pt-12 pb-10 px-4 text-center text-white md:pt-16 md:pb-16">
+    <section className="pt-4 pb-10 px-4 text-center text-white md:pt-16 md:pb-16">
       <h1 className="text-3xl font-bold drop-shadow-lg sm:text-4xl">Find your perfect space</h1>
 
       <p className="mt-2 text-base sm:text-lg opacity-90">Smart searching, beautiful living</p>
