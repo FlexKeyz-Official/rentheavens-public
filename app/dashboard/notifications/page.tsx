@@ -38,7 +38,7 @@ export default function NotificationsPage() {
   }
 
   return (
-    <div className="pt-24 min-h-screen bg-gray-100 text-gray-800">
+    <div className="min-h-screen bg-gray-100 text-gray-800">
       <div className="max-w-4xl mx-auto px-4 pb-16">
         {/* Page Header */}
         <header className="flex items-center justify-between mb-6">

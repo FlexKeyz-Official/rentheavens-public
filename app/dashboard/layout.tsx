@@ -26,6 +26,7 @@ const userMenu = [
 ];
 
 const landlordMenu = [
+  { name: "Overview", href: "/dashboard/overview", icon: LayoutDashboard },
   { name: "Conversations", href: "/dashboard/landlord", icon: MessageSquare },
   { name: "My Listings", href: "/dashboard/landlord/listings", icon: LayoutDashboard },
   { name: "Notifications", href: "/dashboard/notifications", icon: Bell },

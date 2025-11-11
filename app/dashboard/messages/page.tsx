@@ -1,38 +1,82 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Send, Mail } from "lucide-react";
 
-const conversations = [
-  {
-    id: 1,
-    user: "Landlord - Accra",
-    avatar: "https://i.pravatar.cc/100?img=1",
-    lastMessage: "Sure, when would you like to come?",
-    unread: true,
-  },
-  {
-    id: 2,
-    user: "Agent - Kumasi",
-    avatar: "https://i.pravatar.cc/100?img=11",
-    lastMessage: "The place is still available ✅",
-    unread: false,
-  },
-  {
-    id: 3,
-    user: "Hostel Warden",
-    avatar: "https://i.pravatar.cc/100?img=32",
-    lastMessage: "Okay, see you soon!",
-    unread: false,
-  },
-];
-
 export default function MessagesPage() {
-  const [activeChat, setActiveChat] = useState(conversations[0]);
+  const [chats, setChats] = useState<any[]>([]);
+  const [active, setActive] = useState<any | null>(null);
+  const [messages, setMessages] = useState<any[]>([]);
+  const [input, setInput] = useState("");
+  const [loading, setLoading] = useState(true);
+  const [currentUserId, setCurrentUserId] = useState<string | null>(null);
+
+  useEffect(() => {
+    fetchCurrentUser();
+    fetchChats();
+  }, []);
+
+  async function fetchCurrentUser() {
+    try {
+      const res = await fetch('/api/me', { credentials: 'include' });
+      if (!res.ok) return;
+      const d = await res.json();
+      const user = d.user ?? d;
+      setCurrentUserId(user?.id ?? null);
+    } catch (err) {
+      console.error('Failed to load current user', err);
+    }
+  }
+
+  async function fetchChats() {
+    try {
+      const res = await fetch('/api/chats', { credentials: 'include' });
+      if (!res.ok) return;
+      const d = await res.json();
+      setChats(d.chats || []);
+      if ((d.chats || []).length > 0 && !active) {
+        setActive(d.chats[0]);
+        fetchMessages(d.chats[0]);
+      }
+    } catch (err) {
+      console.error('Failed to load chats', err);
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  async function fetchMessages(c: any) {
+    try {
+      const res = await fetch(`/api/messages?chatId=${c.id}`, { credentials: 'include' });
+      if (!res.ok) return;
+      const md = await res.json();
+      setMessages(md.messages || []);
+    } catch (err) {
+      console.error('Failed to load messages', err);
+    }
+  }
+
+  async function openChat(c: any) {
+    setActive(c);
+    fetchMessages(c);
+  }
+
+  async function send() {
+    if (!input.trim() || !active) return;
+    try {
+      const res = await fetch('/api/messages', { method: 'POST', headers: { 'Content-Type': 'application/json' }, credentials: 'include', body: JSON.stringify({ chatId: active.id, content: input }) });
+      if (res.ok) {
+        const d = await res.json();
+        setMessages((m) => [...m, d.message]);
+        setInput("");
+      }
+    } catch (err) {
+      console.error('Failed to send message', err);
+    }
+  }
 
   return (
     <section className="w-full h-[85vh] flex bg-white rounded-xl shadow-lg overflow-hidden">
-      
       {/* Conversations List */}
       <div className="w-1/3 border-r hidden md:flex flex-col">
         <div className="p-4 border-b bg-gray-50">
@@ -40,27 +84,25 @@ export default function MessagesPage() {
         </div>
 
         <div className="flex-1 overflow-y-auto">
-          {conversations.map((conv) => (
+          {loading && <div className="p-4">Loading...</div>}
+          {!loading && chats.map((c) => (
             <div
-              key={conv.id}
-              onClick={() => setActiveChat(conv)}
+              key={c.id}
+              onClick={() => openChat(c)}
               className={`flex items-center gap-3 p-4 cursor-pointer border-b hover:bg-purple-50 transition ${
-                activeChat.id === conv.id ? "bg-purple-100" : ""
+                active?.id === c.id ? "bg-purple-100" : ""
               }`}
             >
-              <img
-                src={conv.avatar}
-                className="w-10 h-10 rounded-full object-cover"
-              />
-
-              <div className="flex-1">
-                <p className="font-medium text-gray-800">{conv.user}</p>
-                <p className="text-xs text-gray-500 truncate">{conv.lastMessage}</p>
+              <div className="w-10 h-10 rounded-full bg-gray-200 flex items-center justify-center text-gray-600">
+                <Mail size={18} />
               </div>
 
-              {conv.unread && (
-                <span className="w-2 h-2 bg-purple-600 rounded-full"></span>
-              )}
+              <div className="flex-1">
+                <p className="font-medium text-gray-800">{c.listing?.title || 'Listing'}</p>
+                <p className="text-xs text-gray-500 truncate">Client: {c.client?.email || c.clientId}</p>
+              </div>
+
+              <div className="text-xs text-gray-400">{new Date(c.updatedAt).toLocaleString()}</div>
             </div>
           ))}
         </div>
@@ -69,34 +111,32 @@ export default function MessagesPage() {
       {/* Chat Window */}
       <div className="flex-1 flex flex-col">
         <div className="p-4 border-b flex items-center gap-3 bg-gray-50">
-          <img
-            src={activeChat.avatar}
-            className="w-10 h-10 rounded-full object-cover"
-          />
-          <p className="font-medium text-gray-800">{activeChat.user}</p>
+          <div className="w-10 h-10 rounded-full bg-gray-200 flex items-center justify-center text-gray-600">
+            <Mail size={18} />
+          </div>
+          <p className="font-medium text-gray-800">{active?.listing?.title || (active ? 'Conversation' : 'No conversation selected')}</p>
         </div>
 
         {/* Messages Display */}
         <div className="flex-1 p-4 overflow-y-auto space-y-3 bg-gray-100">
-          <div className="bg-white max-w-xs p-3 rounded-lg shadow">
-            Hello! Is the apartment still available?
-          </div>
-          <div className="bg-purple-600 text-white max-w-xs p-3 rounded-lg shadow ml-auto">
-            Yes! Would you like to schedule a viewing?
-          </div>
-          <div className="bg-white max-w-xs p-3 rounded-lg shadow">
-            Sure, tomorrow works for me.
-          </div>
+          {messages.map((m: any) => (
+            <div key={m.id} className={`p-3 rounded-lg max-w-xs ${m.senderId === currentUserId ? 'bg-purple-600 text-white self-end ml-auto' : 'bg-white self-start'} shadow`}>
+              <div className="text-sm">{m.content}</div>
+              <div className="text-xs text-gray-400 mt-1">{new Date(m.createdAt).toLocaleString()}</div>
+            </div>
+          ))}
         </div>
 
         {/* Input Box */}
         <div className="p-4 border-t bg-gray-50 flex gap-2">
           <input
+            value={input}
+            onChange={(e) => setInput(e.target.value)}
             type="text"
             placeholder="Type a message..."
             className="flex-1 p-2 rounded-lg border focus:outline-none focus:ring-2 focus:ring-purple-500"
           />
-          <button className="bg-purple-600 hover:bg-purple-700 text-white p-3 rounded-lg transition">
+          <button onClick={send} className="bg-purple-600 hover:bg-purple-700 text-white p-3 rounded-lg transition">
             <Send size={18} />
           </button>
         </div>
