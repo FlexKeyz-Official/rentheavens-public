@@ -15,14 +15,36 @@ export default function SignupPage() {
     setBusy(true);
     setError("");
     try {
-      const res = await fetch("/api/signup", { // <-- correct path
+      const res = await fetch("/api/signup", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
+        credentials: "include",
         body: JSON.stringify({ email, password }),
       });
       const data = await res.json();
-      if (!res.ok) throw new Error(data?.error || "Signup failed");
-      router.push("/dashboard/overview");
+      if (!res.ok) {
+        console.error("Signup API error:", data);
+        setError(data?.error || "Signup failed");
+        return;
+      }
+
+      // Signal navbar to re-check auth
+      try {
+        localStorage.setItem("rh_auth", Date.now().toString());
+      } catch (e) {
+        // localStorage may not be available; ignore
+      }
+
+      // Redirect and force reload to guarantee Navbar updates
+      try {
+        // Wait for the client navigation to complete, then reload the new page
+        await router.push("/dashboard/overview");
+        // small delay to ensure the target page renders before reload
+        setTimeout(() => window.location.reload(), 150);
+      } catch (e) {
+        // If navigation fails for any reason, fallback to a hard reload
+        window.location.href = "/dashboard/overview";
+      }
     } catch (err: any) {
       setError(err.message);
     } finally {

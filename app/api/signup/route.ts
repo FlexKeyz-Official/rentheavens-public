@@ -29,9 +29,10 @@ export async function POST(req: Request) {
       select: { id: true, email: true, role: true },
     });
 
-    const token = signToken({ userId: user.id, role: user.role });
+  const token = signToken({ userId: user.id, role: user.role });
 
-    const res = NextResponse.json({ success: true, user });
+  // Return token in response for dev/client fallback and also set cookie
+  const res = NextResponse.json({ success: true, user, token });
     res.cookies.set({
       name: "rh_token",
       value: token,
