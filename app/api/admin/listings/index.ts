@@ -11,13 +11,17 @@ export async function GET(req: Request) {
       where: { status },
       include: {
         owner: { select: { email: true } },
-        location: true, // ✅ include location relation
+        location: true,
       },
       orderBy: { createdAt: "desc" },
     });
 
-    const formatted = listings.map((l) => {
-      const loc = (l as any).location as { country: string; city: string; town: string } | null | undefined;
+    const formatted = listings.map((l: typeof listings[number]) => {
+      const loc = l.location as
+        | { country: string; city: string; town: string }
+        | null
+        | undefined;
+
       return {
         id: l.id,
         title: l.title,
@@ -25,7 +29,9 @@ export async function GET(req: Request) {
         status: l.status,
         image: l.image,
         user: { email: l.owner.email },
-        location: loc ? `${loc.country}, ${loc.city}, ${loc.town}` : "Unknown",
+        location: loc
+          ? `${loc.country}, ${loc.city}, ${loc.town}`
+          : "Unknown",
       };
     });
 
