@@ -11,18 +11,19 @@ import {
   ResponsiveContainer,
 } from "recharts";
 
-const data = [
-  { name: "Mon", views: 120 },
-  { name: "Tue", views: 200 },
-  { name: "Wed", views: 150 },
-  { name: "Thu", views: 300 },
-  { name: "Fri", views: 260 },
-  { name: "Sat", views: 180 },
-  { name: "Sun", views: 210 },
+const defaultData = [
+  { name: "Mon", views: 0 },
+  { name: "Tue", views: 0 },
+  { name: "Wed", views: 0 },
+  { name: "Thu", views: 0 },
+  { name: "Fri", views: 0 },
+  { name: "Sat", views: 0 },
+  { name: "Sun", views: 0 },
 ];
 
 export default function OverviewPage() {
   const [userEmail, setUserEmail] = useState<string | null>(null);
+  const [chartData, setChartData] = useState<any[]>(defaultData);
 
   useEffect(() => {
     async function loadUser() {
@@ -45,6 +46,17 @@ export default function OverviewPage() {
     }
 
     loadUser();
+    // fetch engagement
+    (async function loadEngagement() {
+      try {
+        const res = await fetch('/api/dashboard/engagement');
+        if (!res.ok) return;
+        const d = await res.json();
+        if (d?.data) setChartData(d.data.map((r: any) => ({ name: r.name, views: r.views })));
+      } catch (err) {
+        console.error('Failed to load engagement', err);
+      }
+    })();
   }, []);
 
   return (
@@ -66,7 +78,7 @@ export default function OverviewPage() {
         </h2>
         <div style={{ width: '100%', height: '300px', minWidth: '0', minHeight: '300px' }}>
           <ResponsiveContainer width="100%" height="100%">
-            <AreaChart data={data} margin={{ top: 10, right: 30, left: 0, bottom: 0 }}>
+            <AreaChart data={chartData} margin={{ top: 10, right: 30, left: 0, bottom: 0 }}>
               <defs>
                 <linearGradient id="viewGradient" x1="0" y1="0" x2="0" y2="1">
                   <stop offset="10%" stopColor="#9333ea" stopOpacity={0.8} />

@@ -2,6 +2,8 @@
 
 import Image from "next/image";
 import Link from "next/link";
+import { useEffect, useState } from "react";
+import { Heart } from "lucide-react";
 
 type Listing = {
   id: string;
@@ -64,10 +66,30 @@ function Collage({ images, title }: { images: string[]; title: string }) {
 
 const ListingCard = ({ listing }: { listing: Listing }) => {
   const imgs = listing.images && listing.images.length ? listing.images : listing.image ? [listing.image] : [];
+  const [favorited, setFavorited] = useState(false);
+  const [loadingFav, setLoadingFav] = useState(false);
+
+  useEffect(() => {
+    let mounted = true;
+    async function checkFav() {
+      try {
+        const res = await fetch(`/api/favorites`);
+        if (!res.ok) return;
+        const data = await res.json();
+        if (!mounted) return;
+        const found = (data.favorites || []).some((f: any) => f.unitId === listing.id || f.listingId === listing.id);
+        setFavorited(!!found);
+      } catch (e) {
+        // ignore
+      }
+    }
+    checkFav();
+    return () => { mounted = false };
+  }, [listing.id]);
 
   return (
     <Link href={`/listings/${listing.id}`} className="block">
-      <div className="bg-white rounded-2xl shadow-lg overflow-hidden hover:shadow-2xl transition-all duration-300 hover:-translate-y-1 cursor-pointer w-[300px]">
+  <div className="bg-white rounded-2xl shadow-lg overflow-hidden hover:shadow-2xl transition-all duration-300 hover:-translate-y-1 cursor-pointer w-[300px] relative">
         {/* Image section */}
         <div className="relative h-48 w-full bg-gray-100">
           {imgs.length === 0 ? (
@@ -79,6 +101,34 @@ const ListingCard = ({ listing }: { listing: Listing }) => {
           ) : (
             <Collage images={imgs} title={listing.title} />
           )}
+
+          {/* Favorite button */}
+          <button
+            onClick={async (e) => {
+              e.preventDefault();
+              e.stopPropagation();
+              if (loadingFav) return;
+              setLoadingFav(true);
+              try {
+                const res = await fetch('/api/favorites', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ listingId: listing.id }) });
+                if (res.ok) {
+                  const data = await res.json();
+                  setFavorited(!favorited && !!data.favorite);
+                } else if (res.status === 401) {
+                  // redirect to login
+                  window.location.href = '/auth/login';
+                }
+              } catch (err) {
+                console.error('Failed to toggle favorite', err);
+              } finally {
+                setLoadingFav(false);
+              }
+            }}
+            aria-label={favorited ? 'Remove favorite' : 'Add to favorites'}
+            className="absolute top-3 right-3 z-30 p-2 rounded-full bg-white/80 hover:bg-white"
+          >
+            <Heart className={`transition-colors ${favorited ? 'text-red-500' : 'text-gray-600'}`} size={18} />
+          </button>
 
           {/* Price Badge */}
           <div className="absolute bottom-2 left-2 bg-black/70 text-white text-sm font-semibold py-1 px-3 rounded-full z-10">

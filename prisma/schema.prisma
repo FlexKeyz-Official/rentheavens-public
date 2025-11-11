@@ -62,6 +62,22 @@ model User {
   applications Application[]    @relation("UserApplications")
   favorites    Favorite[]       @relation("UserFavorites")
   units        RentHeavenUnit[] @relation("UserUnits")
+
+  // Chat relations
+  landlordChats Chat[]          @relation("LandlordChats")
+  clientChats   Chat[]          @relation("ClientChats")
+
+  // Messages the user has sent
+  sentMessages  Message[]
+
+  // Notifications and engagements
+  notifications Notification[]
+  engagements   UserEngagement[]
+
+  // Admin review relation for landlord applications
+  reviewedApplications LandlordApplication[] @relation("ReviewedByAdmin")
+  // Applications where the user is the applicant
+  landlordApplications LandlordApplication[]
 }
 
 model RentHeavenUnit {
@@ -84,6 +100,7 @@ model RentHeavenUnit {
   owner        User          @relation("UserUnits", fields: [userId], references: [id])
   applications Application[] @relation("UnitApplications")
   favorites    Favorite[]    @relation("UnitFavorites")
+  chats        Chat[]
 }
 
 model Favorite {
@@ -117,4 +134,93 @@ model Category {
   image       String?
   createdAt   DateTime         @default(now())
   units       RentHeavenUnit[]
+}
+
+
+// --- CHAT SYSTEM MODELS ---
+
+model Chat {
+  id            String     @id @default(cuid())
+  // reference the existing RentHeavenUnit model (listing)
+  listing       RentHeavenUnit @relation(fields: [listingId], references: [id])
+  listingId     String
+  landlord      User       @relation("LandlordChats", fields: [landlordId], references: [id])
+  landlordId    String
+  client        User       @relation("ClientChats", fields: [clientId], references: [id])
+  clientId      String
+  messages      Message[]
+  createdAt     DateTime   @default(now())
+  updatedAt     DateTime   @updatedAt
+
+  @@unique([listingId, landlordId, clientId]) // Prevent duplicate chat per listing-client pair
+}
+
+model Message {
+  id          String    @id @default(cuid())
+  chat        Chat      @relation(fields: [chatId], references: [id])
+  chatId      String
+  sender      User      @relation(fields: [senderId], references: [id])
+  senderId    String
+  content     String
+  read        Boolean   @default(false)
+  createdAt   DateTime  @default(now())
+}
+
+
+// --- LANDLORD APPLICATION SYSTEM ---
+
+model LandlordApplication {
+  id            String     @id @default(cuid())
+  applicant     User       @relation(fields: [userId], references: [id])
+  userId        String
+  status        ApplicationStatus @default(PENDING)
+  responses     Json       // Stores dropdown responses
+  reviewedBy    User?      @relation("ReviewedByAdmin", fields: [adminId], references: [id])
+  adminId       String?
+  createdAt     DateTime   @default(now())
+  updatedAt     DateTime   @updatedAt
+}
+
+enum ApplicationStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+
+// --- NOTIFICATIONS SYSTEM ---
+
+model Notification {
+  id           String       @id @default(cuid())
+  user         User         @relation(fields: [userId], references: [id])
+  userId       String
+  type         NotificationType
+  message      String
+  read         Boolean       @default(false)
+  createdAt    DateTime      @default(now())
+}
+
+enum NotificationType {
+  MESSAGE
+  REQUEST
+  APPROVAL
+  SYSTEM
+}
+
+
+// --- OPTIONAL: Weekly Engagement Tracking ---
+
+model UserEngagement {
+  id          String    @id @default(cuid())
+  user        User      @relation(fields: [userId], references: [id])
+  userId      String
+  actionType  EngagementType
+  createdAt   DateTime  @default(now())
+}
+
+enum EngagementType {
+  FAVORITE
+  MESSAGE
+  VIEW
+  REQUEST
 }

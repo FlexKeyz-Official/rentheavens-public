@@ -1,80 +1,105 @@
 "use client";
-import { Briefcase, Clock, CheckCircle, XCircle } from "lucide-react";
+import { useEffect, useState } from "react";
+import { Briefcase } from "lucide-react";
 
 export default function ApplicationsPage() {
-  const applications = [
-    {
-      id: 1,
-      role: "Frontend Developer",
-      company: "TechBloom",
-      status: "Pending",
-      icon: <Clock className="w-5 h-5" />,
-    },
-    {
-      id: 2,
-      role: "UI/UX Designer",
-      company: "PixelCraft",
-      status: "Reviewed",
-      icon: <CheckCircle className="w-5 h-5" />,
-    },
-    {
-      id: 3,
-      role: "Backend Developer",
-      company: "CodeNest",
-      status: "Shortlisted",
-      icon: <CheckCircle className="w-5 h-5" />,
-    },
-    {
-      id: 4,
-      role: "Mobile Engineer",
-      company: "AppHive",
-      status: "Rejected",
-      icon: <XCircle className="w-5 h-5" />,
-    },
-  ];
+  const [applications, setApplications] = useState<any[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [submitting, setSubmitting] = useState(false);
 
-  const statusColor = (status: string) => {
-    switch (status) {
-      case "Pending":
-        return "text-yellow-400";
-      case "Reviewed":
-        return "text-blue-400";
-      case "Shortlisted":
-        return "text-green-400";
-      case "Rejected":
-        return "text-red-400";
-      default:
-        return "text-gray-300";
+  // form fields as dropdowns
+  const [experience, setExperience] = useState("1-2 years");
+  const [availability, setAvailability] = useState("Immediate");
+  const [reason, setReason] = useState("");
+
+  useEffect(() => {
+    let mounted = true;
+    async function load() {
+      try {
+        const res = await fetch('/api/applications');
+        if (!res.ok) return;
+        const data = await res.json();
+        if (!mounted) return;
+        setApplications(data.applications || []);
+      } catch (err) {
+        console.error('Failed to load applications', err);
+      } finally {
+        setLoading(false);
+      }
     }
-  };
+    load();
+    return () => { mounted = false };
+  }, []);
+
+  async function submitApplication(e: any) {
+    e.preventDefault();
+    setSubmitting(true);
+    try {
+      const payload = { responses: { experience, availability, reason } };
+      const res = await fetch('/api/applications', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+      if (res.ok) {
+        const data = await res.json();
+        setApplications((a) => [data.application, ...a]);
+        setReason("");
+      } else if (res.status === 401) {
+        window.location.href = '/auth/login';
+      }
+    } catch (err) {
+      console.error('Failed to submit application', err);
+    } finally {
+      setSubmitting(false);
+    }
+  }
 
   return (
     <div className="min-h-screen bg-background text-foreground p-8">
-      <h1 className="text-3xl font-bold mb-6">Your Applications</h1>
+      <h1 className="text-3xl font-bold mb-6">Become a Landlord</h1>
 
       <div className="grid md:grid-cols-2 gap-6">
-        {applications.map((app) => (
-          <div
-            key={app.id}
-            className="bg-white/10 backdrop-blur-xl border border-white/20
-                       rounded-3xl p-6 transition transform hover:scale-[1.02]
-                       hover:shadow-2xl cursor-pointer"
-          >
-            <div className="flex items-center justify-between">
-              <div className="flex flex-col">
-                <h2 className="text-lg font-bold">{app.role}</h2>
-                <p className="text-sm opacity-80">{app.company}</p>
-              </div>
-              <span className={statusColor(app.status)}>
-                {app.icon}
-              </span>
-            </div>
+        <form onSubmit={submitApplication} className="bg-white rounded-xl p-6 shadow">
+          <h3 className="text-lg font-semibold mb-4">Application Form</h3>
 
-            <p className="mt-4 text-sm opacity-70">
-              Status: {app.status}
-            </p>
-          </div>
-        ))}
+          <label className="block mb-2 text-sm font-medium">Years of experience</label>
+          <select value={experience} onChange={(e) => setExperience(e.target.value)} className="w-full mb-4 p-2 border rounded">
+            <option>Less than 1 year</option>
+            <option>1-2 years</option>
+            <option>3-5 years</option>
+            <option>5+ years</option>
+          </select>
+
+          <label className="block mb-2 text-sm font-medium">Availability to manage listings</label>
+          <select value={availability} onChange={(e) => setAvailability(e.target.value)} className="w-full mb-4 p-2 border rounded">
+            <option>Immediate</option>
+            <option>1-2 weeks</option>
+            <option>1 month</option>
+          </select>
+
+          <label className="block mb-2 text-sm font-medium">Why do you want to be a landlord?</label>
+          <textarea value={reason} onChange={(e) => setReason(e.target.value)} className="w-full mb-4 p-2 border rounded" rows={4} />
+
+          <button disabled={submitting} type="submit" className="px-4 py-2 bg-indigo-600 text-white rounded">{submitting ? 'Submitting...' : 'Apply'}</button>
+        </form>
+
+        <div className="space-y-4">
+          <h3 className="text-lg font-semibold">Your Applications</h3>
+          {loading && <div>Loading...</div>}
+          {!loading && applications.length === 0 && (
+            <div className="text-gray-500">You have no applications yet.</div>
+          )}
+
+          {!loading && applications.map((app) => (
+            <div key={app.id} className="bg-white rounded-xl p-4 shadow">
+              <div className="flex justify-between items-center">
+                <div>
+                  <div className="font-medium">Application</div>
+                  <div className="text-sm text-gray-500">Status: {app.status}</div>
+                </div>
+                <div className="text-sm text-gray-400">{new Date(app.createdAt).toLocaleDateString()}</div>
+              </div>
+              <pre className="mt-3 text-xs text-gray-700">{JSON.stringify(app.responses, null, 2)}</pre>
+            </div>
+          ))}
+        </div>
       </div>
     </div>
   );

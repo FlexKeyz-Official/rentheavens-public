@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef } from "react";
 import { useParams } from "next/navigation";
 import Link from "next/link";
 
@@ -35,6 +35,13 @@ export default function ListingPage() {
   const [listing, setListing] = useState<Listing | null>(null);
   const [loading, setLoading] = useState(true);
   const [selectedImage, setSelectedImage] = useState<string | null>(null);
+  // Chat modal state
+  const [chatOpen, setChatOpen] = useState(false);
+  const [chat, setChat] = useState<any | null>(null);
+  const [messages, setMessages] = useState<any[]>([]);
+  const [messageInput, setMessageInput] = useState("");
+  const [loadingChat, setLoadingChat] = useState(false);
+  const messagesRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     async function fetchListing() {
@@ -249,12 +256,45 @@ export default function ListingPage() {
                       <p className="text-gray-700 mb-4">
                         Contact the owner to learn more about this property:
                       </p>
-                      <a
-                        href={`mailto:${ownerEmail}`}
-                        className="inline-flex items-center px-4 py-2 border border-transparent text-base font-medium rounded-md shadow-sm text-white bg-indigo-600 hover:bg-indigo-700"
-                      >
-                        Email Owner
-                      </a>
+                        <div className="flex gap-2">
+                          <a
+                            href={`mailto:${ownerEmail}`}
+                            className="inline-flex items-center px-4 py-2 border border-transparent text-base font-medium rounded-md shadow-sm text-white bg-indigo-600 hover:bg-indigo-700"
+                          >
+                            Email Owner
+                          </a>
+
+                          <button
+                            onClick={async () => {
+                              setLoadingChat(true);
+                              try {
+                                const res = await fetch(`/api/chats`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ listingId: listing.id }) });
+                                if (res.status === 401) {
+                                  window.location.href = '/auth/login';
+                                  return;
+                                }
+                                const data = await res.json();
+                                setChat(data.chat || data);
+                                setChatOpen(true);
+                                // fetch messages
+                                if (data.chat?.id) {
+                                  const mres = await fetch(`/api/messages?chatId=${data.chat.id}`);
+                                  if (mres.ok) {
+                                    const md = await mres.json();
+                                    setMessages(md.messages || []);
+                                  }
+                                }
+                              } catch (err) {
+                                console.error('Failed to open chat', err);
+                              } finally {
+                                setLoadingChat(false);
+                              }
+                            }}
+                            className="inline-flex items-center px-4 py-2 border border-transparent text-base font-medium rounded-md shadow-sm text-white bg-green-600 hover:bg-green-700"
+                          >
+                            {loadingChat ? 'Opening...' : 'Chat with Owner'}
+                          </button>
+                        </div>
                     </>
                   ) : (
                     <p className="text-gray-700 mb-4">This listing is currently not available for requests.</p>
@@ -265,6 +305,81 @@ export default function ListingPage() {
               </div>
             </div>
           </div>
+        </div>
+      </div>
+      {chatOpen && (
+        <ChatModal
+          open={chatOpen}
+          onClose={() => setChatOpen(false)}
+          chatId={chat?.id}
+          messages={messages}
+          setMessages={setMessages}
+        />
+      )}
+    </div>
+  );
+}
+
+// Render chat modal near top-level so it overlays the page
+// (Placed here to avoid adding new exports)
+/* Note: `ListingPage` manages `chatOpen`, `chat`, and `messages` state. */
+export function ListingChatPortal({ open, onClose, chat, messages, setMessages }: any) {
+  return <ChatModal open={open} onClose={onClose} chatId={chat?.id} messages={messages} setMessages={setMessages} />;
+}
+
+// Chat modal rendered client-side
+function ChatModal({ open, onClose, chatId, messages, setMessages }: any) {
+  const [input, setInput] = useState("");
+  const [sending, setSending] = useState(false);
+
+  useEffect(() => {
+    setInput("");
+  }, [chatId]);
+
+  async function send() {
+    if (!input.trim()) return;
+    setSending(true);
+    try {
+      const res = await fetch('/api/messages', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ chatId, content: input }) });
+      if (res.ok) {
+        const data = await res.json();
+        setMessages((m: any[]) => [...m, data.message]);
+        setInput("");
+      } else if (res.status === 401) {
+        window.location.href = '/auth/login';
+      }
+    } catch (err) {
+      console.error('Failed to send message', err);
+    } finally {
+      setSending(false);
+    }
+  }
+
+  if (!open) return null;
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-end md:items-center justify-center">
+      <div className="absolute inset-0 bg-black/50" onClick={onClose} />
+      <div className="relative bg-white w-full max-w-3xl rounded-t-lg md:rounded-lg shadow-xl overflow-hidden">
+        <div className="p-4 border-b flex justify-between items-center">
+          <h3 className="font-semibold">Conversation</h3>
+          <button onClick={onClose} className="text-sm text-gray-600">Close</button>
+        </div>
+        <div className="p-4 h-80 overflow-y-auto space-y-3" id="messages-list">
+          {messages && messages.length ? (
+            messages.map((m: any) => (
+              <div key={m.id} className={`p-2 rounded-md ${m.senderId ? 'bg-gray-100' : 'bg-indigo-50'}`}>
+                <div className="text-sm text-gray-700 whitespace-pre-wrap">{m.content}</div>
+                <div className="text-xs text-gray-400 mt-1">{new Date(m.createdAt).toLocaleString()}</div>
+              </div>
+            ))
+          ) : (
+            <div className="text-gray-500">No messages yet.</div>
+          )}
+        </div>
+        <div className="p-4 border-t flex gap-2">
+          <input value={input} onChange={(e) => setInput(e.target.value)} className="flex-1 border rounded-md px-3 py-2" placeholder="Write a message..." />
+          <button onClick={send} disabled={sending} className="px-4 py-2 bg-indigo-600 text-white rounded-md">{sending ? 'Sending...' : 'Send'}</button>
         </div>
       </div>
     </div>

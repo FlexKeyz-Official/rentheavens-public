@@ -20,7 +20,7 @@ export default function Footer() {
         <div>
           <h3 className="font-semibold mb-3">Explore</h3>
           <ul className="space-y-2 text-sm">
-            {["Home", "Explore", "Listings", "Dashboard"].map((item) => (
+            {["Home", "Listings", "Dashboard"].map((item) => (
               <li key={item}>
                 <Link
                   className="hover:text-white transition-colors"
@@ -81,7 +81,7 @@ export default function Footer() {
       <hr className="border-gray-500 my-6" />
 
       <div className="text-center text-sm">
-        © {new Date().getFullYear()} RentHeavens. Crafted with 💚 Ghana.
+        © {new Date().getFullYear()} RentHeavens. Crafted by FlexKeyz Inc 👨‍💻.
       </div>
     </footer>
   );

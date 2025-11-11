@@ -19,8 +19,42 @@ export default function SearchHero() {
   const [showPrice, setShowPrice] = useState(false);
   const [minPrice, setMinPrice] = useState<string>("");
   const [maxPrice, setMaxPrice] = useState<string>("");
+  const [categories, setCategories] = useState<string[]>([]);
+  const [category, setCategory] = useState("");
+
+  const [suggestions, setSuggestions] = useState<any[]>([]);
+  const [suggesting, setSuggesting] = useState(false);
 
   const router = useRouter();
+
+  // suggestions: debounce and fetch matching listings
+  useEffect(() => {
+    const controller = new AbortController();
+    const t = setTimeout(async () => {
+      try {
+        const params = new URLSearchParams();
+        if (keyword.trim()) params.set('q', keyword.trim());
+        if (country) params.set('country', country);
+        if (city) params.set('city', city);
+        if (category) params.set('category', category);
+        if (minPrice) params.set('minPrice', minPrice);
+        if (maxPrice) params.set('maxPrice', maxPrice);
+        if (!params.toString()) { setSuggestions([]); return; }
+        setSuggesting(true);
+        const res = await fetch(`/api/listings?${params.toString()}`, { signal: controller.signal });
+        if (!res.ok) { setSuggestions([]); return; }
+        const d = await res.json();
+        setSuggestions((d.listings || []).slice(0, 6));
+      } catch (e) {
+        if ((e as any).name === 'AbortError') return;
+        console.error('suggest fetch error', e);
+      } finally {
+        setSuggesting(false);
+      }
+    }, 300);
+
+    return () => { clearTimeout(t); controller.abort(); };
+  }, [keyword, country, city, category, minPrice, maxPrice]);
 
   useEffect(() => {
     let mounted = true;
@@ -36,6 +70,18 @@ export default function SearchHero() {
       }
     }
     loadLocations();
+    // load categories
+    (async function loadCats() {
+      try {
+        const res = await fetch('/api/categories');
+        if (!res.ok) return;
+        const d = await res.json();
+        if (!mounted) return;
+        setCategories((d.categories || []).map((c: any) => c.name));
+      } catch (e) {
+        // ignore
+      }
+    })();
     return () => {
       mounted = false;
     };
@@ -84,6 +130,18 @@ export default function SearchHero() {
           />
         </div>
 
+        {/* inline suggestions */}
+        {suggestions.length > 0 && (
+          <div className="absolute left-4 right-4 top-[72px] bg-white rounded-xl shadow-lg z-20 p-2 max-h-72 overflow-auto">
+            {suggestions.map((s) => (
+              <div key={s.id} className="p-2 border-b last:border-b-0">
+                <a href={`/listings/${s.id}`} className="block text-sm text-gray-800">{s.title}</a>
+                <div className="text-xs text-gray-500">{s.location}</div>
+              </div>
+            ))}
+          </div>
+        )}
+
         {/* Buttons */}
         <div className="flex gap-2 items-center relative">
           <div className="relative">
@@ -118,6 +176,16 @@ export default function SearchHero() {
                 </div>
               </div>
             )}
+          </div>
+
+          {/* Category selector - small and inline */}
+          <div className="hidden md:block">
+            <select value={category} onChange={(e) => setCategory(e.target.value)} className="bg-gray-200 px-3 py-2 rounded-xl text-sm">
+              <option value="">All categories</option>
+              {categories.map((c) => (
+                <option key={c} value={c}>{c}</option>
+              ))}
+            </select>
           </div>
 
           <button

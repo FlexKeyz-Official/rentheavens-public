@@ -1,32 +1,41 @@
 "use client";
 
 import { Bell, Search, CheckCheck, MailX, Filter } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 export default function NotificationsPage() {
-  const [notifications] = useState([
-    {
-      id: 1,
-      title: "New Message from Landlord",
-      text: "Your inquiry about the Accra apartment has been replied.",
-      unread: true,
-      time: "10 min ago",
-    },
-    {
-      id: 2,
-      title: "Application Update",
-      text: "Your Koforidua rental is under review.",
-      unread: false,
-      time: "2 hrs ago",
-    },
-    {
-      id: 3,
-      title: "Price Drop Alert",
-      text: "Price reduced for a saved listing.",
-      unread: true,
-      time: "1 day ago",
-    },
-  ]);
+  const [notifications, setNotifications] = useState<any[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    let mounted = true;
+    async function load() {
+      try {
+        const res = await fetch('/api/notifications');
+        if (!res.ok) return;
+        const data = await res.json();
+        if (!mounted) return;
+        setNotifications(data.notifications || []);
+      } catch (err) {
+        console.error('Failed to load notifications', err);
+      } finally {
+        setLoading(false);
+      }
+    }
+    load();
+    return () => { mounted = false };
+  }, []);
+
+  async function markRead(id: string) {
+    try {
+      const res = await fetch('/api/notifications', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id }) });
+      if (res.ok) {
+        setNotifications((n) => n.map((x) => (x.id === id ? { ...x, read: true } : x)));
+      }
+    } catch (err) {
+      console.error('Failed to mark read', err);
+    }
+  }
 
   return (
     <div className="pt-24 min-h-screen bg-gray-100 text-gray-800">
@@ -52,29 +61,24 @@ export default function NotificationsPage() {
 
         {/* Notification List */}
         <div className="space-y-4">
-          {notifications.map((item) => (
+          {loading && <div>Loading...</div>}
+          {!loading && notifications.map((item) => (
             <div
               key={item.id}
-              className={`p-4 rounded-xl border shadow-md transition cursor-pointer 
-              ${
-                item.unread
-                  ? "bg-white border-purple-300"
-                  : "bg-gray-50 border-gray-200"
-              }
-              hover:shadow-lg`}
+              className={`p-4 rounded-xl border shadow-md transition cursor-pointer ${item.read ? 'bg-gray-50 border-gray-200' : 'bg-white border-purple-300'} hover:shadow-lg`}
             >
               <div className="flex justify-between items-start">
                 <div>
-                  <h3 className="font-medium">{item.title}</h3>
-                  <p className="text-sm text-gray-600">{item.text}</p>
+                  <h3 className="font-medium">{item.type || 'Notification'}</h3>
+                  <p className="text-sm text-gray-600">{item.message}</p>
                 </div>
 
-                {!item.unread && (
-                  <MailX size={18} className="text-gray-400" />
+                {!item.read && (
+                  <button onClick={() => markRead(item.id)} className="text-sm text-indigo-600">Mark read</button>
                 )}
               </div>
 
-              <p className="text-xs text-gray-500 mt-2">{item.time}</p>
+              <p className="text-xs text-gray-500 mt-2">{new Date(item.createdAt).toLocaleString()}</p>
             </div>
           ))}
         </div>
