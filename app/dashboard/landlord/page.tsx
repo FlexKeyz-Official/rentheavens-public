@@ -17,7 +17,7 @@ export default function LandlordDashboard() {
 
   async function fetchChats() {
     try {
-      const res = await fetch('/api/chats');
+      const res = await fetch('/api/chats', { credentials: 'include' });
       if (!res.ok) return;
       const data = await res.json();
       setChats(data.chats || []);
@@ -31,7 +31,7 @@ export default function LandlordDashboard() {
   async function openChat(c: any) {
     setSelected(c);
     try {
-      const res = await fetch(`/api/messages?chatId=${c.id}`);
+      const res = await fetch(`/api/messages?chatId=${c.id}`, { credentials: 'include' });
       if (!res.ok) return;
       const md = await res.json();
       setMessages(md.messages || []);
@@ -43,7 +43,7 @@ export default function LandlordDashboard() {
   async function send() {
     if (!input.trim() || !selected) return;
     try {
-      const res = await fetch('/api/messages', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ chatId: selected.id, content: input }) });
+      const res = await fetch('/api/messages', { method: 'POST', headers: { 'Content-Type': 'application/json' }, credentials: 'include', body: JSON.stringify({ chatId: selected.id, content: input }) });
       if (res.ok) {
         const d = await res.json();
         setMessages((m) => [...m, d.message]);

@@ -108,6 +108,21 @@ export async function PATCH(
       validUpdates.category = { connect: { id: updates.categoryId } };
     }
 
+    // Landlord assignment (optional)
+    if (updates.userId && typeof updates.userId === "string") {
+      // Verify the new owner is a landlord
+      const newOwner = await prisma.user.findUnique({
+        where: { id: updates.userId },
+      });
+      if (!newOwner || newOwner.role !== "LANDLORD") {
+        return NextResponse.json(
+          { error: "Selected user is not a landlord" },
+          { status: 400 }
+        );
+      }
+      validUpdates.owner = { connect: { id: updates.userId } };
+    }
+
     if (Object.keys(validUpdates).length === 0) {
       return NextResponse.json({ error: "No valid updates provided" }, { status: 400 });
     }
@@ -115,6 +130,7 @@ export async function PATCH(
     const updated = await prisma.rentHeavenUnit.update({
       where: { id },
       data: validUpdates,
+      include: { owner: { select: { id: true, email: true } } },
     });
 
     return NextResponse.json({ success: true, updated });

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import {
   LayoutDashboard,
   MessageSquare,
@@ -15,7 +15,7 @@ import {
   X,
 } from "lucide-react";
 
-const menu = [
+const userMenu = [
   { name: "Overview", href: "/dashboard/overview", icon: LayoutDashboard },
   { name: "Messages", href: "/dashboard/messages", icon: MessageSquare },
   { name: "Favorites", href: "/dashboard/favorites", icon: Heart },
@@ -23,6 +23,13 @@ const menu = [
   { name: "Settings", href: "/dashboard/settings", icon: Settings },
   { name: "Security", href: "/dashboard/security", icon: Shield },
   { name: "Notifications", href: "/dashboard/notifications", icon: Bell },
+];
+
+const landlordMenu = [
+  { name: "Conversations", href: "/dashboard/landlord", icon: MessageSquare },
+  { name: "My Listings", href: "/dashboard/landlord/listings", icon: LayoutDashboard },
+  { name: "Notifications", href: "/dashboard/notifications", icon: Bell },
+  { name: "Settings", href: "/dashboard/settings", icon: Settings },
 ];
 
 import DashboardHeader from "@/components/dashboard/DashboardHeader";
@@ -34,6 +41,29 @@ export default function DashboardLayout({
 }) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
+  const [userRole, setUserRole] = useState<string | null>(null);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    let mounted = true;
+    async function fetchUser() {
+      try {
+        const res = await fetch('/api/me', { credentials: 'include' });
+        if (!res.ok) return;
+        const data = await res.json();
+        if (!mounted) return;
+        setUserRole(data.user?.role || 'USER');
+      } catch (err) {
+        console.error('Failed to fetch user role', err);
+      } finally {
+        setLoading(false);
+      }
+    }
+    fetchUser();
+    return () => { mounted = false };
+  }, []);
+
+  const menu = userRole === 'LANDLORD' ? landlordMenu : userMenu;
 
   return (
     <div className="relative flex w-full min-h-screen bg-gray-100">

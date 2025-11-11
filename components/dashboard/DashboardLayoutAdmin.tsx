@@ -11,6 +11,7 @@ import {
   Home,
   CheckCircle,
   LogOut,
+  Users,
 } from "lucide-react";
 
 type Props = {
@@ -27,6 +28,11 @@ export default function DashboardLayoutAdmin({ children }: Props) {
       href: "/admin",
       label: "Dashboard",
       icon: LayoutDashboard,
+    },
+    {
+      href: "/admin/listings/assign-landlord",
+      label: "Assign Landlord",
+      icon: Users,
     },
     {
       href: "/admin/approvals",

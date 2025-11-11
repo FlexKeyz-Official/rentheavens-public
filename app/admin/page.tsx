@@ -335,17 +335,6 @@ export default function DashboardAdminPage() {
         </button>
       </div>
 
-      {/* PAGE SECTIONS */}
-      <section className="mb-8">
-        <h2 className="text-2xl font-semibold mb-2">Pending Listings</h2>
-        <p>Here admins will see pending listings to approve/reject.</p>
-      </section>
-
-      <section>
-        <h2 className="text-2xl font-semibold mb-2">Manage Users</h2>
-        <p>Here admins will manage user roles.</p>
-      </section>
-
       {/* CREATE LISTING MODAL */}
       {showCreateListing && (
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
