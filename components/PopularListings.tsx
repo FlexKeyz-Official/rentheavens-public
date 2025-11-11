@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef } from "react";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import ListingCard from "@/components/ListingCard";
 
 type Listing = {
@@ -16,11 +17,13 @@ type Listing = {
 export default function PopularListings() {
   const [listings, setListings] = useState<Listing[]>([]);
   const [loading, setLoading] = useState(true);
-  const [scrollIndex, setScrollIndex] = useState(0);
+  const [currentIndex, setCurrentIndex] = useState(0);
   const [isDesktop, setIsDesktop] = useState(false);
+  const autoRotateTimerRef = useRef<NodeJS.Timeout | null>(null);
 
-  const maxDesktopCols = 8;
-  const maxMobileItems = 8;
+  const itemsPerPage = 4; // Desktop: 4 items, Mobile: 2x2 = 4 items per "page"
+  const mobileGridCols = 2;
+  const mobileGridRows = 2;
 
   useEffect(() => {
     async function fetchListings() {
@@ -57,37 +60,47 @@ export default function PopularListings() {
     return () => window.removeEventListener("resize", checkDesktop);
   }, []);
 
+  // Auto-rotate every 5 seconds
   useEffect(() => {
-    if (!isDesktop || listings.length <= maxDesktopCols) return;
-    let timer: NodeJS.Timeout;
-    let userInteracted = false;
-    const handleUserScroll = () => {
-      userInteracted = true;
-    };
-    window.addEventListener("wheel", handleUserScroll, { passive: true });
-    window.addEventListener("touchstart", handleUserScroll, { passive: true });
-    timer = setInterval(() => {
-      if (!userInteracted) {
-        setScrollIndex(
-          (prev) => (prev + 1) % Math.ceil(listings.length / maxDesktopCols)
-        );
-      }
+    if (listings.length === 0) return;
+
+    const totalPages = Math.ceil(listings.length / itemsPerPage);
+    if (totalPages <= 1) return; // No need to rotate if only 1 page
+
+    autoRotateTimerRef.current = setInterval(() => {
+      setCurrentIndex((prev) => (prev + 1) % totalPages);
     }, 5000);
+
     return () => {
-      clearInterval(timer);
-      window.removeEventListener("wheel", handleUserScroll);
-      window.removeEventListener("touchstart", handleUserScroll);
+      if (autoRotateTimerRef.current) {
+        clearInterval(autoRotateTimerRef.current);
+      }
     };
-  }, [isDesktop, listings.length]);
+  }, [listings.length]);
 
-  const desktopVisible = isDesktop
-    ? listings.slice(
-        scrollIndex * maxDesktopCols,
-        (scrollIndex + 1) * maxDesktopCols
-      )
-    : [];
+  const handlePrevious = () => {
+    const totalPages = Math.ceil(listings.length / itemsPerPage);
+    setCurrentIndex((prev) => (prev - 1 + totalPages) % totalPages);
+    // Reset auto-rotate timer when user clicks
+    if (autoRotateTimerRef.current) {
+      clearInterval(autoRotateTimerRef.current);
+    }
+  };
 
-  const mobileVisible = !isDesktop ? listings.slice(0, maxMobileItems) : [];
+  const handleNext = () => {
+    const totalPages = Math.ceil(listings.length / itemsPerPage);
+    setCurrentIndex((prev) => (prev + 1) % totalPages);
+    // Reset auto-rotate timer when user clicks
+    if (autoRotateTimerRef.current) {
+      clearInterval(autoRotateTimerRef.current);
+    }
+  };
+
+  const startIdx = currentIndex * itemsPerPage;
+  const visibleListings = listings.slice(startIdx, startIdx + itemsPerPage);
+
+  const totalPages = Math.ceil(listings.length / itemsPerPage);
+  const showArrows = totalPages > 1;
 
   if (loading)
     return <p className="text-center mt-8">Loading listings...</p>;
@@ -95,57 +108,144 @@ export default function PopularListings() {
   if (!listings || listings.length === 0)
     return (
       <p className="text-center text-gray-500 mt-8">
-        No listings available right now.
+        No popular listings available right now.
       </p>
     );
 
   return (
-    <section className="max-w-7xl mx-auto  px-4">
-      <h2 className="text-2xl font-bold text-white mb-6 text-center">
+    <section className="max-w-7xl mx-auto px-4 py-8">
+      <h2 className="text-2xl font-bold text-white mb-8 text-center">
         Popular Listings
       </h2>
 
       {isDesktop ? (
-        // 🖥️ Desktop: scrollable horizontal row
-        <div
-          className="flex overflow-x-auto gap-6 mt-8"
-          style={{ scrollBehavior: "smooth" }}
-        >
-          {desktopVisible.map((item) => (
-            <div key={item.id} style={{ minWidth: "12.5%" }}>
-              <ListingCard listing={item} />
+        // 🖥️ Desktop: 4 items in a row with arrows
+        <div className="relative">
+          {/* Top arrow - optional, for consistency */}
+          {showArrows && (
+            <div className="flex justify-center gap-4 mb-4">
+              <button
+                onClick={handlePrevious}
+                className="p-2 bg-purple-600 hover:bg-purple-700 text-white rounded-full transition-colors"
+                aria-label="Previous"
+              >
+                <ChevronLeft size={24} />
+              </button>
+              <div className="flex gap-2 items-center">
+                {Array.from({ length: totalPages }).map((_, idx) => (
+                  <div
+                    key={idx}
+                    className={`h-2 rounded-full transition-colors ${
+                      idx === currentIndex ? "bg-purple-600 w-6" : "bg-gray-400 w-2"
+                    }`}
+                  />
+                ))}
+              </div>
+              <button
+                onClick={handleNext}
+                className="p-2 bg-purple-600 hover:bg-purple-700 text-white rounded-full transition-colors"
+                aria-label="Next"
+              >
+                <ChevronRight size={24} />
+              </button>
             </div>
-          ))}
+          )}
+
+          {/* Grid of 4 items */}
+          <div className="grid grid-cols-4 gap-6">
+            {visibleListings.map((item) => (
+              <div key={item.id}>
+                <ListingCard listing={item} />
+              </div>
+            ))}
+          </div>
+
+          {/* Bottom indicators and arrows */}
+          {showArrows && (
+            <div className="flex justify-center gap-4 mt-6">
+              <button
+                onClick={handlePrevious}
+                className="p-2 bg-purple-600 hover:bg-purple-700 text-white rounded-full transition-colors"
+                aria-label="Previous"
+              >
+                <ChevronLeft size={24} />
+              </button>
+              <div className="flex gap-2 items-center">
+                {Array.from({ length: totalPages }).map((_, idx) => (
+                  <div
+                    key={idx}
+                    className={`h-2 rounded-full transition-colors cursor-pointer ${
+                      idx === currentIndex ? "bg-purple-600 w-6" : "bg-gray-400 w-2"
+                    }`}
+                    onClick={() => setCurrentIndex(idx)}
+                  />
+                ))}
+              </div>
+              <button
+                onClick={handleNext}
+                className="p-2 bg-purple-600 hover:bg-purple-700 text-white rounded-full transition-colors"
+                aria-label="Next"
+              >
+                <ChevronRight size={24} />
+              </button>
+            </div>
+          )}
         </div>
       ) : (
-        // 📱 Mobile: neat grid layout
-        <div
-          className="
-            grid 
-            grid-cols-2 
-            sm:grid-cols-2 
-            gap-3 
-            mt-6
-            px-1
-          "
-        >
-          {mobileVisible.map((item) => (
-            <div
-              key={item.id}
-              className="
-                bg-white 
-                rounded-2xl 
-                shadow-sm 
-                overflow-hidden 
-                border border-gray-100 
-                transition-transform 
-                hover:scale-[1.02] 
-                active:scale-[0.98]
-              "
-            >
-              <ListingCard listing={item} />
+        // 📱 Mobile: 2x2 grid with arrows above and below
+        <div className="relative">
+          {/* Top arrow - above first row */}
+          {showArrows && (
+            <div className="flex justify-center mb-4">
+              <button
+                onClick={handlePrevious}
+                className="p-2 bg-purple-600 hover:bg-purple-700 text-white rounded-full transition-colors"
+                aria-label="Previous"
+              >
+                <ChevronLeft size={20} />
+              </button>
             </div>
-          ))}
+          )}
+
+          {/* 2x2 Grid */}
+          <div className="grid grid-cols-2 gap-3 px-2">
+            {visibleListings.map((item) => (
+              <div key={item.id}>
+                <ListingCard listing={item} />
+              </div>
+            ))}
+          </div>
+
+          {/* Bottom arrow - below second row */}
+          {showArrows && (
+            <div className="flex justify-center items-center gap-2 mt-4">
+              <button
+                onClick={handlePrevious}
+                className="p-2 bg-purple-600 hover:bg-purple-700 text-white rounded-full transition-colors"
+                aria-label="Previous"
+              >
+                <ChevronLeft size={20} />
+              </button>
+              <div className="flex gap-2">
+                {Array.from({ length: totalPages }).map((_, idx) => (
+                  <div
+                    key={idx}
+                    className={`h-2 rounded-full transition-colors cursor-pointer ${
+                      idx === currentIndex ? "bg-purple-600 w-4" : "bg-gray-400 w-2"
+                    }`}
+                    onClick={() => setCurrentIndex(idx)}
+                  />
+                ))}
+              </div>
+              <button
+                onClick={handleNext}
+                className="p-2 bg-purple-600 hover:bg-purple-700 text-white rounded-full transition-colors"
+                aria-label="Next"
+              >
+                <ChevronRight size={20} />
+              </button>
+            </div>
+          )}
         </div>
       )}
     </section>

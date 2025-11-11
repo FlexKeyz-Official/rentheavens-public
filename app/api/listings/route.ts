@@ -58,10 +58,15 @@ type RentHeavenUnit = {
 export const runtime = "nodejs";
 export async function GET(req: NextRequest) {
   try {
+    // Get query parameters
+    const url = new URL(req.url);
+    const categoryId = url.searchParams.get("categoryId");
+
     // Try to get listings from DB, but handle unreachable DB gracefully
     let listings: RentHeavenUnit[] = [];
     try {
       listings = await prisma.rentHeavenUnit.findMany({
+        where: categoryId ? { categoryId } : { status: "APPROVED" },
         orderBy: { createdAt: "desc" },
         include: { location: true },
       });
