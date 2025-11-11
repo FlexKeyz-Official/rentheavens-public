@@ -57,16 +57,13 @@ export default function LoginPage() {
       try {
         if (data?.token) {
           localStorage.setItem("rh_token_client", data.token);
-          // signal other windows/components that auth state changed
-          try { localStorage.setItem("rh_auth", Date.now().toString()); } catch (e) {}
         }
+        // Signal navbar to re-check auth via storage event
+        localStorage.setItem("rh_auth", Date.now().toString());
       } catch (e) {
-        // localStorage may be unavailable in some environments; ignore.
+        // localStorage may not be available in some environments; ignore.
         console.warn("Could not persist token to localStorage:", e);
       }
-
-      // ✅ Wait for cookie to be available
-      await new Promise((resolve) => setTimeout(resolve, 200));
 
       // Fetch user info after login
       const meRes = await fetch("/api/me", { credentials: "include" });
@@ -77,11 +74,9 @@ export default function LoginPage() {
       if (meRes.ok && (meUser?.role || meData?.role)) {
         const role = meUser?.role ?? meData?.role;
         if (role === "ADMIN") {
-          router.replace("/admin");
-          window.location.reload();
+          router.push("/admin");
         } else {
-          router.replace("/dashboard");
-          window.location.reload();
+          router.push("/dashboard");
         }
       } else {
         setError("Failed to determine user role");
