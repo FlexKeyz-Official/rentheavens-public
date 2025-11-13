@@ -39,13 +39,13 @@ export default function SignupPage() {
         // localStorage may not be available; ignore
       }
 
-      // Redirect and force reload to guarantee Navbar updates. We delay the reload
-      // slightly so the target page can render and Navbar's route-based auth check runs.
+      // Perform a hard navigation so the browser applies the httpOnly cookie
+      // and the server-side dashboard checks see the authenticated session.
       try {
-        await router.push("/dashboard/overview");
-        setTimeout(() => window.location.reload(), 200);
+        window.location.href = "/";
       } catch (e) {
-        window.location.href = "/dashboard/overview";
+        // fallback to client router if direct assignment fails
+        await router.push("/");
       }
     } catch (err: any) {
       setError(err.message);

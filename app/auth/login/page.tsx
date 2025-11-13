@@ -73,10 +73,12 @@ export default function LoginPage() {
 
       if (meRes.ok && (meUser?.role || meData?.role)) {
         const role = meUser?.role ?? meData?.role;
+        // Use a full page navigation to ensure httpOnly cookie is applied
+        // and server-side routes properly recognize the session.
         if (role === "ADMIN") {
-          router.push("/admin");
+          window.location.href = "/admin";
         } else {
-          router.push("/dashboard");
+          window.location.href = "/dashboard";
         }
       } else {
         setError("Failed to determine user role");
