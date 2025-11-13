@@ -152,9 +152,9 @@ export default function PopularListings() {
           )}
 
           {/* Grid of 4 items */}
-          <div className="grid grid-cols-4 gap-6">
+          <div className="grid grid-cols-4 gap-6 items-stretch">
             {visibleListings.map((item) => (
-              <div key={item.id}>
+              <div key={item.id} className="col-span-1 w-full h-full">
                 <ListingCard listing={item} />
               </div>
             ))}
@@ -208,9 +208,9 @@ export default function PopularListings() {
           )}
 
           {/* 2x2 Grid */}
-          <div className="grid grid-cols-2 gap-3 px-2">
+          <div className="grid grid-cols-2 gap-3 px-2 auto-rows-fr items-stretch">
             {visibleListings.map((item) => (
-              <div key={item.id}>
+              <div key={item.id} className="col-span-1 w-full h-full">
                 <ListingCard listing={item} />
               </div>
             ))}

@@ -88,8 +88,8 @@ const ListingCard = ({ listing }: { listing: Listing }) => {
   }, [listing.id]);
 
   return (
-    <Link href={`/listings/${listing.id}`} className="block">
-  <div className="bg-white rounded-2xl shadow-lg overflow-hidden hover:shadow-2xl transition-all duration-300 hover:-translate-y-1 cursor-pointer w-[300px] relative">
+    <Link href={`/listings/${listing.id}`} className="block h-full">
+      <div className="bg-white rounded-2xl shadow-lg overflow-hidden hover:shadow-2xl transition-all duration-300 hover:-translate-y-1 cursor-pointer w-full h-full flex flex-col relative">
         {/* Image section */}
         <div className="relative h-48 w-full bg-gray-100">
           {imgs.length === 0 ? (
