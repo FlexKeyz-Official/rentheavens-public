@@ -28,21 +28,23 @@ export default function SignupPage() {
         return;
       }
 
-      // Signal navbar to re-check auth
+      // Wait briefly to allow the Set-Cookie header to be processed by the browser
+      // (some browsers may not apply httpOnly cookies instantly before client navigation)
+      await new Promise((res) => setTimeout(res, 250));
+
+      // Signal navbar to re-check auth (other tabs listen for this storage key)
       try {
         localStorage.setItem("rh_auth", Date.now().toString());
       } catch (e) {
         // localStorage may not be available; ignore
       }
 
-      // Redirect and force reload to guarantee Navbar updates
+      // Redirect and force reload to guarantee Navbar updates. We delay the reload
+      // slightly so the target page can render and Navbar's route-based auth check runs.
       try {
-        // Wait for the client navigation to complete, then reload the new page
         await router.push("/dashboard/overview");
-        // small delay to ensure the target page renders before reload
-        setTimeout(() => window.location.reload(), 150);
+        setTimeout(() => window.location.reload(), 200);
       } catch (e) {
-        // If navigation fails for any reason, fallback to a hard reload
         window.location.href = "/dashboard/overview";
       }
     } catch (err: any) {
