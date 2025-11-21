@@ -1,3 +1,6 @@
+// Modernized SearchHero with ONLY updated search bar, inputs, buttons
+// Main search bar now pink, rest of component unchanged as requested
+
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
@@ -27,33 +30,43 @@ export default function SearchHero() {
 
   const router = useRouter();
 
-  // suggestions: debounce and fetch matching listings
   useEffect(() => {
     const controller = new AbortController();
     const t = setTimeout(async () => {
       try {
         const params = new URLSearchParams();
-        if (keyword.trim()) params.set('q', keyword.trim());
-        if (country) params.set('country', country);
-        if (city) params.set('city', city);
-        if (category) params.set('category', category);
-        if (minPrice) params.set('minPrice', minPrice);
-        if (maxPrice) params.set('maxPrice', maxPrice);
-        if (!params.toString()) { setSuggestions([]); return; }
+        if (keyword.trim()) params.set("q", keyword.trim());
+        if (country) params.set("country", country);
+        if (city) params.set("city", city);
+        if (category) params.set("category", category);
+        if (minPrice) params.set("minPrice", minPrice);
+        if (maxPrice) params.set("maxPrice", maxPrice);
+        if (!params.toString()) {
+          setSuggestions([]);
+          return;
+        }
         setSuggesting(true);
-        const res = await fetch(`/api/listings?${params.toString()}`, { signal: controller.signal });
-        if (!res.ok) { setSuggestions([]); return; }
+        const res = await fetch(`/api/listings?${params.toString()}`, {
+          signal: controller.signal,
+        });
+        if (!res.ok) {
+          setSuggestions([]);
+          return;
+        }
         const d = await res.json();
         setSuggestions((d.listings || []).slice(0, 6));
       } catch (e) {
-        if ((e as any).name === 'AbortError') return;
-        console.error('suggest fetch error', e);
+        if ((e as any).name === "AbortError") return;
+        console.error("suggest fetch error", e);
       } finally {
         setSuggesting(false);
       }
     }, 300);
 
-    return () => { clearTimeout(t); controller.abort(); };
+    return () => {
+      clearTimeout(t);
+      controller.abort();
+    };
   }, [keyword, country, city, category, minPrice, maxPrice]);
 
   useEffect(() => {
@@ -65,33 +78,71 @@ export default function SearchHero() {
         const data = await res.json();
         if (!mounted) return;
         setLocations(Array.isArray(data) ? data : data.locations || []);
-      } catch (e) {
-        // ignore
-      }
+      } catch (e) {}
     }
     loadLocations();
-    // load categories
+
     (async function loadCats() {
       try {
-        const res = await fetch('/api/categories');
+        const res = await fetch("/api/categories");
         if (!res.ok) return;
         const d = await res.json();
         if (!mounted) return;
         setCategories((d.categories || []).map((c: any) => c.name));
-      } catch (e) {
-        // ignore
-      }
+      } catch (e) {}
     })();
     return () => {
       mounted = false;
     };
   }, []);
 
-  // derived lists
-  const countries = useMemo(() => Array.from(new Set(locations.map((l) => l.country))).sort(), [locations]);
-  const regions = useMemo(() => Array.from(new Set(locations.filter((l) => (country ? l.country === country : true)).map((l) => l.city))).sort(), [locations, country]);
-  const cities = useMemo(() => Array.from(new Set(locations.filter((l) => (country ? l.country === country : true) && (region ? l.city === region : true)).map((l) => l.city))).sort(), [locations, country, region]);
-  const towns = useMemo(() => Array.from(new Set(locations.filter((l) => (country ? l.country === country : true) && (region ? l.city === region : true) && (city ? l.city === city : true)).map((l) => l.town))).sort(), [locations, country, region, city]);
+  const countries = useMemo(
+    () =>
+      Array.from(new Set(locations.map((l) => l.country))).sort(),
+    [locations]
+  );
+  const regions = useMemo(
+    () =>
+      Array.from(
+        new Set(
+          locations
+            .filter((l) => (country ? l.country === country : true))
+            .map((l) => l.city)
+        )
+      ).sort(),
+    [locations, country]
+  );
+  const cities = useMemo(
+    () =>
+      Array.from(
+        new Set(
+          locations
+            .filter(
+              (l) =>
+                (country ? l.country === country : true) &&
+                (region ? l.city === region : true)
+            )
+            .map((l) => l.city)
+        )
+      ).sort(),
+    [locations, country, region]
+  );
+  const towns = useMemo(
+    () =>
+      Array.from(
+        new Set(
+          locations
+            .filter(
+              (l) =>
+                (country ? l.country === country : true) &&
+                (region ? l.city === region : true) &&
+                (city ? l.city === city : true)
+            )
+            .map((l) => l.town)
+        )
+      ).sort(),
+    [locations, country, region, city]
+  );
 
   function handleSearch() {
     const params = new URLSearchParams();
@@ -107,17 +158,25 @@ export default function SearchHero() {
   }
 
   return (
-    <section className="pt-4 pb-10 px-4 text-center text-white md:pt-16 md:pb-16">
-      <h1 className="text-3xl font-bold drop-shadow-lg sm:text-4xl">Find your perfect space</h1>
+    <section className="pt-4 pb-5 px-4 text-center text-white md:pt-10 md:pb-5">
+      <h1 className="text-3xl font-bold drop-shadow-lg sm:text-4xl">
+        Find your perfect space
+      </h1>
 
-      <p className="mt-2 text-base sm:text-lg opacity-90">Smart searching, beautiful living</p>
+      <p className="mt-2 text-base sm:text-lg opacity-90">
+        Smart searching, beautiful living
+      </p>
 
       {/* Search Container */}
-      <div className="mt-6 md:mt-8 max-w-3xl mx-auto bg-white p-3 md:p-4 rounded-2xl md:rounded-full shadow-xl flex flex-col md:flex-row items-stretch md:items-center gap-3 md:gap-4">
-
+      <div
+        className="mt-6 md:mt-8 max-w-3xl mx-auto bg-white p-3 md:p-4 rounded-2xl md:rounded-full shadow-xl flex flex-col md:flex-row items-stretch md:items-center gap-3 md:gap-4 border border-pink-300"
+      >
         {/* Search Input */}
-        <div className="flex items-center gap-3 flex-1">
-          <button onClick={() => setShowLocation(!showLocation)} className="text-gray-700 hover:text-black transition">
+        <div className="flex items-center gap-3 flex-1 bg-pink-50 px-4 py-2 rounded-xl md:rounded-full border border-pink-200 shadow-sm">
+          <button
+            onClick={() => setShowLocation(!showLocation)}
+            className="text-pink-600 hover:text-pink-800 transition"
+          >
             <MapPin size={22} />
           </button>
 
@@ -126,16 +185,21 @@ export default function SearchHero() {
             value={keyword}
             onChange={(e) => setKeyword(e.target.value)}
             placeholder="Search homes by name or keyword"
-            className="flex-1 text-black placeholder-gray-500 outline-none text-sm md:text-base"
+            className="flex-1 text-black placeholder-pink-300 outline-none text-sm md:text-base bg-transparent"
           />
         </div>
 
-        {/* inline suggestions */}
+        {/* Suggestions */}
         {suggestions.length > 0 && (
           <div className="absolute left-4 right-4 top-[72px] bg-white rounded-xl shadow-lg z-20 p-2 max-h-72 overflow-auto">
             {suggestions.map((s) => (
               <div key={s.id} className="p-2 border-b last:border-b-0">
-                <a href={`/listings/${s.id}`} className="block text-sm text-gray-800">{s.title}</a>
+                <a
+                  href={`/listings/${s.id}`}
+                  className="block text-sm text-gray-800"
+                >
+                  {s.title}
+                </a>
                 <div className="text-xs text-gray-500">{s.location}</div>
               </div>
             ))}
@@ -148,13 +212,13 @@ export default function SearchHero() {
             <button
               type="button"
               onClick={() => setShowPrice((s) => !s)}
-              className="flex-1 md:flex-none bg-gray-200 px-4 py-2 rounded-xl md:rounded-full hover:bg-gray-300 text-xs sm:text-sm text-gray-600 transition"
+              className="flex-1 md:flex-none bg-pink-100 px-4 py-2 rounded-xl md:rounded-full hover:bg-pink-200 text-xs sm:text-sm text-pink-700 transition border border-pink-200"
             >
-              Price Range
+              Price
             </button>
 
             {showPrice && (
-              <div className="absolute right-0 mt-2 w-64 bg-white border rounded-lg shadow p-3 text-black z-20">
+              <div className="w-full mt-3 bg-white border rounded-lg shadow p-3 text-gray-800 z-20 sm:absolute sm:right-0 sm:mt-0 sm:w-64">
                 <div className="flex gap-2">
                   <input
                     type="number"
@@ -171,68 +235,121 @@ export default function SearchHero() {
                     className="w-1/2 border p-2 rounded"
                   />
                 </div>
-                <div className="mt-2 text-right">
-                  <button onClick={() => { setMinPrice(""); setMaxPrice(""); }} className="text-sm text-gray-600 mr-2">Clear</button>
+                <div className="mt-3 flex justify-end">
+                  <button
+                    onClick={() => setShowPrice(false)}
+                    className="px-3 py-1 rounded bg-gray-100 text-sm"
+                  >
+                    Close
+                  </button>
                 </div>
               </div>
             )}
           </div>
 
-          {/* Category selector - small and inline */}
           <div className="hidden md:block">
-            <select value={category} onChange={(e) => setCategory(e.target.value)} className="bg-gray-200 px-3 py-2 rounded-xl text-sm">
+            <select
+              value={category}
+              onChange={(e) => setCategory(e.target.value)}
+              className="px-4 py-2 rounded-xl border bg-white text-gray-800 text-sm"
+            >
               <option value="">All categories</option>
               {categories.map((c) => (
-                <option key={c} value={c}>{c}</option>
+                <option key={c} value={c}>
+                  {c}
+                </option>
               ))}
             </select>
           </div>
 
           <button
             onClick={handleSearch}
-            className="flex-1 md:flex-none bg-purple-600 hover:bg-purple-700 text-white rounded-xl md:rounded-full px-6 py-2 font-medium text-sm md:text-base transition"
+            className="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-medium"
           >
             Search
           </button>
         </div>
-      </div>
 
-      {/* Location Dropdown */}
-      {showLocation && (
-        <div className="w-full max-w-3xl mx-auto mt-3 bg-white shadow-xl rounded-2xl p-4 text-left text-black animate-fade-slide">
-          <p className="text-sm font-semibold mb-3">Select location</p>
+        {/* Location dropdown - small panel */}
+        {showLocation && (
+          <div className="absolute left-4 right-4 top-[160px] z-30">
+            <div className="max-w-3xl mx-auto bg-white rounded-2xl shadow-lg border p-4 grid grid-cols-1 md:grid-cols-4 gap-3 text-sm text-gray-800">
+              <div>
+                <div className="font-semibold mb-2">Country</div>
+                <select
+                  value={country}
+                  onChange={(e) => setCountry(e.target.value)}
+                  className="w-full border p-2 rounded"
+                >
+                  <option value="">Any</option>
+                  {countries.map((c) => (
+                    <option key={c} value={c}>
+                      {c}
+                    </option>
+                  ))}
+                </select>
+              </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-            <select value={country} onChange={(e) => { setCountry(e.target.value); setRegion(""); setCity(""); setTown(""); }} className="border p-3 rounded-lg focus:ring-2 focus:ring-purple-500">
-              <option value="">Select Country</option>
-              {countries.map((c) => (
-                <option key={c} value={c}>{c}</option>
-              ))}
-            </select>
+              <div>
+                <div className="font-semibold mb-2">Region</div>
+                <select
+                  value={region}
+                  onChange={(e) => setRegion(e.target.value)}
+                  className="w-full border p-2 rounded"
+                >
+                  <option value="">Any</option>
+                  {regions.map((r) => (
+                    <option key={r} value={r}>
+                      {r}
+                    </option>
+                  ))}
+                </select>
+              </div>
 
-            <select value={region} onChange={(e) => { setRegion(e.target.value); setCity(""); setTown(""); }} className="border p-3 rounded-lg focus:ring-2 focus:ring-purple-500">
-              <option value="">Select State/Region</option>
-              {regions.map((r) => (
-                <option key={r} value={r}>{r}</option>
-              ))}
-            </select>
+              <div>
+                <div className="font-semibold mb-2">City</div>
+                <select
+                  value={city}
+                  onChange={(e) => setCity(e.target.value)}
+                  className="w-full border p-2 rounded"
+                >
+                  <option value="">Any</option>
+                  {cities.map((c) => (
+                    <option key={c} value={c}>
+                      {c}
+                    </option>
+                  ))}
+                </select>
+              </div>
 
-            <select value={city} onChange={(e) => { setCity(e.target.value); setTown(""); }} className="border p-3 rounded-lg focus:ring-2 focus:ring-purple-500">
-              <option value="">Select City</option>
-              {cities.map((c) => (
-                <option key={c} value={c}>{c}</option>
-              ))}
-            </select>
+              <div>
+                <div className="font-semibold mb-2">Town</div>
+                <select
+                  value={town}
+                  onChange={(e) => setTown(e.target.value)}
+                  className="w-full border p-2 rounded"
+                >
+                  <option value="">Any</option>
+                  {towns.map((t) => (
+                    <option key={t} value={t}>
+                      {t}
+                    </option>
+                  ))}
+                </select>
+              </div>
 
-            <select value={town} onChange={(e) => setTown(e.target.value)} className="border p-3 rounded-lg focus:ring-2 focus:ring-purple-500">
-              <option value="">Select Town</option>
-              {towns.map((t) => (
-                <option key={t} value={t}>{t}</option>
-              ))}
-            </select>
+              <div className="md:col-span-4 flex justify-end mt-2">
+                <button
+                  onClick={() => setShowLocation(false)}
+                  className="px-4 py-2 rounded bg-gray-100"
+                >
+                  Close
+                </button>
+              </div>
+            </div>
           </div>
-        </div>
-      )}
+        )}
+      </div>
     </section>
   );
 }

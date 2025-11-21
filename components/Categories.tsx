@@ -39,8 +39,8 @@ export default function Categories() {
     return <p className="text-white mt-20 text-center">No categories available.</p>;
 
   return (
-    <section className="relative z-10 max-w-7xl mx-auto mt-20 px-6 pb-20">
-      <h2 className="text-3xl md:text-4xl font-bold text-white mb-8">Explore by Category</h2>
+    <section className="relative z-10 max-w-7xl mx-auto mt-4 px-6 pb-20">
+      <h2 className="text-3xl md:text-4xl font-bold text-white mb-4">Explore by Category</h2>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
         {categories.map((cat) => (

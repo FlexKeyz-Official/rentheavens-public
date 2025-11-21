@@ -13,6 +13,7 @@ type Listing = {
   price: number | string;
   location?: string;
   availability?: boolean;
+  pricePeriod?: string;
 };
 
 function Collage({ images, title }: { images: string[]; title: string }) {
@@ -61,6 +62,42 @@ function Collage({ images, title }: { images: string[]; title: string }) {
         </div>
       ))}
     </div>
+  );
+}
+
+function mapPricePeriod(period?: string) {
+  if (!period) return undefined;
+  const p = period.toUpperCase();
+  switch (p) {
+    case 'PER_MONTH':
+    case 'MONTHLY':
+      return 'month';
+    case 'ANNUALLY':
+    case 'YEARLY':
+      return 'year';
+    case 'WEEKLY':
+      return 'week';
+    case 'DAILY':
+      return 'day';
+    default:
+      return period.toLowerCase();
+  }
+}
+
+function formatPrice(value: number | string) {
+  const n = typeof value === 'number' ? value : Number(value);
+  if (isNaN(n)) return String(value);
+  return n.toLocaleString();
+}
+
+function renderPriceBadge(price: number | string, pricePeriod?: string) {
+  const formatted = formatPrice(price);
+  const period = mapPricePeriod(pricePeriod);
+  return (
+    <>
+      <span>GHS {formatted}</span>
+      {period && <span className="ml-2 text-xs font-normal">/{period}</span>}
+    </>
   );
 }
 
@@ -132,8 +169,10 @@ const ListingCard = ({ listing }: { listing: Listing }) => {
 
           {/* Price Badge */}
           <div className="absolute bottom-2 left-2 bg-black/70 text-white text-sm font-semibold py-1 px-3 rounded-full z-10">
-            GHS {listing.price}
+            {renderPriceBadge(listing.price, listing.pricePeriod)}
           </div>
+
+          
 
           {!listing.availability && (
             <div className="absolute top-2 right-2 bg-red-600 text-white text-xs font-semibold py-1 px-2 rounded z-20">

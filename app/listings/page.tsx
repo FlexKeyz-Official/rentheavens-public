@@ -24,7 +24,8 @@ export default function ListingsPage() {
     async function fetchListings() {
       try {
         const meRes = await fetch("/api/me");
-        const currentUser = meRes.ok ? await meRes.json() : null;
+        const meData = meRes.ok ? await meRes.json() : null;
+        const currentUser = meData ? (meData.user ?? meData) : null;
 
         const res = await fetch("/api/listings");
         if (!res.ok) throw new Error(`Failed to load (${res.status})`);

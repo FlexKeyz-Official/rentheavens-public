@@ -3,6 +3,7 @@
 import { useEffect, useState, useRef } from "react";
 import { useParams } from "next/navigation";
 import Link from "next/link";
+import { ArrowLeft } from "lucide-react";
 
 type Listing = {
   id: string;
@@ -107,13 +108,41 @@ export default function ListingPage() {
   // Normalize owner email so TypeScript doesn't complain when owner can be a string or an object
   const ownerEmail = typeof listing.owner === "string" ? undefined : listing.owner?.email;
 
+  function mapPricePeriod(period?: string) {
+    if (!period) return undefined;
+    const p = period.toUpperCase();
+    switch (p) {
+      case 'PER_MONTH':
+      case 'MONTHLY':
+        return 'month';
+      case 'ANNUALLY':
+      case 'YEARLY':
+        return 'year';
+      case 'WEEKLY':
+        return 'week';
+      case 'DAILY':
+        return 'day';
+      default:
+        return period.toLowerCase();
+    }
+  }
+
+  function formatPrice(value: number | string) {
+    const n = typeof value === 'number' ? value : Number(value);
+    if (isNaN(n)) return String(value);
+    return n.toLocaleString();
+  }
+
   return (
     <div className="min-h-screen bg-gray-100">
       <div className="max-w-7xl mx-auto py-12 px-4 sm:px-6 lg:px-8">
         {/* Navigation */}
         <nav className="mb-8">
-          <Link href="/" className="text-indigo-600 hover:text-indigo-500">
-            ← Back to Home
+          <Link href="/" className="inline-flex items-center gap-2 text-indigo-700 hover:text-indigo-600">
+            <span className="p-2 bg-white/80 rounded-full shadow-sm">
+              <ArrowLeft className="text-indigo-700" size={20} />
+            </span>
+            <span className="ml-2 text-lg font-semibold">Back to Home</span>
           </Link>
         </nav>
 
@@ -194,7 +223,9 @@ export default function ListingPage() {
                 </div>
                 <div className="text-right">
                   <p className="text-3xl font-bold text-indigo-600">
-                    GH₵{listing.price.toLocaleString()}
+                    GH₵{formatPrice(listing.price)}{listing.pricePeriod && (
+                      <span className="ml-2 text-base text-gray-600 font-medium">/{mapPricePeriod(listing.pricePeriod)}</span>
+                    )}
                   </p>
                 </div>
               </div>
