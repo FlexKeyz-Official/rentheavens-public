@@ -7,6 +7,15 @@ export async function GET(req: Request) {
     const { searchParams } = new URL(req.url);
     const status = (searchParams.get("status") || "PENDING") as ListingStatus;
 
+    // Temporary diagnostic logging to help debug client fetch issues
+    try {
+      const cookieHeader = req.headers.get('cookie') || '';
+      const authHeader = req.headers.get('authorization') || '';
+      console.info(`GET /api/admin/listings called - status=${status} cookiePresent=${!!cookieHeader} authHeaderPresent=${!!authHeader}`);
+    } catch (logErr) {
+      console.warn('Could not log request headers for /api/admin/listings', logErr);
+    }
+
     const listings = await prisma.rentHeavenUnit.findMany({
       where: { status },
       include: {
@@ -16,11 +25,16 @@ export async function GET(req: Request) {
       orderBy: { createdAt: "desc" },
     });
 
+    console.info(`/api/admin/listings - found ${listings.length} listings for status=${status}`);
+
     const formatted = listings.map((l: typeof listings[number]) => {
       const loc = l.location as
         | { country: string; city: string; town: string }
         | null
         | undefined;
+
+      // owner may be null; guard access and provide null for email when not present
+      const ownerEmail = l?.owner?.email ?? null;
 
       return {
         id: l.id,
@@ -28,7 +42,7 @@ export async function GET(req: Request) {
         price: l.price,
         status: l.status,
         image: l.image,
-        user: { email: l.owner.email },
+        user: { email: ownerEmail },
         location: loc
           ? `${loc.country}, ${loc.city}, ${loc.town}`
           : "Unknown",

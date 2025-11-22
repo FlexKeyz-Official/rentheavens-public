@@ -188,7 +188,7 @@ export default function AdminListingsPage() {
                 <td className="border px-4 py-2">{listing.title}</td>
                 <td className="border px-4 py-2">{listing.location}</td>
                 <td className="border px-4 py-2">GH₵{listing.price}</td>
-                <td className="border px-4 py-2">{listing.user.email}</td>
+                <td className="border px-4 py-2">{listing.user?.email || 'Unassigned'}</td>
                 {activeTab === "PENDING" && (
                   <td className="border px-4 py-2 flex gap-2">
                     <button

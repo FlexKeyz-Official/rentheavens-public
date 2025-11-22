@@ -127,11 +127,13 @@ export async function PATCH(
       return NextResponse.json({ error: "No valid updates provided" }, { status: 400 });
     }
 
+    console.info(`PATCH /api/admin/listings/${id} - applying updates`, { updates: validUpdates });
     const updated = await prisma.rentHeavenUnit.update({
       where: { id },
       data: validUpdates,
       include: { owner: { select: { id: true, email: true } } },
     });
+    console.info(`PATCH /api/admin/listings/${id} - update result`, { updated });
 
     return NextResponse.json({ success: true, updated });
   } catch (err: any) {
