@@ -2,6 +2,7 @@ import "./globals.css";
 import type { ReactNode } from "react";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
+import BackToTop from "@/components/BackToTop";
 import { connectPrisma } from "../lib/prisma";
 
 // Initialize database connection
@@ -18,6 +19,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
   {/* Use CSS variable for nav height so pages sit below fixed navbar */}
   <main className="flex-1" style={{ paddingTop: 'var(--nav-height, 60px)' }}>{children}</main>
         <Footer />
+        <BackToTop />
       </body>
     </html>
   );
