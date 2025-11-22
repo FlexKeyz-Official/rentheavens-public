@@ -138,11 +138,11 @@ export default function ListingPage() {
       <div className="max-w-7xl mx-auto py-12 px-4 sm:px-6 lg:px-8">
         {/* Navigation */}
         <nav className="mb-8">
-          <Link href="/" className="inline-flex items-center gap-2 text-indigo-700 hover:text-indigo-600">
+          <Link href="/listings" className="inline-flex items-center gap-2 text-indigo-700 hover:text-indigo-600" aria-label="Back to explore listings">
             <span className="p-2 bg-white/80 rounded-full shadow-sm">
-              <ArrowLeft className="text-indigo-700" size={20} />
+              <ArrowLeft className="text-indigo-700" size={24} aria-hidden />
             </span>
-            <span className="ml-2 text-lg font-semibold">Back to Home</span>
+            <span className="ml-2 text-lg font-semibold">Back to Explore</span>
           </Link>
         </nav>
 
