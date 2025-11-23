@@ -8,8 +8,28 @@ interface Listing {
   title: string;
   location: string;
   price: number;
+  pricePeriod?: string | null;
   status: string;
   user: { email: string };
+}
+
+function mapPricePeriod(period?: string) {
+  if (!period) return undefined;
+  const p = period.toUpperCase();
+  switch (p) {
+    case 'PER_MONTH':
+    case 'MONTHLY':
+      return 'month';
+    case 'ANNUALLY':
+    case 'YEARLY':
+      return 'year';
+    case 'WEEKLY':
+      return 'week';
+    case 'DAILY':
+      return 'day';
+    default:
+      return period.toLowerCase();
+  }
 }
 
 const tabs = ["PENDING", "APPROVED", "REJECTED"];
@@ -187,7 +207,14 @@ export default function AdminListingsPage() {
               <tr key={listing.id} className="bg-white hover:bg-gray-50">
                 <td className="border px-4 py-2">{listing.title}</td>
                 <td className="border px-4 py-2">{listing.location}</td>
-                <td className="border px-4 py-2">GH₵{listing.price}</td>
+                <td className="border px-4 py-2">
+                  <div className="whitespace-normal">
+                    <span className="font-medium">GH₵{listing.price}</span>
+                    {listing.pricePeriod && (
+                      <span className="ml-0 sm:ml-2 text-sm text-gray-600 font-medium block sm:inline">/{mapPricePeriod(listing.pricePeriod)}</span>
+                    )}
+                  </div>
+                </td>
                 <td className="border px-4 py-2">{listing.user?.email || 'Unassigned'}</td>
                 {activeTab === "PENDING" && (
                   <td className="border px-4 py-2 flex gap-2">

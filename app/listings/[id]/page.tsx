@@ -30,17 +30,14 @@ type Listing = {
 
 export default function ListingPage() {
   const params = useParams<{ id: string }>();
-  // useParams() in client components returns the params synchronously — read id directly
   const listingId = params.id;
 
   const [listing, setListing] = useState<Listing | null>(null);
   const [loading, setLoading] = useState(true);
   const [selectedImage, setSelectedImage] = useState<string | null>(null);
-  // Chat modal state
   const [chatOpen, setChatOpen] = useState(false);
   const [chat, setChat] = useState<any | null>(null);
   const [messages, setMessages] = useState<any[]>([]);
-  const [messageInput, setMessageInput] = useState("");
   const [loadingChat, setLoadingChat] = useState(false);
   const messagesRef = useRef<HTMLDivElement | null>(null);
 
@@ -51,10 +48,8 @@ export default function ListingPage() {
         if (!res.ok) throw new Error("Failed to fetch listing");
         const data = await res.json();
 
-        // Only show APPROVED listings
         if (data.listing?.status === "APPROVED") {
           setListing(data.listing);
-          // Set initial selected image
           const images = [data.listing.image, ...(data.listing.images || [])].filter(Boolean);
           setSelectedImage(images[0] || null);
         } else {
@@ -100,12 +95,7 @@ export default function ListingPage() {
     );
   }
 
-  const allImages = [
-    listing.image,
-    ...(listing.images?.filter((img) => img !== listing.image) || []),
-  ].filter(Boolean) as string[];
-
-  // Normalize owner email so TypeScript doesn't complain when owner can be a string or an object
+  const allImages = [listing.image, ...(listing.images?.filter((img) => img !== listing.image) || [])].filter(Boolean) as string[];
   const ownerEmail = typeof listing.owner === "string" ? undefined : listing.owner?.email;
 
   function mapPricePeriod(period?: string) {
@@ -136,7 +126,6 @@ export default function ListingPage() {
   return (
     <div className="min-h-screen bg-gray-100">
       <div className="max-w-7xl mx-auto py-12 px-4 sm:px-6 lg:px-8">
-        {/* Navigation */}
         <nav className="mb-8">
           <Link href="/listings" className="inline-flex items-center gap-2 text-indigo-700 hover:text-indigo-600" aria-label="Back to explore listings">
             <span className="p-2 bg-white/80 rounded-full shadow-sm">
@@ -146,19 +135,14 @@ export default function ListingPage() {
           </Link>
         </nav>
 
-        {/* Main Content */}
-        <div className="bg-white rounded-lg shadow-xl overflow-hidden">
-          {/* Image Gallery */}
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 p-6">
-            {/* Main Image */}
-            <div className="lg:col-span-2">
-              <div className="aspect-w-16 aspect-h-9 rounded-lg overflow-hidden bg-gray-200">
+        {/* Image Gallery: render mobile stacked version under lg, and desktop grid at lg+ */}
+        {/* Mobile / small screens: stacked gallery (same as previous UI) */}
+        <div className="mb-6 rounded-lg overflow-hidden bg-white shadow-xl lg:hidden">
+          <div className="p-6">
+            <div className="rounded-lg overflow-hidden bg-gray-900">
+              <div className="aspect-video">
                 {selectedImage ? (
-                  <img
-                    src={selectedImage}
-                    alt={listing.title}
-                    className="w-full h-full object-cover"
-                  />
+                  <img src={selectedImage} alt={listing.title} className="w-full h-full object-cover" />
                 ) : (
                   <div className="w-full h-full bg-gray-200 flex items-center justify-center">
                     <span className="text-gray-400">No image available</span>
@@ -167,198 +151,167 @@ export default function ListingPage() {
               </div>
             </div>
 
-            {/* Thumbnail Grid */}
             {allImages.length > 1 && (
-              <div className="lg:col-span-2 grid grid-cols-4 sm:grid-cols-6 gap-2">
+              <div className="mt-4 grid grid-cols-4 sm:grid-cols-6 gap-2">
                 {allImages.map((img, index) => (
                   <button
                     key={index}
                     onClick={() => setSelectedImage(img)}
-                    className={`aspect-w-1 aspect-h-1 rounded-md overflow-hidden ${
-                      selectedImage === img
-                        ? "ring-2 ring-indigo-500"
-                        : "hover:opacity-75"
-                    }`}
+                    className={`aspect-square rounded-md overflow-hidden ${selectedImage === img ? "ring-2 ring-indigo-500" : "hover:opacity-75"}`}
                   >
-                    <img
-                      src={img}
-                      alt={`${listing.title} - Image ${index + 1}`}
-                      className="w-full h-full object-cover"
-                    />
+                    <img src={img} alt={`${listing.title} - Image ${index + 1}`} className="w-full h-full object-cover" />
                   </button>
                 ))}
               </div>
             )}
           </div>
+        </div>
 
-          {/* Listing Details */}
-          <div className="p-6 space-y-6">
-            <div className="border-b pb-6">
-              <div className="flex justify-between items-start">
-                <div>
-                  <h1 className="text-3xl font-bold text-gray-900">
-                    {listing.title}
-                  </h1>
-                    <p className="mt-2 text-gray-500">{listing.location}</p>
-                    {!listing.availability && (
-                      <p className="mt-2 text-sm text-red-600 font-semibold">Not available</p>
-                    )}
-                  {listing.category && (
-                    <Link
-                      href={`/categories/${listing.category.id}`}
-                      className="inline-block mt-2 text-sm text-indigo-600 hover:text-indigo-500"
-                    >
-                      {listing.category.name}
-                    </Link>
-                  )}
-                  {listing.owner && (
-                    <p className="mt-2 text-gray-500">Owner: {typeof listing.owner === 'string' ? listing.owner : listing.owner?.email}</p>
-                  )}
-                  {listing.workingDays && (
-                    <p className="mt-2 text-gray-500">Working Days: {listing.workingDays}</p>
-                  )}
-                  {listing.workingHours && (
-                    <p className="mt-2 text-gray-500">Working Hours: {listing.workingHours}</p>
-                  )}
+        {/* Desktop / large screens: left big image + right thumbnails */}
+        <div className="hidden lg:block mb-6 rounded-lg overflow-hidden bg-white shadow-xl">
+          <div className="grid grid-cols-12 gap-4 p-6 items-start">
+            <div className="col-span-8">
+              <div className="rounded-lg overflow-hidden bg-gray-900 h-96">
+                {selectedImage ? (
+                  <img src={selectedImage} alt={listing.title} className="w-full h-full object-cover" />
+                ) : (
+                  <div className="w-full h-full bg-gray-200 flex items-center justify-center">
+                    <span className="text-gray-400">No image available</span>
+                  </div>
+                )}
+              </div>
+            </div>
+            <div className="col-span-4">
+              <div className="grid grid-cols-2 gap-3">
+                {allImages.map((img, index) => (
+                  <button key={index} onClick={() => setSelectedImage(img)} className={`rounded-md overflow-hidden ${selectedImage === img ? "ring-2 ring-indigo-500" : "hover:opacity-90"}`}>
+                    <div className="w-full h-24 overflow-hidden">
+                      <img src={img} alt={`${listing.title} - Image ${index + 1}`} className="w-full h-full object-cover" />
+                    </div>
+                  </button>
+                ))}
+              </div>
+              {allImages.length > 4 && (
+                <div className="mt-3">
+                  <button className="w-full flex items-center justify-center px-3 py-2 bg-white border rounded-md shadow-sm text-sm hover:bg-gray-50">Show all photos</button>
                 </div>
-                <div className="text-right">
-                  <p className="text-3xl font-bold text-indigo-600">
-                    GH₵{formatPrice(listing.price)}{listing.pricePeriod && (
-                      <span className="ml-2 text-base text-gray-600 font-medium">/{mapPricePeriod(listing.pricePeriod)}</span>
-                    )}
-                  </p>
-                </div>
+              )}
+            </div>
+          </div>
+        </div>
+
+        {/* Details card (separate) */}
+        <div className="bg-white rounded-lg shadow-xl p-6 space-y-6">
+          <div className="border-b pb-6">
+            <div className="flex justify-between items-start">
+              <div>
+                <h1 className="text-3xl font-bold text-gray-900">{listing.title}</h1>
+                <p className="mt-2 text-gray-500">{listing.location}</p>
+                {!listing.availability && <p className="mt-2 text-sm text-red-600 font-semibold">Not available</p>}
+                {listing.category && (
+                  <Link href={`/categories/${listing.category.id}`} className="inline-block mt-0 text-sm text-indigo-600 hover:text-indigo-500">
+                    {listing.category.name}
+                  </Link>
+                )}
+                <p className="mt-2 text-gray-500">Owner: {typeof listing.owner === 'string' ? listing.owner : listing.owner?.email ?? 'Unassigned'}</p>
+              </div>
+              <div className="text-right">
+                <p className="text-3xl font-bold text-indigo-600 flex flex-col sm:flex-row items-end justify-end">
+                  <span className="whitespace-nowrap">GH₵{formatPrice(listing.price)}</span>
+                  {listing.pricePeriod && <span className="mt-1 sm:mt-0 sm:ml-2 text-base text-gray-600 font-medium block sm:inline">/{mapPricePeriod(listing.pricePeriod)}</span>}
+                </p>
               </div>
             </div>
 
-            {/* Description */}
-            {listing.description && (
-              <div className="prose max-w-none">
-                <h2 className="text-xl font-semibold text-gray-900 mb-4">
-                  About this property
-                </h2>
-                <p className="text-gray-700">{listing.description}</p>
+            {(listing.workingDays || listing.workingHours) && (
+              <div className="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-4">
+                {listing.workingDays && <div className="text-gray-700"><span className="font-semibold">Working Days:</span> {listing.workingDays}</div>}
+                {listing.workingHours && <div className="text-gray-700"><span className="font-semibold">Working Hours:</span> {listing.workingHours}</div>}
               </div>
             )}
+          </div>
 
-            {/* Map: show embedded Google Map if mapUrl provided */}
-            {listing.mapUrl && (
-              <div className="border-t pt-6">
-                <h2 className="text-xl font-semibold text-gray-900 mb-4">Location on map</h2>
-                <div className="w-full rounded-lg overflow-hidden bg-gray-100">
-                  <iframe
-                    src={listing.mapUrl}
-                    title={`Map for ${listing.title}`}
-                    className="w-full h-80 border-0"
-                    loading="lazy"
-                    referrerPolicy="no-referrer-when-downgrade"
-                    aria-label="Location map"
-                  />
-                </div>
-              </div>
-            )}
+          {listing.description && (
+            <div className="prose max-w-none">
+              <h2 className="text-xl font-semibold text-gray-900 mb-4">About this property</h2>
+              <p className="text-gray-700">{listing.description}</p>
+            </div>
+          )}
 
-            {/* Amenities */}
-            {listing.amenities && listing.amenities.length > 0 && (
-              <div className="border-t pt-6">
-                <h2 className="text-xl font-semibold text-gray-900 mb-4">
-                  Amenities
-                </h2>
-                <ul className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
-                  {listing.amenities.map((amenity) => (
-                    <li key={amenity} className="flex items-center gap-2">
-                      <span>✓</span>
-                      <span>{amenity}</span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            )}
-
-            {/* Contact Section */}
+          {listing.mapUrl && (
             <div className="border-t pt-6">
-              <h2 className="text-xl font-semibold text-gray-900 mb-4">
-                Contact Information
-              </h2>
-              <div className="bg-gray-50 rounded-lg p-6">
-                {ownerEmail ? (
-                  listing.availability ? (
-                    <>
-                      <p className="text-gray-700 mb-4">
-                        Contact the owner to learn more about this property:
-                      </p>
-                        <div className="flex gap-2">
-                          <a
-                            href={`mailto:${ownerEmail}`}
-                            className="inline-flex items-center px-4 py-2 border border-transparent text-base font-medium rounded-md shadow-sm text-white bg-indigo-600 hover:bg-indigo-700"
-                          >
-                            Email Owner
-                          </a>
-
-                          <button
-                            onClick={async () => {
-                              setLoadingChat(true);
-                              try {
-                                const res = await fetch(`/api/chats`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ listingId: listing.id }) });
-                                if (res.status === 401) {
-                                  window.location.href = '/auth/login';
-                                  return;
-                                }
-                                const data = await res.json();
-                                setChat(data.chat || data);
-                                setChatOpen(true);
-                                // fetch messages
-                                if (data.chat?.id) {
-                                  const mres = await fetch(`/api/messages?chatId=${data.chat.id}`);
-                                  if (mres.ok) {
-                                    const md = await mres.json();
-                                    setMessages(md.messages || []);
-                                  }
-                                }
-                              } catch (err) {
-                                console.error('Failed to open chat', err);
-                              } finally {
-                                setLoadingChat(false);
-                              }
-                            }}
-                            className="inline-flex items-center px-4 py-2 border border-transparent text-base font-medium rounded-md shadow-sm text-white bg-green-600 hover:bg-green-700"
-                          >
-                            {loadingChat ? 'Opening...' : 'Chat with Owner'}
-                          </button>
-                        </div>
-                    </>
-                  ) : (
-                    <p className="text-gray-700 mb-4">This listing is currently not available for requests.</p>
-                  )
-                ) : (
-                  <p className="text-gray-500">Contact information unavailable</p>
-                )}
+              <h2 className="text-xl font-semibold text-gray-900 mb-4">Location on map</h2>
+              <div className="w-full rounded-lg overflow-hidden bg-gray-100">
+                <iframe src={listing.mapUrl} title={`Map for ${listing.title}`} className="w-full h-80 border-0" loading="lazy" referrerPolicy="no-referrer-when-downgrade" aria-label="Location map" />
               </div>
+            </div>
+          )}
+
+          {listing.amenities && listing.amenities.length > 0 && (
+            <div className="border-t pt-6">
+              <h2 className="text-xl font-semibold text-gray-900 mb-4">Amenities</h2>
+              <ul className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
+                {listing.amenities.map((amenity) => (
+                  <li key={amenity} className="flex items-center gap-2"><span>✓</span><span>{amenity}</span></li>
+                ))}
+              </ul>
+            </div>
+          )}
+
+          <div className="border-t pt-6">
+            <h2 className="text-xl font-semibold text-gray-900 mb-4">Contact Information</h2>
+            <div className="bg-gray-50 rounded-lg p-6">
+              {ownerEmail ? (
+                listing.availability ? (
+                  <>
+                    <p className="text-gray-700 mb-4">Contact the owner to learn more about this property:</p>
+                    <div className="flex gap-2">
+                      <a href={`mailto:${ownerEmail}`} className="inline-flex items-center px-4 py-2 border border-transparent text-base font-medium rounded-md shadow-sm text-white bg-indigo-600 hover:bg-indigo-700">Email Owner</a>
+                      <button onClick={async () => {
+                        setLoadingChat(true);
+                        try {
+                          const res = await fetch(`/api/chats`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ listingId: listing.id }) });
+                          if (res.status === 401) { window.location.href = '/auth/login'; return; }
+                          const data = await res.json();
+                          setChat(data.chat || data);
+                          setChatOpen(true);
+                          if (data.chat?.id) {
+                            const mres = await fetch(`/api/messages?chatId=${data.chat.id}`);
+                            if (mres.ok) {
+                              const md = await mres.json();
+                              setMessages(md.messages || []);
+                            }
+                          }
+                        } catch (err) {
+                          console.error('Failed to open chat', err);
+                        } finally {
+                          setLoadingChat(false);
+                        }
+                      }} className="inline-flex items-center px-4 py-2 border border-transparent text-base font-medium rounded-md shadow-sm text-white bg-green-600 hover:bg-green-700">{loadingChat ? 'Opening...' : 'Chat with Owner'}</button>
+                    </div>
+                  </>
+                ) : (
+                  <p className="text-gray-700 mb-4">This listing is currently not available for requests.</p>
+                )
+              ) : (
+                <p className="text-gray-500">Contact information unavailable</p>
+              )}
             </div>
           </div>
         </div>
       </div>
+
       {chatOpen && (
-        <ChatModal
-          open={chatOpen}
-          onClose={() => setChatOpen(false)}
-          chatId={chat?.id}
-          messages={messages}
-          setMessages={setMessages}
-        />
+        <ChatModal open={chatOpen} onClose={() => setChatOpen(false)} chatId={chat?.id} messages={messages} setMessages={setMessages} />
       )}
     </div>
   );
 }
 
-// Render chat modal near top-level so it overlays the page
-// (Placed here to avoid adding new exports)
-/* Note: `ListingPage` manages `chatOpen`, `chat`, and `messages` state. */
 export function ListingChatPortal({ open, onClose, chat, messages, setMessages }: any) {
   return <ChatModal open={open} onClose={onClose} chatId={chat?.id} messages={messages} setMessages={setMessages} />;
 }
 
-// Chat modal rendered client-side
 function ChatModal({ open, onClose, chatId, messages, setMessages }: any) {
   const [input, setInput] = useState("");
   const [sending, setSending] = useState(false);

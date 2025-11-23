@@ -1,6 +1,7 @@
 // ------------------------------------
 // Prisma Schema for RentHeavens
 // Updated with Role + ListingStatus Enum Support
+// + Added First & Last Name to User
 // Compatible with Vercel + Neon (Linux OpenSSL 3.0.x)
 // ------------------------------------
 
@@ -38,11 +39,31 @@ enum PricePeriod {
   DAILY
 }
 
+enum ApplicationStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+enum NotificationType {
+  MESSAGE
+  REQUEST
+  APPROVAL
+  SYSTEM
+}
+
+enum EngagementType {
+  FAVORITE
+  MESSAGE
+  VIEW
+  REQUEST
+}
+
 // ------------------------------------
 // MODELS
 // ------------------------------------
 
-// Location model for structured country/city/town
+// Location model
 model Location {
   id      String           @id @default(cuid())
   country String
@@ -55,6 +76,11 @@ model User {
   id           String           @id @default(cuid())
   email        String           @unique
   password     String
+
+  // --- Added Full Name Support ---
+  firstName    String?
+  lastName     String?
+
   role         Role             @default(USER)
   createdAt    DateTime         @default(now())
   updatedAt    DateTime         @updatedAt
@@ -76,6 +102,7 @@ model User {
 
   // Admin review relation for landlord applications
   reviewedApplications LandlordApplication[] @relation("ReviewedByAdmin")
+
   // Applications where the user is the applicant
   landlordApplications LandlordApplication[]
 }
@@ -136,18 +163,20 @@ model Category {
   units       RentHeavenUnit[]
 }
 
-
 // --- CHAT SYSTEM MODELS ---
 
 model Chat {
   id            String     @id @default(cuid())
-  // reference the existing RentHeavenUnit model (listing)
+
   listing       RentHeavenUnit @relation(fields: [listingId], references: [id])
   listingId     String
+
   landlord      User       @relation("LandlordChats", fields: [landlordId], references: [id])
   landlordId    String
+
   client        User       @relation("ClientChats", fields: [clientId], references: [id])
   clientId      String
+
   messages      Message[]
   createdAt     DateTime   @default(now())
   updatedAt     DateTime   @updatedAt
@@ -166,27 +195,19 @@ model Message {
   createdAt   DateTime  @default(now())
 }
 
-
 // --- LANDLORD APPLICATION SYSTEM ---
 
 model LandlordApplication {
-  id            String     @id @default(cuid())
-  applicant     User       @relation(fields: [userId], references: [id])
+  id            String             @id @default(cuid())
+  applicant     User               @relation(fields: [userId], references: [id])
   userId        String
-  status        ApplicationStatus @default(PENDING)
-  responses     Json       // Stores dropdown responses
-  reviewedBy    User?      @relation("ReviewedByAdmin", fields: [adminId], references: [id])
+  status        ApplicationStatus  @default(PENDING)
+  responses     Json               // Stores dropdown responses
+  reviewedBy    User?              @relation("ReviewedByAdmin", fields: [adminId], references: [id])
   adminId       String?
-  createdAt     DateTime   @default(now())
-  updatedAt     DateTime   @updatedAt
+  createdAt     DateTime           @default(now())
+  updatedAt     DateTime           @updatedAt
 }
-
-enum ApplicationStatus {
-  PENDING
-  APPROVED
-  REJECTED
-}
-
 
 // --- NOTIFICATIONS SYSTEM ---
 
@@ -200,14 +221,6 @@ model Notification {
   createdAt    DateTime      @default(now())
 }
 
-enum NotificationType {
-  MESSAGE
-  REQUEST
-  APPROVAL
-  SYSTEM
-}
-
-
 // --- OPTIONAL: Weekly Engagement Tracking ---
 
 model UserEngagement {
@@ -216,11 +229,4 @@ model UserEngagement {
   userId      String
   actionType  EngagementType
   createdAt   DateTime  @default(now())
-}
-
-enum EngagementType {
-  FAVORITE
-  MESSAGE
-  VIEW
-  REQUEST
 }

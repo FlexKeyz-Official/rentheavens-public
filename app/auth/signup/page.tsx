@@ -2,10 +2,13 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
+import { Eye, EyeOff } from "lucide-react";
 
 export default function SignupPage() {
+  const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const router = useRouter();
@@ -14,39 +17,32 @@ export default function SignupPage() {
     e.preventDefault();
     setBusy(true);
     setError("");
+
     try {
       const res = await fetch("/api/signup", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         credentials: "include",
-        body: JSON.stringify({ email, password }),
+        body: JSON.stringify({
+          fullName,
+          email: email.toLowerCase(), // <-- force non-case-sensitive
+          password
+        }),
       });
+
       const data = await res.json();
+
       if (!res.ok) {
         console.error("Signup API error:", data);
         setError(data?.error || "Signup failed");
         return;
       }
 
-      // Wait briefly to allow the Set-Cookie header to be processed by the browser
-      // (some browsers may not apply httpOnly cookies instantly before client navigation)
       await new Promise((res) => setTimeout(res, 250));
 
-      // Signal navbar to re-check auth (other tabs listen for this storage key)
-      try {
-        localStorage.setItem("rh_auth", Date.now().toString());
-      } catch (e) {
-        // localStorage may not be available; ignore
-      }
+      try { localStorage.setItem("rh_auth", Date.now().toString()); } catch {}
 
-      // Perform a hard navigation so the browser applies the httpOnly cookie
-      // and the server-side dashboard checks see the authenticated session.
-      try {
-        window.location.href = "/";
-      } catch (e) {
-        // fallback to client router if direct assignment fails
-        await router.push("/");
-      }
+      window.location.href = "/";
     } catch (err: any) {
       setError(err.message);
     } finally {
@@ -64,13 +60,60 @@ export default function SignupPage() {
 
         <form onSubmit={submit} className="space-y-3">
           {error && <div className="text-sm text-red-400">{error}</div>}
-          <input className="w-full p-3 rounded bg-white/10" placeholder="Email" value={email} onChange={(e)=>setEmail(e.target.value)} required />
-          <input className="w-full p-3 rounded bg-white/10" placeholder="Password" type="password" value={password} onChange={(e)=>setPassword(e.target.value)} minLength={6} required />
-          <button disabled={busy} className="w-full p-3 rounded bg-green-600 hover:bg-green-500">{busy ? "Creating..." : "Sign Up"}</button>
+
+          {/* Full Name */}
+          <input
+            className="w-full p-3 rounded bg-white/10"
+            placeholder="Full Name (e.g., John Doe)"
+            value={fullName}
+            onChange={(e) => setFullName(e.target.value)}
+            required
+          />
+
+          {/* Email */}
+          <input
+            className="w-full p-3 rounded bg-white/10"
+            placeholder="Email"
+            type="email"
+            value={email}
+            onChange={(e) => setEmail(e.target.value.toLowerCase())}
+            required
+          />
+
+          {/* Password + Eye Toggle */}
+          <div className="relative">
+            <input
+              className="w-full p-3 rounded bg-white/10 pr-10"
+              placeholder="Password"
+              type={showPassword ? "text" : "password"}
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              minLength={6}
+              required
+            />
+
+            <button
+              type="button"
+              onClick={() => setShowPassword(!showPassword)}
+              className="absolute right-3 top-1/2 -translate-y-1/2 text-white/70 hover:text-white"
+            >
+              {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+            </button>
+          </div>
+
+          <button
+            disabled={busy}
+            className="w-full p-3 rounded bg-green-600 hover:bg-green-500"
+          >
+            {busy ? "Creating..." : "Sign Up"}
+          </button>
         </form>
 
         <p className="text-center text-sm">
-          Already have an account? <Link href="/auth/login" className="text-blue-300">Login</Link>
+          Already have an account?{" "}
+          <Link href="/auth/login" className="text-blue-300">
+            Login
+          </Link>
         </p>
       </div>
     </section>

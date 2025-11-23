@@ -40,6 +40,7 @@ export async function GET(req: Request) {
         id: l.id,
         title: l.title,
         price: l.price,
+        pricePeriod: l.pricePeriod,
         status: l.status,
         image: l.image,
         user: { email: ownerEmail },

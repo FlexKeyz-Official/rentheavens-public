@@ -2,7 +2,6 @@ import { NextResponse } from "next/server";
 import bcrypt from "bcrypt";
 import prisma from "@/lib/prisma";
 import jwt from "jsonwebtoken";
-import { cookies } from "next/headers";
 
 const JWT_SECRET = process.env.JWT_SECRET!;
 
@@ -12,27 +11,57 @@ function signToken(payload: object) {
 
 export async function POST(req: Request) {
   try {
-    const { email, password } = await req.json();
+    const { email, password, fullName } = await req.json();
 
-    if (!email || !password) {
-      return NextResponse.json({ error: "Email and password required" }, { status: 400 });
+    if (!fullName || !email || !password) {
+      return NextResponse.json(
+        { error: "Full name, email and password required" },
+        { status: 400 }
+      );
     }
 
-    const existing = await prisma.user.findUnique({ where: { email } });
+    // Split full name into firstName and lastName (first token before first space -> firstName,
+    // remainder after the first space -> lastName). If no space, lastName will be null.
+    const rawName = String(fullName).trim();
+    const [firstNameToken, ...rest] = rawName.split(/\s+/);
+    const firstName = firstNameToken || null;
+    const lastName = rest.length ? rest.join(" ") : null;
+
+    const normalizedEmail = email.toLowerCase();
+
+    const existing = await prisma.user.findUnique({
+      where: { email: normalizedEmail }
+    });
+
     if (existing) {
-      return NextResponse.json({ error: "Email already exists" }, { status: 409 });
+      return NextResponse.json(
+        { error: "Email already exists" },
+        { status: 409 }
+      );
     }
 
     const hashed = await bcrypt.hash(password, 10);
+
     const user = await prisma.user.create({
-      data: { email, password: hashed },
-      select: { id: true, email: true, role: true },
+      data: {
+        firstName,
+        lastName,
+        email: normalizedEmail,
+        password: hashed,
+      },
+      select: {
+        id: true,
+        email: true,
+        firstName: true,
+        lastName: true,
+        role: true,
+      },
     });
 
-  const token = signToken({ id: user.id, role: user.role });
+    const token = signToken({ id: user.id, role: user.role });
 
-  // Return token in response for dev/client fallback and also set cookie
-  const res = NextResponse.json({ success: true, user, token });
+    const res = NextResponse.json({ success: true, user, token });
+
     res.cookies.set({
       name: "rh_token",
       value: token,
@@ -46,6 +75,9 @@ export async function POST(req: Request) {
     return res;
   } catch (err) {
     console.error("🚨 SIGNUP API ERROR:", err);
-    return NextResponse.json({ error: "Internal Server Error" }, { status: 500 });
+    return NextResponse.json(
+      { error: "Internal Server Error" },
+      { status: 500 }
+    );
   }
 }
