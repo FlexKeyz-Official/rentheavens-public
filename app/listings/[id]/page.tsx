@@ -260,7 +260,7 @@ export default function ListingPage() {
 
           <div className="border-t pt-6">
             <h2 className="text-xl font-semibold text-gray-900 mb-4">Contact Information</h2>
-            <div className="bg-gray-50 rounded-lg p-6">
+            <div className="bg-gray-50 rounded-lg p-4">
               {ownerEmail ? (
                 listing.availability ? (
                   <>
@@ -288,6 +288,13 @@ export default function ListingPage() {
                           setLoadingChat(false);
                         }
                       }} className="inline-flex items-center px-4 py-2 border border-transparent text-base font-medium rounded-md shadow-sm text-white bg-green-600 hover:bg-green-700">{loadingChat ? 'Opening...' : 'Chat with Owner'}</button>
+                    </div>
+
+                    {/* Reserve button below contact actions */}
+                    <div className="mt-3">
+                      <Link href={`/create?listingId=${listing.id}`} className="w-full md:w-auto inline-flex items-center justify-center px-4 py-2 bg-pink-500 text-white rounded-md hover:bg-pink-700">
+                        Reserve
+                      </Link>
                     </div>
                   </>
                 ) : (

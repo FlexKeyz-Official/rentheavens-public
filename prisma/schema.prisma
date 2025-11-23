@@ -2,6 +2,7 @@
 // Prisma Schema for RentHeavens
 // Updated with Role + ListingStatus Enum Support
 // + Added First & Last Name to User
+// + Fixed Reservation relation
 // Compatible with Vercel + Neon (Linux OpenSSL 3.0.x)
 // ------------------------------------
 
@@ -108,26 +109,29 @@ model User {
 }
 
 model RentHeavenUnit {
-  id         String        @id @default(cuid())
-  title      String
-  price      Float
-  pricePeriod PricePeriod  @default(PER_MONTH)
-  availability Boolean     @default(true)
-  mapUrl     String?
-  locationId String?
-  location   Location?     @relation(fields: [locationId], references: [id])
-  image      String?
-  isPopular  Boolean       @default(false)
-  categoryId String?
-  category   Category?     @relation(fields: [categoryId], references: [id])
-  status     ListingStatus @default(PENDING)
-  createdAt  DateTime      @default(now())
+  id           String        @id @default(cuid())
+  title        String
+  price        Float
+  pricePeriod  PricePeriod  @default(PER_MONTH)
+  availability Boolean       @default(true)
+  mapUrl       String?
+  locationId   String?
+  location     Location?     @relation(fields: [locationId], references: [id])
+  image        String?
+  isPopular    Boolean       @default(false)
+  categoryId   String?
+  category     Category?     @relation(fields: [categoryId], references: [id])
+  status       ListingStatus @default(PENDING)
+  createdAt    DateTime      @default(now())
 
   userId       String
   owner        User          @relation("UserUnits", fields: [userId], references: [id])
   applications Application[] @relation("UnitApplications")
   favorites    Favorite[]    @relation("UnitFavorites")
   chats        Chat[]
+
+  // --- Added reservation relation ---
+  reservations Reservation[]
 }
 
 model Favorite {
@@ -229,4 +233,22 @@ model UserEngagement {
   userId      String
   actionType  EngagementType
   createdAt   DateTime  @default(now())
+}
+
+// Reservations made by users/guests for a listing
+model Reservation {
+  id         String    @id @default(cuid())
+  listing    RentHeavenUnit @relation(fields: [listingId], references: [id])
+  listingId  String
+
+  name       String
+  email      String
+  phone      String?
+
+  checkIn    DateTime
+  checkOut   DateTime?
+  guests     Int?
+  notes      String?
+
+  createdAt  DateTime  @default(now())
 }
