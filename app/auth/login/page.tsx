@@ -24,7 +24,7 @@ export default function LoginPage() {
           if (role === "ADMIN") {
             router.replace("/admin");
           } else {
-            router.replace("/dashboard");
+            router.replace("/");
           }
         }
       } catch (err) {

@@ -292,7 +292,7 @@ export default function ListingPage() {
 
                     {/* Reserve button below contact actions */}
                     <div className="mt-3">
-                      <Link href={`/create?listingId=${listing.id}`} className="w-full md:w-auto inline-flex items-center justify-center px-4 py-2 bg-pink-500 text-white rounded-md hover:bg-pink-700">
+                      <Link href={`/reserve/${listing.id}`} className="w-full md:w-auto inline-flex items-center font-medium justify-center px-4 py-2 bg-pink-500 text-white rounded-md hover:bg-pink-700">
                         Reserve
                       </Link>
                     </div>

@@ -1,14 +1,34 @@
-import { use } from "react";
 import Link from "next/link";
+import PrintControls from "../PrintControls";
 
 async function fetchReservation(id: string) {
-  const res = await fetch(`/api/reservations/${id}`, { cache: 'no-store' });
+  if (!id) throw new Error('Missing reservation id');
+  const base = process.env.NEXT_PUBLIC_BASE_URL || `http://localhost:${process.env.PORT || 3000}`;
+  const url = new URL(`/api/reservations/${id}`, base).toString();
+  const res = await fetch(url, { cache: 'no-store' });
   if (!res.ok) throw new Error('Failed to load reservation');
   return res.json();
 }
 
-export default async function ReservationReceipt({ params }: { params: { id: string } }) {
-  const { reservation } = await fetchReservation(params.id);
+export default async function ReservationReceipt({ params }: { params: any }) {
+  const resolvedParams = await params;
+  const id = resolvedParams?.id;
+
+  if (!id) {
+    return (
+      <div className="min-h-screen bg-gray-50 py-12 px-4 sm:px-6 lg:px-8">
+        <div className="max-w-2xl mx-auto bg-white p-6 rounded shadow">
+          <h1 className="text-2xl font-bold mb-4">Reservation not found</h1>
+          <p className="text-gray-600">No reservation id provided in the request.</p>
+          <div className="mt-4">
+            <Link href="/" className="text-indigo-600 hover:text-indigo-500">Return home</Link>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  const { reservation } = await fetchReservation(id);
   const r = reservation;
 
   return (
@@ -28,10 +48,7 @@ export default async function ReservationReceipt({ params }: { params: { id: str
           <div><strong>Created:</strong> {new Date(r.createdAt).toLocaleString()}</div>
         </div>
 
-        <div className="mt-6 flex gap-2">
-          <Link href={`/listings/${r.listingId}`} className="px-4 py-2 bg-gray-100 rounded">Back to listing</Link>
-          <button onClick={() => window.print()} className="px-4 py-2 bg-indigo-600 text-white rounded">Print</button>
-        </div>
+        <PrintControls listingId={r.listingId} />
       </div>
     </div>
   );
