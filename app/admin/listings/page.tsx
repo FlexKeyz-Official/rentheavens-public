@@ -10,7 +10,20 @@ interface Listing {
   price: number;
   pricePeriod?: string | null;
   status: string;
-  user: { email: string };
+  // user may be missing for unassigned listings
+  user?: { email?: string } | null;
+  category?: { id: string; name: string } | null;
+  // allow categoryId when editing (set in openEdit)
+  categoryId?: string | null;
+  description?: string;
+  amenities?: string[];
+  workingDays?: string;
+  workingHours?: string;
+  mapUrl?: string;
+  images?: string[];
+  image?: string;
+  // optional helper used by admin image handling
+  imagesFolder?: string | null;
 }
 
 function mapPricePeriod(period?: string) {
@@ -38,7 +51,7 @@ export default function AdminListingsPage() {
   const [listings, setListings] = useState<Listing[]>([]);
   const [loading, setLoading] = useState(true);
   const [activeTab, setActiveTab] = useState<"PENDING" | "APPROVED" | "REJECTED">("PENDING");
-  const [editingListing, setEditingListing] = useState<any | null>(null);
+  const [editingListing, setEditingListing] = useState<Listing | null>(null);
   const [removedImages, setRemovedImages] = useState<string[]>([]);
   const [addedFilesForEdit, setAddedFilesForEdit] = useState<File[]>([]);
   const [addedPreviewsForEdit, setAddedPreviewsForEdit] = useState<string[]>([]);
@@ -58,7 +71,6 @@ export default function AdminListingsPage() {
   };
 
   useEffect(() => {
-    // load categories for the edit form
     (async () => {
       try {
         const res = await fetch('/api/categories');
@@ -77,11 +89,10 @@ export default function AdminListingsPage() {
       if (!res.ok) return alert('Failed to load listing');
       const data = await res.json();
       const listing = data.listing;
-      // normalize some fields for the edit form
       setEditingListing({
         ...listing,
         categoryId: listing?.category?.id ?? listing?.categoryId ?? null,
-      });
+      } as Listing);
       setRemovedImages([]);
       setAddedFilesForEdit([]);
       setAddedPreviewsForEdit([]);
@@ -101,8 +112,7 @@ export default function AdminListingsPage() {
   const saveListingEdits = async (id: string) => {
     if (!editingListing) return;
     try {
-      // send JSON update for text fields (no files)
-      const { images, image, imagesFolder, ...payload } = editingListing;
+      const { images, image, imagesFolder, ...payload } = editingListing as any;
       const headers = getAuthHeaders();
       const res = await fetch(`/api/admin/listings/${id}`, {
         method: 'PATCH',
@@ -115,7 +125,6 @@ export default function AdminListingsPage() {
         throw new Error(body || 'Failed to save listing');
       }
 
-      // If images were removed or new files added, submit to images endpoint
       if (removedImages.length > 0 || addedFilesForEdit.length > 0) {
         const fd = new FormData();
         removedImages.forEach((r) => fd.append('remove[]', r));
@@ -135,7 +144,6 @@ export default function AdminListingsPage() {
         }
       }
 
-      // refresh
       setEditingListing(null);
       fetchListings(activeTab);
       alert('Saved successfully');
@@ -177,9 +185,7 @@ export default function AdminListingsPage() {
           <button
             key={tab}
             onClick={() => setActiveTab(tab as any)}
-            className={`px-4 py-2 rounded-lg font-medium ${
-              activeTab === tab ? "bg-purple-600 text-white" : "bg-gray-200 text-gray-700"
-            }`}
+            className={`px-4 py-2 rounded-lg font-medium ${activeTab === tab ? "bg-purple-600 text-white" : "bg-gray-200 text-gray-700"}`}
           >
             {tab.charAt(0) + tab.slice(1).toLowerCase()}
           </button>
@@ -218,25 +224,10 @@ export default function AdminListingsPage() {
                 <td className="border px-4 py-2">{listing.user?.email || 'Unassigned'}</td>
                 {activeTab === "PENDING" && (
                   <td className="border px-4 py-2 flex gap-2">
-                    <button
-                      className="px-3 py-1 bg-green-600 text-white rounded"
-                      onClick={() => handleAction(listing.id, "APPROVED")}
-                    >
-                      Approve
-                    </button>
-                    <button
-                      className="px-3 py-1 bg-red-600 text-white rounded"
-                      onClick={() => handleAction(listing.id, "REJECTED")}
-                    >
-                      Reject
-                    </button>
-                        <button
-                          className="px-3 py-1 bg-blue-600 text-white rounded"
-                          onClick={() => openEdit(listing.id)}
-                        >
-                          Edit
-                        </button>
-                      </td>
+                    <button className="px-3 py-1 bg-green-600 text-white rounded" onClick={() => handleAction(listing.id, "APPROVED")}>Approve</button>
+                    <button className="px-3 py-1 bg-red-600 text-white rounded" onClick={() => handleAction(listing.id, "REJECTED")}>Reject</button>
+                    <button className="px-3 py-1 bg-blue-600 text-white rounded" onClick={() => openEdit(listing.id)}>Edit</button>
+                  </td>
                 )}
               </tr>
             ))}
@@ -244,80 +235,103 @@ export default function AdminListingsPage() {
         </table>
       )}
 
-          {/* Edit Modal */}
-          {editingListing && (
-            <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50">
-              <div className="w-full max-w-2xl bg-white rounded p-6">
-                <h3 className="text-lg font-bold mb-4">Edit Listing</h3>
-                <div className="space-y-4">
-                  <div>
-                    <label className="block text-sm font-medium mb-1">Title</label>
-                    <input type="text" value={editingListing.title || ''} onChange={(e) => setEditingListing({...editingListing, title: e.target.value})} className="w-full p-2 border rounded" />
-                  </div>
-                  <div>
-                    <label className="block text-sm font-medium mb-1">Location</label>
-                    <input type="text" value={editingListing.location || ''} onChange={(e) => setEditingListing({...editingListing, location: e.target.value})} className="w-full p-2 border rounded" />
-                  </div>
-                  <div>
-                    <label className="block text-sm font-medium mb-1">Price (GH₵)</label>
-                    <input type="number" value={editingListing.price ?? 0} onChange={(e) => setEditingListing({...editingListing, price: parseFloat(e.target.value)})} className="w-full p-2 border rounded" />
-                  </div>
-                  <div>
-                    <label className="block text-sm font-medium mb-1">Category</label>
-                    <select value={editingListing.categoryId ?? ''} onChange={(e) => setEditingListing({...editingListing, categoryId: e.target.value || null, category: categories.find(c => c.id === e.target.value) || null})} className="w-full p-2 border rounded">
-                      <option value="">(None)</option>
-                      {categories.map(cat => (<option key={cat.id} value={cat.id}>{cat.name}</option>))}
-                    </select>
-                  </div>
-                  <div>
-                    <label className="block text-sm font-medium mb-1">Map URL (embed)</label>
-                    <input type="text" value={editingListing.mapUrl || ''} onChange={(e) => setEditingListing({...editingListing, mapUrl: e.target.value})} placeholder="https://www.google.com/maps/embed?..." className="w-full p-2 border rounded" />
-                  </div>
-
-                  <div>
-                    <label className="block text-sm font-medium mb-1">Images</label>
-                    <div className="flex gap-2 mb-2">
-                      {(editingListing as any)?.images?.length ? (
-                        (editingListing as any).images.map((img: string, idx: number) => {
-                          const removed = removedImages.includes(img);
-                          return (
-                            <div key={idx} className="relative w-20 h-14 rounded overflow-hidden border">
-                              <img src={img} alt={`img-${idx}`} className={`w-full h-full object-cover ${removed ? 'opacity-40' : ''}`} />
-                              <button type="button" onClick={() => setRemovedImages(prev => prev.includes(img) ? prev.filter(x => x !== img) : [...prev, img])} className="absolute top-1 right-1 bg-black/60 text-white rounded-full w-6 h-6 flex items-center justify-center text-xs">{removed ? '↺' : '×'}</button>
-                            </div>
-                          );
-                        })
-                      ) : (
-                        <div className="text-sm text-gray-500">No uploaded images</div>
-                      )}
-                    </div>
-
-                    <div>
-                      <label className="block text-sm font-medium mb-1">Add Images</label>
-                      <input type="file" accept="image/*" multiple onChange={(e) => {
-                        const files = e.target.files ? Array.from(e.target.files).slice(0,10) : [];
-                        setAddedFilesForEdit(files);
-                        addedPreviewsForEdit.forEach(u=>{try{URL.revokeObjectURL(u)}catch{}});
-                        const urls = files.map(f=>URL.createObjectURL(f));
-                        setAddedPreviewsForEdit(urls);
-                      }} />
-                      {addedPreviewsForEdit.length > 0 && (
-                        <div className="mt-2 flex gap-2">
-                          {addedPreviewsForEdit.map((p,i)=> (
-                            <div key={i} className="w-20 h-14 rounded overflow-hidden border"><img src={p} className="w-full h-full object-cover"/></div>
-                          ))}
+      {/* Edit Modal */}
+      {editingListing && (
+        <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50">
+          <div className="w-full max-w-2xl bg-white rounded p-6 overflow-y-auto max-h-[90vh]">
+            <h3 className="text-lg font-bold mb-4">Edit Listing</h3>
+            <div className="space-y-4">
+              {/* Title */}
+              <div>
+                <label className="block text-sm font-medium mb-1">Title</label>
+                <input type="text" value={editingListing.title || ''} onChange={(e) => setEditingListing({ ...editingListing, title: e.target.value })} className="w-full p-2 border rounded" />
+              </div>
+              {/* Location */}
+              <div>
+                <label className="block text-sm font-medium mb-1">Location</label>
+                <input type="text" value={editingListing.location || ''} onChange={(e) => setEditingListing({ ...editingListing, location: e.target.value })} className="w-full p-2 border rounded" />
+              </div>
+              {/* Price */}
+              <div>
+                <label className="block text-sm font-medium mb-1">Price (GH₵)</label>
+                <input type="number" value={editingListing.price ?? 0} onChange={(e) => setEditingListing({ ...editingListing, price: parseFloat(e.target.value) })} className="w-full p-2 border rounded" />
+              </div>
+              {/* Category */}
+              <div>
+                <label className="block text-sm font-medium mb-1">Category</label>
+                <select value={(editingListing as any).categoryId ?? ''} onChange={(e) => setEditingListing({ ...editingListing, categoryId: e.target.value || null, category: categories.find(c => c.id === e.target.value) || null })} className="w-full p-2 border rounded">
+                  <option value="">(None)</option>
+                  {categories.map(cat => (<option key={cat.id} value={cat.id}>{cat.name}</option>))}
+                </select>
+              </div>
+              {/* Map URL */}
+              <div>
+                <label className="block text-sm font-medium mb-1">Map URL (embed)</label>
+                <input type="text" value={editingListing.mapUrl || ''} onChange={(e) => setEditingListing({ ...editingListing, mapUrl: e.target.value })} placeholder="https://www.google.com/maps/embed?..." className="w-full p-2 border rounded" />
+              </div>
+              {/* Description */}
+              <div>
+                <label className="block text-sm font-medium mb-1">Description</label>
+                <textarea value={editingListing.description || ''} onChange={(e) => setEditingListing({ ...editingListing, description: e.target.value })} className="w-full p-2 border rounded" />
+              </div>
+              {/* Amenities */}
+              <div>
+                <label className="block text-sm font-medium mb-1">Amenities (comma-separated)</label>
+                <input type="text" value={(editingListing.amenities || []).join(', ')} onChange={(e) => setEditingListing({ ...editingListing, amenities: e.target.value.split(',').map(a => a.trim()) })} className="w-full p-2 border rounded" />
+              </div>
+              {/* Working Days */}
+              <div>
+                <label className="block text-sm font-medium mb-1">Working Days</label>
+                <input type="text" value={editingListing.workingDays || ''} onChange={(e) => setEditingListing({ ...editingListing, workingDays: e.target.value })} className="w-full p-2 border rounded" />
+              </div>
+              {/* Working Hours */}
+              <div>
+                <label className="block text-sm font-medium mb-1">Working Hours</label>
+                <input type="text" value={editingListing.workingHours || ''} onChange={(e) => setEditingListing({ ...editingListing, workingHours: e.target.value })} className="w-full p-2 border rounded" />
+              </div>
+              {/* Images */}
+              <div>
+                <label className="block text-sm font-medium mb-1">Images</label>
+                <div className="flex gap-2 mb-2">
+                  {(editingListing as any)?.images?.length ? (
+                    (editingListing as any).images.map((img: string, idx: number) => {
+                      const removed = removedImages.includes(img);
+                      return (
+                        <div key={idx} className="relative w-20 h-14 rounded overflow-hidden border">
+                          <img src={img} alt={`img-${idx}`} className={`w-full h-full object-cover ${removed ? 'opacity-40' : ''}`} />
+                          <button type="button" onClick={() => setRemovedImages(prev => prev.includes(img) ? prev.filter(x => x !== img) : [...prev, img])} className="absolute top-1 right-1 bg-black/60 text-white rounded-full w-6 h-6 flex items-center justify-center text-xs">{removed ? '↺' : '×'}</button>
                         </div>
-                      )}
-                    </div>
-                  </div>
+                      );
+                    })
+                  ) : (
+                    <div className="text-sm text-gray-500">No uploaded images</div>
+                  )}
                 </div>
-                <div className="flex justify-end space-x-3 mt-6">
-                  <button onClick={() => setEditingListing(null)} className="px-4 py-2 bg-gray-100 rounded hover:bg-gray-200">Cancel</button>
-                  <button onClick={() => saveListingEdits(editingListing.id)} className="px-4 py-2 bg-blue-500 text-white rounded hover:bg-blue-600">Save Changes</button>
+                <div>
+                  <label className="block text-sm font-medium mb-1">Add Images</label>
+                  <input type="file" accept="image/*" multiple onChange={(e) => {
+                    const files = e.target.files ? Array.from(e.target.files).slice(0,10) : [];
+                    setAddedFilesForEdit(files);
+                    addedPreviewsForEdit.forEach(u=>{try{URL.revokeObjectURL(u)}catch{}});
+                    const urls = files.map(f=>URL.createObjectURL(f));
+                    setAddedPreviewsForEdit(urls);
+                  }} />
+                  {addedPreviewsForEdit.length > 0 && (
+                    <div className="mt-2 flex gap-2">
+                      {addedPreviewsForEdit.map((p,i)=> (<div key={i} className="w-20 h-14 rounded overflow-hidden border"><img src={p} className="w-full h-full object-cover"/></div>))}
+                    </div>
+                  )}
                 </div>
               </div>
             </div>
-          )}
+
+            <div className="flex justify-end space-x-3 mt-6">
+              <button onClick={() => setEditingListing(null)} className="px-4 py-2 bg-gray-100 rounded hover:bg-gray-200">Cancel</button>
+              <button onClick={() => saveListingEdits(editingListing.id)} className="px-4 py-2 bg-blue-500 text-white rounded hover:bg-blue-600">Save Changes</button>
+            </div>
+          </div>
+        </div>
+      )}
     </DashboardLayoutAdmin>
   );
 }

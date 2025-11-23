@@ -440,7 +440,7 @@ export default function AdminSettingsPage() {
           {/* Listings Management */}
           {activeTab === "listings" && (
             <div className="p-4">
-              <div className="overflow-x-auto -mx-4 px-4 sm:mx-0 sm:px-0">
+              <div className="-mx-4 px-4 sm:mx-0 sm:px-0">
                 {loadingListings ? (
                   <p className="text-center py-4">Loading listings...</p>
                 ) : (
@@ -495,8 +495,8 @@ export default function AdminSettingsPage() {
                         </div>
                       </div>
 
-                      {/* Scrollable table area - this will create an inner horizontal scrollbar on small screens */}
-                      <div className="overflow-x-auto">
+                      {/* Scrollable table area - mobile: horizontal scroll inside this container; desktop: visible */}
+                      <div className="overflow-x-auto lg:overflow-x-visible" style={{ WebkitOverflowScrolling: 'touch', touchAction: 'pan-x' }}>
                         <table className="min-w-[900px] md:w-full table-auto">
                       <thead>
                         <tr className="bg-gray-50">
@@ -766,7 +766,7 @@ export default function AdminSettingsPage() {
           {/* Users Management */}
           {activeTab === "users" && (
             <div className="p-4">
-              <div className="overflow-x-auto -mx-4 px-4 sm:mx-0 sm:px-0">
+                <div className="-mx-4 px-4 sm:mx-0 sm:px-0">
                 {loadingUsers ? (
                   <p className="text-center py-4">Loading users...</p>
                 ) : (
@@ -821,7 +821,7 @@ export default function AdminSettingsPage() {
                           </div>
                         </div>
 
-                        <div className="overflow-x-auto">
+                        <div className="overflow-x-auto lg:overflow-x-visible" style={{ WebkitOverflowScrolling: 'touch', touchAction: 'pan-x' }}>
                           <table className="min-w-[700px] md:w-full table-auto">
                         <thead>
                           <tr className="bg-gray-50">
@@ -876,7 +876,7 @@ export default function AdminSettingsPage() {
                 </div>
               </div>
 
-              <div className="overflow-x-auto -mx-4 px-4 sm:mx-0 sm:px-0">
+              <div className="-mx-4 px-4 sm:mx-0 sm:px-0">
                 {loadingCategories ? (
                   <p className="text-center py-4">Loading categories...</p>
                 ) : (
@@ -929,7 +929,7 @@ export default function AdminSettingsPage() {
                       </div>
                     </div>
 
-                    <div className="overflow-x-auto">
+                    <div className="overflow-x-auto lg:overflow-x-visible" style={{ WebkitOverflowScrolling: 'touch', touchAction: 'pan-x' }}>
                       <table className="min-w-[700px] md:w-full table-auto">
                     <thead>
                       <tr className="bg-gray-50">
