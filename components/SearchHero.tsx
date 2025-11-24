@@ -1,6 +1,3 @@
-// Modernized SearchHero with ONLY updated search bar, inputs, and buttons
-// Hero background stays unchanged
-
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
@@ -170,33 +167,32 @@ export default function SearchHero() {
         Smart searching, beautiful living
       </p>
 
-      {/* SEARCH BAR — glass update ONLY here */}
+      {/* SEARCH BAR (GLASS UI) */}
       <div
         className="
           mt-6 md:mt-8 max-w-3xl mx-auto 
-          bg-white/20 backdrop-blur-2xl 
+          bg-white/15 backdrop-blur-2xl 
           p-3 md:p-4 rounded-2xl md:rounded-full 
-          shadow-xl border border-white/30
+          shadow-xl border border-white/20
           flex flex-col md:flex-row items-stretch md:items-center 
-          gap-3 md:gap-4
+          gap-3 md:gap-4 relative
         "
       >
         {/* Search Input */}
         <div
           className="
             flex items-center gap-3 flex-1
-            bg-white/30 backdrop-blur-2xl
+            bg-white/25 backdrop-blur-xl
             px-4 py-2
             rounded-2xl md:rounded-full
-            border border-white/20
-            shadow-lg
+            border border-white/20 shadow-lg
           "
         >
           <button
             onClick={() => setShowLocation(!showLocation)}
             className="
               text-pink-600 hover:text-pink-800 transition
-              bg-white/20 backdrop-blur-xl
+              bg-white/30 backdrop-blur-xl
               p-2 rounded-xl
               border border-white/10 shadow-sm
             "
@@ -210,23 +206,38 @@ export default function SearchHero() {
             onChange={(e) => setKeyword(e.target.value)}
             placeholder="Search homes by name or keyword"
             className="
-              flex-1 text-black placeholder-black/40 
+              flex-1 text-white placeholder-white/70
               outline-none text-sm md:text-base 
               bg-transparent
             "
           />
         </div>
 
-        {/* Suggestions */}
+        {/* Suggestions — Glass fix */}
         {suggestions.length > 0 && (
-          <div className="absolute left-4 right-4 top-[72px] bg-white rounded-xl shadow-lg z-20 p-2 max-h-72 overflow-auto">
+          <div
+            className="
+              absolute left-0 right-0 
+              top-[98%] z-30 
+              bg-white/20 backdrop-blur-xl
+              border border-white/20
+              rounded-2xl shadow-lg 
+              p-2 max-h-72 overflow-auto
+            "
+          >
             {suggestions.map((s) => (
-              <div key={s.id} className="p-2 border-b last:border-b-0">
-                <a href={`/listings/${s.id}`} className="block text-sm text-gray-800">
-                  {s.title}
-                </a>
-                <div className="text-xs text-gray-500">{s.location}</div>
-              </div>
+              <a
+                key={s.id}
+                href={`/listings/${s.id}`}
+                className="
+                  block p-2 rounded-lg
+                  text-white hover:bg-white/20 
+                  transition
+                "
+              >
+                <div className="text-sm">{s.title}</div>
+                <div className="text-xs opacity-80">{s.location}</div>
+              </a>
             ))}
           </div>
         )}
@@ -248,29 +259,49 @@ export default function SearchHero() {
               Price
             </button>
 
-            {/* Price dropdown */}
+            {/* Price dropdown — glass fix */}
             {showPrice && (
-              <div className="w-full mt-3 bg-white rounded-lg shadow p-3 text-gray-800 z-20 sm:absolute sm:right-0 sm:mt-0 sm:w-64">
+              <div
+                className="
+                  w-full mt-3
+                  bg-white/20 backdrop-blur-2xl
+                  border border-white/20
+                  rounded-2xl shadow-xl p-3
+                  text-white z-30
+                  sm:absolute sm:right-0 sm:mt-2 sm:w-64
+                "
+              >
                 <div className="flex gap-2">
                   <input
                     type="number"
                     value={minPrice}
                     onChange={(e) => setMinPrice(e.target.value)}
                     placeholder="Min"
-                    className="w-1/2 border p-2 rounded"
+                    className="
+                      w-1/2 bg-white/20 backdrop-blur-xl
+                      border border-white/30 text-white
+                      p-2 rounded
+                      placeholder-white/60
+                    "
                   />
                   <input
                     type="number"
                     value={maxPrice}
                     onChange={(e) => setMaxPrice(e.target.value)}
                     placeholder="Max"
-                    className="w-1/2 border p-2 rounded"
+                    className="
+                      w-1/2 bg-white/20 backdrop-blur-xl
+                      border border-white/30 text-white
+                      p-2 rounded
+                      placeholder-white/60
+                    "
                   />
                 </div>
+
                 <div className="mt-3 flex justify-end">
                   <button
                     onClick={() => setShowPrice(false)}
-                    className="px-3 py-1 rounded bg-gray-100 text-sm"
+                    className="px-3 py-1 rounded bg-white/30 text-white text-sm backdrop-blur-lg"
                   >
                     Close
                   </button>
@@ -279,15 +310,16 @@ export default function SearchHero() {
             )}
           </div>
 
-          {/* Category dropdown */}
+          {/* Category dropdown — glass */}
           <div className="hidden md:block">
             <select
               value={category}
               onChange={(e) => setCategory(e.target.value)}
               className="
                 px-4 py-2 rounded-xl 
-                bg-white/30 backdrop-blur-xl border border-white/20
-                text-gray-800 text-sm shadow
+                bg-white/30 backdrop-blur-xl 
+                border border-white/20
+                text-white text-sm shadow
               "
             >
               <option value="">All categories</option>
@@ -312,16 +344,29 @@ export default function SearchHero() {
           </button>
         </div>
 
-        {/* Location dropdown */}
+        {/* Location dropdown — glass fix */}
         {showLocation && (
-          <div className="absolute left-4 right-4 top-[160px] z-30">
-            <div className="max-w-3xl mx-auto bg-white rounded-2xl shadow-lg border p-4 grid grid-cols-1 md:grid-cols-4 gap-3 text-sm text-gray-800">
+          <div className="absolute left-0 right-0 top-[110%] z-40">
+            <div
+              className="
+                max-w-3xl mx-auto
+                bg-white/20 backdrop-blur-2xl 
+                border border-white/20
+                rounded-2xl shadow-xl
+                p-4 grid grid-cols-1 md:grid-cols-4 gap-3
+                text-white
+              "
+            >
               <div>
                 <div className="font-semibold mb-2">Country</div>
                 <select
                   value={country}
                   onChange={(e) => setCountry(e.target.value)}
-                  className="w-full border p-2 rounded"
+                  className="
+                    w-full bg-white/20 backdrop-blur-xl
+                    border border-white/30 rounded p-2
+                    text-white placeholder-white/60
+                  "
                 >
                   <option value="">Any</option>
                   {countries.map((c) => (
@@ -337,7 +382,9 @@ export default function SearchHero() {
                 <select
                   value={region}
                   onChange={(e) => setRegion(e.target.value)}
-                  className="w-full border p-2 rounded"
+                  className="
+                    w-full bg-white/20 backdrop-blur-xl border border-white/30 p-2 rounded text-white
+                  "
                 >
                   <option value="">Any</option>
                   {regions.map((r) => (
@@ -353,7 +400,9 @@ export default function SearchHero() {
                 <select
                   value={city}
                   onChange={(e) => setCity(e.target.value)}
-                  className="w-full border p-2 rounded"
+                  className="
+                    w-full bg-white/20 backdrop-blur-xl border border-white/30 p-2 rounded text-white
+                  "
                 >
                   <option value="">Any</option>
                   {cities.map((c) => (
@@ -369,7 +418,9 @@ export default function SearchHero() {
                 <select
                   value={town}
                   onChange={(e) => setTown(e.target.value)}
-                  className="w-full border p-2 rounded"
+                  className="
+                    w-full bg-white/20 backdrop-blur-xl border border-white/30 p-2 rounded text-white
+                  "
                 >
                   <option value="">Any</option>
                   {towns.map((t) => (
@@ -383,7 +434,7 @@ export default function SearchHero() {
               <div className="md:col-span-4 flex justify-end mt-2">
                 <button
                   onClick={() => setShowLocation(false)}
-                  className="px-4 py-2 rounded bg-gray-100"
+                  className="px-4 py-2 rounded bg-white/30 backdrop-blur-lg text-white"
                 >
                   Close
                 </button>
