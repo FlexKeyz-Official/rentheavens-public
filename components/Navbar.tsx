@@ -187,7 +187,7 @@ export default function Navbar() {
     >
       <div className="max-w-7xl mx-auto px-6 py-3 flex justify-between items-center text-white">
         <Link href="/" className="font-semibold text-xl tracking-tight">
-          Rent Heavens
+          Rent <span className="bg-pink-500 px-1 pb-1 rounded-md">Heavens</span>
         </Link>
 
         {/* Desktop menu */}

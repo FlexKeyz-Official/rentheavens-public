@@ -1,5 +1,5 @@
-// Modernized SearchHero with ONLY updated search bar, inputs, buttons
-// Main search bar now pink, rest of component unchanged as requested
+// Modernized SearchHero with ONLY updated search bar, inputs, and buttons
+// Hero background stays unchanged
 
 "use client";
 
@@ -41,23 +41,22 @@ export default function SearchHero() {
         if (category) params.set("category", category);
         if (minPrice) params.set("minPrice", minPrice);
         if (maxPrice) params.set("maxPrice", maxPrice);
+
         if (!params.toString()) {
           setSuggestions([]);
           return;
         }
+
         setSuggesting(true);
         const res = await fetch(`/api/listings?${params.toString()}`, {
           signal: controller.signal,
         });
-        if (!res.ok) {
-          setSuggestions([]);
-          return;
-        }
+        if (!res.ok) return setSuggestions([]);
+
         const d = await res.json();
         setSuggestions((d.listings || []).slice(0, 6));
       } catch (e) {
         if ((e as any).name === "AbortError") return;
-        console.error("suggest fetch error", e);
       } finally {
         setSuggesting(false);
       }
@@ -71,36 +70,38 @@ export default function SearchHero() {
 
   useEffect(() => {
     let mounted = true;
+
     async function loadLocations() {
       try {
         const res = await fetch("/api/locations");
         if (!res.ok) return;
         const data = await res.json();
-        if (!mounted) return;
-        setLocations(Array.isArray(data) ? data : data.locations || []);
-      } catch (e) {}
+        if (mounted) setLocations(Array.isArray(data) ? data : data.locations || []);
+      } catch {}
     }
-    loadLocations();
 
-    (async function loadCats() {
+    async function loadCats() {
       try {
         const res = await fetch("/api/categories");
         if (!res.ok) return;
         const d = await res.json();
-        if (!mounted) return;
-        setCategories((d.categories || []).map((c: any) => c.name));
-      } catch (e) {}
-    })();
+        if (mounted) setCategories((d.categories || []).map((c: any) => c.name));
+      } catch {}
+    }
+
+    loadLocations();
+    loadCats();
+
     return () => {
       mounted = false;
     };
   }, []);
 
   const countries = useMemo(
-    () =>
-      Array.from(new Set(locations.map((l) => l.country))).sort(),
+    () => Array.from(new Set(locations.map((l) => l.country))).sort(),
     [locations]
   );
+
   const regions = useMemo(
     () =>
       Array.from(
@@ -112,6 +113,7 @@ export default function SearchHero() {
       ).sort(),
     [locations, country]
   );
+
   const cities = useMemo(
     () =>
       Array.from(
@@ -119,14 +121,15 @@ export default function SearchHero() {
           locations
             .filter(
               (l) =>
-                (country ? l.country === country : true) &&
-                (region ? l.city === region : true)
+                (!country || l.country === country) &&
+                (!region || l.city === region)
             )
             .map((l) => l.city)
         )
       ).sort(),
     [locations, country, region]
   );
+
   const towns = useMemo(
     () =>
       Array.from(
@@ -134,9 +137,9 @@ export default function SearchHero() {
           locations
             .filter(
               (l) =>
-                (country ? l.country === country : true) &&
-                (region ? l.city === region : true) &&
-                (city ? l.city === city : true)
+                (!country || l.country === country) &&
+                (!region || l.city === region) &&
+                (!city || l.city === city)
             )
             .map((l) => l.town)
         )
@@ -167,15 +170,36 @@ export default function SearchHero() {
         Smart searching, beautiful living
       </p>
 
-      {/* Search Container */}
+      {/* SEARCH BAR — glass update ONLY here */}
       <div
-        className="mt-6 md:mt-8 max-w-3xl mx-auto bg-white p-3 md:p-4 rounded-2xl md:rounded-full shadow-xl flex flex-col md:flex-row items-stretch md:items-center gap-3 md:gap-4 border border-pink-300"
+        className="
+          mt-6 md:mt-8 max-w-3xl mx-auto 
+          bg-white/20 backdrop-blur-2xl 
+          p-3 md:p-4 rounded-2xl md:rounded-full 
+          shadow-xl border border-white/30
+          flex flex-col md:flex-row items-stretch md:items-center 
+          gap-3 md:gap-4
+        "
       >
         {/* Search Input */}
-        <div className="flex items-center gap-3 flex-1 bg-pink-50 px-4 py-2 rounded-xl md:rounded-full border border-pink-200 shadow-sm">
+        <div
+          className="
+            flex items-center gap-3 flex-1
+            bg-white/30 backdrop-blur-2xl
+            px-4 py-2
+            rounded-2xl md:rounded-full
+            border border-white/20
+            shadow-lg
+          "
+        >
           <button
             onClick={() => setShowLocation(!showLocation)}
-            className="text-pink-600 hover:text-pink-800 transition"
+            className="
+              text-pink-600 hover:text-pink-800 transition
+              bg-white/20 backdrop-blur-xl
+              p-2 rounded-xl
+              border border-white/10 shadow-sm
+            "
           >
             <MapPin size={22} />
           </button>
@@ -185,7 +209,11 @@ export default function SearchHero() {
             value={keyword}
             onChange={(e) => setKeyword(e.target.value)}
             placeholder="Search homes by name or keyword"
-            className="flex-1 text-black placeholder-pink-300 outline-none text-sm md:text-base bg-transparent"
+            className="
+              flex-1 text-black placeholder-black/40 
+              outline-none text-sm md:text-base 
+              bg-transparent
+            "
           />
         </div>
 
@@ -194,10 +222,7 @@ export default function SearchHero() {
           <div className="absolute left-4 right-4 top-[72px] bg-white rounded-xl shadow-lg z-20 p-2 max-h-72 overflow-auto">
             {suggestions.map((s) => (
               <div key={s.id} className="p-2 border-b last:border-b-0">
-                <a
-                  href={`/listings/${s.id}`}
-                  className="block text-sm text-gray-800"
-                >
+                <a href={`/listings/${s.id}`} className="block text-sm text-gray-800">
                   {s.title}
                 </a>
                 <div className="text-xs text-gray-500">{s.location}</div>
@@ -212,13 +237,20 @@ export default function SearchHero() {
             <button
               type="button"
               onClick={() => setShowPrice((s) => !s)}
-              className="flex-1 md:flex-none bg-pink-100 px-4 py-2 rounded-xl md:rounded-full hover:bg-pink-200 text-xs sm:text-sm text-pink-700 transition border border-pink-200"
+              className="
+                bg-white/30 backdrop-blur-xl
+                px-4 py-2 rounded-xl md:rounded-full
+                hover:bg-white/40
+                text-xs sm:text-sm text-pink-700 transition
+                border border-white/20 shadow
+              "
             >
               Price
             </button>
 
+            {/* Price dropdown */}
             {showPrice && (
-              <div className="w-full mt-3 bg-white border rounded-lg shadow p-3 text-gray-800 z-20 sm:absolute sm:right-0 sm:mt-0 sm:w-64">
+              <div className="w-full mt-3 bg-white rounded-lg shadow p-3 text-gray-800 z-20 sm:absolute sm:right-0 sm:mt-0 sm:w-64">
                 <div className="flex gap-2">
                   <input
                     type="number"
@@ -247,11 +279,16 @@ export default function SearchHero() {
             )}
           </div>
 
+          {/* Category dropdown */}
           <div className="hidden md:block">
             <select
               value={category}
               onChange={(e) => setCategory(e.target.value)}
-              className="px-4 py-2 rounded-xl border bg-white text-gray-800 text-sm"
+              className="
+                px-4 py-2 rounded-xl 
+                bg-white/30 backdrop-blur-xl border border-white/20
+                text-gray-800 text-sm shadow
+              "
             >
               <option value="">All categories</option>
               {categories.map((c) => (
@@ -262,15 +299,20 @@ export default function SearchHero() {
             </select>
           </div>
 
+          {/* Search button */}
           <button
             onClick={handleSearch}
-            className="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-medium"
+            className="
+              px-5 py-2 rounded-xl
+              bg-pink-600 hover:bg-pink-700 
+              text-white font-medium shadow-lg
+            "
           >
             Search
           </button>
         </div>
 
-        {/* Location dropdown - small panel */}
+        {/* Location dropdown */}
         {showLocation && (
           <div className="absolute left-4 right-4 top-[160px] z-30">
             <div className="max-w-3xl mx-auto bg-white rounded-2xl shadow-lg border p-4 grid grid-cols-1 md:grid-cols-4 gap-3 text-sm text-gray-800">

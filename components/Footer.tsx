@@ -11,7 +11,7 @@ export default function Footer() {
     >
       <div className="max-w-7xl mx-auto px-6 grid grid-cols-1 md:grid-cols-4 gap-10">
         <div>
-          <h2 className="text-xl font-semibold mb-4">RentHeavens</h2>
+          <h2 className="text-xl font-semibold mb-4">Rent Heavens</h2>
           <p className="text-sm text-gray-300">
             Your smart gateway to great homes.
           </p>
