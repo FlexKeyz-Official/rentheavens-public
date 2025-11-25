@@ -18,6 +18,9 @@ export default function ListingsPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [clientParams, setClientParams] = useState<URLSearchParams | null>(null);
+  const PAGE_SIZE = 32;
+  const [currentPage, setCurrentPage] = useState(1);
+  const [searchInput, setSearchInput] = useState("");
 
   useEffect(() => {
     let mounted = true;
@@ -96,26 +99,88 @@ export default function ListingsPage() {
     });
   }, [listings, clientParams]);
 
+  // Sync search input when URL params change
+  useEffect(() => {
+    setSearchInput(clientParams?.get("q") || "");
+    setCurrentPage(1);
+  }, [clientParams]);
+
+  // When the search input changes, update clientParams and the URL (debounced)
+  useEffect(() => {
+    const t = setTimeout(() => {
+      const params = new URLSearchParams(window.location.search);
+      if (searchInput) params.set("q", searchInput);
+      else params.delete("q");
+      const newUrl = `${window.location.pathname}?${params.toString()}`;
+      window.history.replaceState({}, '', newUrl);
+      setClientParams(new URLSearchParams(params));
+      setCurrentPage(1);
+    }, 300);
+    return () => clearTimeout(t);
+  }, [searchInput]);
+
+  function handleSearchSubmit() {
+    const params = new URLSearchParams(window.location.search);
+    if (searchInput) params.set('q', searchInput);
+    else params.delete('q');
+    const newUrl = params.toString() ? `${window.location.pathname}?${params.toString()}` : window.location.pathname;
+    window.history.pushState({}, '', newUrl);
+    setClientParams(new URLSearchParams(params));
+    setCurrentPage(1);
+  }
+
+  function handleClear() {
+    setSearchInput('');
+    const params = new URLSearchParams(window.location.search);
+    params.delete('q');
+    const newUrl = params.toString() ? `${window.location.pathname}?${params.toString()}` : window.location.pathname;
+    window.history.pushState({}, '', newUrl);
+    setClientParams(new URLSearchParams(params));
+    setCurrentPage(1);
+  }
+
   if (loading) return <p className="text-center mt-20">Loading...</p>;
   if (error) return <p className="text-center mt-20 text-red-600">{error}</p>;
   if (!filtered || filtered.length === 0)
-    return <p className="text-center mt-20">No listings available</p>;
+    return <div className="max-w-6xl mx-auto p-4"><p className="text-center mt-20">No listings available</p></div>;
+
+  const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
+  const paged = filtered.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE);
 
   return (
-    <div
-      className="
-        max-w-6xl 
-        mx-auto 
-        p-4 
-        grid 
-        grid-cols-2   /* ✅ Two columns on all small screens */
-        sm:grid-cols-2 
-        md:grid-cols-3 
-        lg:grid-cols-4 
-        gap-4
-      "
-    >
-      {filtered.map((l) => (
+    <div className="max-w-6xl mx-auto p-4">
+      {/* Responsive search bar (SearchHero-style) */}
+      <div className="mb-4 w-full flex flex-col items-center">
+        <div className="w-full max-w-3xl flex items-center gap-3 bg-white/90 p-2 rounded-full border border-gray-200">
+          <input
+            aria-label="Search listings"
+            value={searchInput}
+            onChange={(e) => setSearchInput(e.target.value)}
+            onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); handleSearchSubmit(); } }}
+            placeholder="Search listings by title or location..."
+            className="flex-1 outline-none px-3 py-2 bg-transparent text-sm"
+          />
+
+          <button onClick={handleSearchSubmit} className="px-4 py-2 bg-pink-600 text-white rounded-full text-sm">Search</button>
+          <button onClick={handleClear} className="px-3 py-1 bg-gray-100 rounded-full text-sm">Clear</button>
+        </div>
+        <div className="w-full max-w-3xl mt-2 flex justify-between text-sm text-gray-600">
+          <span>{filtered.length} results</span>
+          <span>Page {currentPage} of {Math.max(1, Math.ceil(filtered.length / PAGE_SIZE))}</span>
+        </div>
+      </div>
+
+      <div
+        className="
+          grid 
+          grid-cols-2   /* ✅ Two columns on all small screens */
+          sm:grid-cols-2 
+          md:grid-cols-3 
+          lg:grid-cols-4 
+          gap-4
+        "
+      >
+        {paged.map((l) => (
         <Link
           key={l.id}
           href={`/listings/${l.id}`}
@@ -151,7 +216,19 @@ export default function ListingsPage() {
             <p className="mt-1 font-medium text-gray-700">GH₵{l.price}</p>
           </div>
         </Link>
-      ))}
+        ))}
+      </div>
+
+      {/* Pagination controls */}
+      <div className="mt-6 flex items-center justify-center gap-3">
+        <button onClick={() => setCurrentPage(p => Math.max(1, p - 1))} disabled={currentPage === 1} className="px-3 py-1 bg-gray-100 rounded">Prev</button>
+        <div className="flex items-center gap-2">
+          <span className="text-sm">Page</span>
+          <strong>{currentPage}</strong>
+          <span className="text-sm">of {totalPages}</span>
+        </div>
+        <button onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))} disabled={currentPage === totalPages} className="px-3 py-1 bg-gray-100 rounded">Next</button>
+      </div>
     </div>
   );
 }

@@ -129,6 +129,9 @@ model RentHeavenUnit {
   amenities    String[]      @default([])
   // Stored URLs for all uploaded images for this listing
   images       String[]      @default([])
+  // Optional working schedule information for the listing
+  workingDays  String?
+  workingHours String?
   categoryId   String?
   category     Category?     @relation(fields: [categoryId], references: [id])
   status       ListingStatus @default(PENDING)

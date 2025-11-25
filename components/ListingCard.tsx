@@ -18,7 +18,6 @@ type Listing = {
 
 function Collage({ images, title }: { images: string[]; title: string }) {
   const count = images.length;
-
   // 1 image handled elsewhere, this renders 2+ images
   if (count === 2) {
     return (
@@ -32,33 +31,37 @@ function Collage({ images, title }: { images: string[]; title: string }) {
     );
   }
 
-  if (count === 3) {
+  // For 3 or more images prefer the big-left + stacked-right layout
+  if (count >= 3) {
+    const rightImages = images.slice(1);
+    const maxRightToShow = 3; // show up to 3 thumbnails on the right
     return (
-      <div className="grid grid-cols-3 grid-rows-2 gap-1 h-full w-full">
-        <div className="relative col-span-2 row-span-2">
+      <div className="flex h-full w-full gap-1">
+        <div className="relative flex-1 h-full rounded-sm overflow-hidden">
           <Image src={images[0]} alt={`${title} 1`} fill className="object-cover" />
         </div>
-        <div className="relative col-span-1 row-span-1">
-          <Image src={images[1]} alt={`${title} 2`} fill className="object-cover" />
-        </div>
-        <div className="relative col-span-1 row-span-1">
-          <Image src={images[2]} alt={`${title} 3`} fill className="object-cover" />
+        <div className="flex flex-col gap-1 w-1/3">
+          {rightImages.slice(0, maxRightToShow).map((src, i) => (
+            <div key={i} className="relative h-1/3 min-h-[0] flex-1 overflow-hidden rounded-sm">
+              <Image src={src} alt={`${title} ${i + 2}`} fill className="object-cover" />
+              {i === maxRightToShow - 1 && rightImages.length > maxRightToShow && (
+                <div className="absolute inset-0 bg-black/40 flex items-center justify-center text-white text-lg font-semibold">
+                  +{rightImages.length - maxRightToShow}
+                </div>
+              )}
+            </div>
+          ))}
         </div>
       </div>
     );
   }
 
-  // 4 or more: 2x2 grid, show +N overlay on last cell if more than 4
+  // fallback (shouldn't reach here)
   return (
-    <div className="grid grid-cols-2 grid-rows-2 gap-1 h-full w-full">
-      {images.slice(0, 4).map((src, i) => (
+    <div className="grid grid-cols-2 gap-1 h-full w-full">
+      {images.slice(0, 2).map((src, i) => (
         <div key={i} className="relative h-full">
           <Image src={src} alt={`${title} ${i + 1}`} fill className="object-cover" />
-          {i === 3 && images.length > 4 && (
-            <div className="absolute inset-0 bg-black/40 flex items-center justify-center text-white text-lg font-semibold">
-              +{images.length - 4}
-            </div>
-          )}
         </div>
       ))}
     </div>

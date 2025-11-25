@@ -178,6 +178,11 @@ export async function PATCH(
       }
     }
 
+    // Description update
+    if (typeof updates.description === 'string') {
+      validUpdates.description = updates.description.trim() || null;
+    }
+
     // Landlord assignment (optional)
     if (updates.userId && typeof updates.userId === "string") {
       // Verify the new owner is a landlord
@@ -198,6 +203,14 @@ export async function PATCH(
       validUpdates.availabilityCount = updates.availabilityCount;
       // keep boolean availability in sync
       validUpdates.availability = updates.availabilityCount > 0;
+    }
+
+    // Working days/hours (optional)
+    if (updates.workingDays && typeof updates.workingDays === 'string') {
+      validUpdates.workingDays = updates.workingDays.trim() || null;
+    }
+    if (updates.workingHours && typeof updates.workingHours === 'string') {
+      validUpdates.workingHours = updates.workingHours.trim() || null;
     }
 
     if (Object.keys(validUpdates).length === 0) {

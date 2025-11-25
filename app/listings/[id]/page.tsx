@@ -3,7 +3,7 @@
 import { useEffect, useState, useRef } from "react";
 import { useParams } from "next/navigation";
 import Link from "next/link";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, Mail, MessageSquare, CalendarCheck } from "lucide-react";
 
 type Listing = {
   id: string;
@@ -125,13 +125,13 @@ export default function ListingPage() {
 
   return (
     <div className="min-h-screen bg-gray-100">
-      <div className="max-w-7xl mx-auto py-12 px-4 sm:px-6 lg:px-8">
-        <nav className="mb-8">
+      <div className="max-w-7xl mx-auto py-8 px-4 sm:px-6 lg:px-8">
+        <nav className="mb-4">
           <Link href="/listings" className="inline-flex items-center gap-2 text-indigo-700 hover:text-indigo-600" aria-label="Back to explore listings">
-            <span className="p-2 bg-white/80 rounded-full shadow-sm">
-              <ArrowLeft className="text-indigo-700" size={24} aria-hidden />
+            <span className="p-1 bg-white/80 rounded-full shadow-sm">
+              <ArrowLeft className="text-indigo-700" size={20} aria-hidden />
             </span>
-            <span className="ml-2 text-lg font-semibold">Back to Explore</span>
+            <span className="ml-2 text-base font-semibold">Back to Explore</span>
           </Link>
         </nav>
 
@@ -261,10 +261,20 @@ export default function ListingPage() {
             <div className="bg-gray-50 rounded-lg p-4">
               {ownerEmail ? (
                 listing.availability ? (
-                  <>
-                    <p className="text-gray-700 mb-4">Contact the owner to learn more about this property:</p>
-                    <div className="flex gap-2">
-                      <a href={`mailto:${ownerEmail}`} className="inline-flex items-center px-4 py-2 border border-transparent text-base font-medium rounded-md shadow-sm text-white bg-indigo-600 hover:bg-indigo-700">Email Owner</a>
+                  <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 items-start">
+                    <div className="col-span-2">
+                      <p className="text-gray-700 mb-2">Contact the owner to learn more about this property:</p>
+                      <p className="text-sm text-gray-500">You can email, start a chat or reserve directly. Response times depend on the owner.</p>
+                    </div>
+                    <div className="col-span-1 flex flex-col gap-3">
+                      <a href={`mailto:${ownerEmail}`} className="w-full flex items-center gap-3 px-4 py-3 bg-white border border-gray-200 rounded-lg shadow-sm hover:shadow-md transition">
+                        <span className="p-2 bg-indigo-50 rounded-md"><Mail className="text-indigo-600" size={18} /></span>
+                        <div className="text-left">
+                          <div className="font-semibold text-gray-900">Email Owner</div>
+                          <div className="text-xs text-gray-500">Send a message via email</div>
+                        </div>
+                      </a>
+
                       <button onClick={async () => {
                         setLoadingChat(true);
                         try {
@@ -285,16 +295,23 @@ export default function ListingPage() {
                         } finally {
                           setLoadingChat(false);
                         }
-                      }} className="inline-flex items-center px-4 py-2 border border-transparent text-base font-medium rounded-md shadow-sm text-white bg-green-600 hover:bg-green-700">{loadingChat ? 'Opening...' : 'Chat with Owner'}</button>
-                    </div>
+                      }} className="w-full flex items-center gap-3 px-4 py-3 bg-white border border-gray-200 rounded-lg shadow-sm hover:shadow-md transition">
+                        <span className="p-2 bg-green-50 rounded-md"><MessageSquare className="text-green-600" size={18} /></span>
+                        <div className="text-left">
+                          <div className="font-semibold text-gray-900">Start Chat</div>
+                          <div className="text-xs text-gray-500">Instant message with the owner</div>
+                        </div>
+                      </button>
 
-                    {/* Reserve button below contact actions */}
-                    <div className="mt-3">
-                      <Link href={`/reserve/${listing.id}`} className="w-full md:w-auto inline-flex items-center font-medium justify-center px-4 py-2 bg-pink-500 text-white rounded-md hover:bg-pink-700">
-                        Reserve
+                      <Link href={`/reserve/${listing.id}`} className="w-full inline-flex items-center gap-3 px-4 py-3 bg-gradient-to-r from-pink-500 to-pink-600 text-white rounded-lg shadow-md hover:from-pink-600 hover:to-pink-700 transition">
+                        <span className="p-2 bg-white/20 rounded-md"><CalendarCheck className="text-white" size={18} /></span>
+                        <div className="text-left">
+                          <div className="font-semibold">Reserve</div>
+                          <div className="text-xs">Hold this listing now</div>
+                        </div>
                       </Link>
                     </div>
-                  </>
+                  </div>
                 ) : (
                   <p className="text-gray-700 mb-4">This listing is currently not available for requests.</p>
                 )

@@ -99,6 +99,12 @@ export async function POST(req: Request) {
     availabilityCount = availability ? 1 : 0;
   }
 
+  // Working days/hours (optional)
+  const workingDaysVal = formData.get("workingDays")?.toString();
+  const workingHoursVal = formData.get("workingHours")?.toString();
+  const descriptionVal = formData.get("description")?.toString();
+  const categoryIdVal = formData.get("categoryId")?.toString() || formData.get('category')?.toString();
+
     if (!title || !price || !location) {
       return NextResponse.json({ error: "Missing required fields" }, { status: 400 });
     }
@@ -167,6 +173,10 @@ export async function POST(req: Request) {
       userId: targetUserId,
       status: isAdmin ? 'APPROVED' : 'PENDING', // Auto-approve if admin
     };
+    if (descriptionVal) createData.description = descriptionVal.trim();
+    if (categoryIdVal) createData.category = { connect: { id: categoryIdVal } };
+    if (workingDaysVal) createData.workingDays = workingDaysVal.trim();
+    if (workingHoursVal) createData.workingHours = workingHoursVal.trim();
     if (typeof availabilityCount === 'number') createData.availabilityCount = availabilityCount;
     if (amenities && Array.isArray(amenities)) createData.amenities = amenities;
 

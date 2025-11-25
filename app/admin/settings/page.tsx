@@ -19,6 +19,8 @@ interface Listing {
   pricePeriod?: string | null;
   availability?: boolean;
   createdAt: string;
+  description?: string;
+  amenities?: string[];
   
 }
 
@@ -91,6 +93,12 @@ export default function AdminSettingsPage() {
   };
 
   const [editingListing, setEditingListing] = useState<Listing | null>(null);
+  const [editingAmenities, setEditingAmenities] = useState<string[]>([]);
+  const [amenityInputEdit, setAmenityInputEdit] = useState("");
+  // Image edit helpers for the Edit Listing modal
+  const [removedImages, setRemovedImages] = useState<string[]>([]);
+  const [addedFilesForEdit, setAddedFilesForEdit] = useState<File[]>([]);
+  const [addedPreviewsForEdit, setAddedPreviewsForEdit] = useState<string[]>([]);
   const [categories, setCategories] = useState<Array<{ id: string; name: string; description?: string; image?: string; images?: string[] }>>([]);
   const [loadingCategories, setLoadingCategories] = useState(true);
   const [editingCategory, setEditingCategory] = useState<{ id: string; name: string; description?: string; image?: string } | null>(null);
@@ -197,6 +205,8 @@ export default function AdminSettingsPage() {
         categoryId: listing?.category?.id ?? listing?.categoryId ?? null,
       };
       setEditingListing(normalized as any);
+      // initialize amenities editing state
+      setEditingAmenities((listing?.amenities as string[]) || []);
       // reset image edit state
       setRemovedImages([]);
       setAddedFilesForEdit([]);
@@ -304,7 +314,7 @@ export default function AdminSettingsPage() {
     }
   };
 
-  const handleUpdateListing = async (id: string, updates: Partial<Listing>) => {
+  const handleUpdateListing = async (id: string, updates: Record<string, any>) => {
     try {
       const clientToken = typeof window !== "undefined" ? localStorage.getItem("rh_token_client") : null;
       const headers: Record<string, string> = { "Content-Type": "application/json" };
@@ -324,11 +334,6 @@ export default function AdminSettingsPage() {
       console.error(err);
     }
   };
-
-  // Image edit helpers for the Edit Listing modal
-  const [removedImages, setRemovedImages] = useState<string[]>([]);
-  const [addedFilesForEdit, setAddedFilesForEdit] = useState<File[]>([]);
-  const [addedPreviewsForEdit, setAddedPreviewsForEdit] = useState<string[]>([]);
 
   useEffect(() => {
     // Clear edit-image state when modal closes
@@ -351,6 +356,12 @@ export default function AdminSettingsPage() {
         mapUrl: (editingListing as any)?.mapUrl ?? null,
         availability: (editingListing as any)?.availability,
         pricePeriod: (editingListing as any)?.pricePeriod,
+        description: (editingListing as any)?.description,
+        amenities: editingAmenities,
+        workingDays: (editingListing as any)?.workingDays,
+        workingHours: (editingListing as any)?.workingHours,
+        availabilityCount: (editingListing as any)?.availabilityCount,
+        userId: (editingListing as any)?.owner?.id ?? (editingListing as any)?.userId ?? undefined,
       });
 
       // then if there are image changes, submit them
@@ -593,8 +604,8 @@ export default function AdminSettingsPage() {
 
                     {/* Edit Listing Modal */}
                     {editingListing && (
-                      <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4">
-                        <div className="bg-white rounded-lg p-6 max-w-2xl w-full">
+                      <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
+                        <div className="bg-white rounded-lg p-6 max-w-2xl w-full max-h-[calc(100vh-4rem)] overflow-y-auto">
                           <h3 className="text-lg font-bold mb-4">Edit Listing</h3>
                           <div className="space-y-4">
                             <div>
@@ -690,6 +701,64 @@ export default function AdminSettingsPage() {
                                   <span className="text-sm">Available</span>
                                 </div>
                               </div>
+                            </div>
+
+                            <div>
+                              <label className="block text-sm font-medium mb-1">Description</label>
+                              <textarea
+                                value={(editingListing as any)?.description || ""}
+                                onChange={(e) => setEditingListing({ ...(editingListing as any), description: e.target.value })}
+                                className="w-full p-2 border rounded"
+                                rows={4}
+                              />
+                            </div>
+
+                            <div>
+                              <label className="block text-sm font-medium mb-1">Amenities</label>
+                              <div className="flex gap-2 mb-2 flex-wrap">
+                                {editingAmenities.map((a, i) => (
+                                  <span key={i} className="px-2 py-1 bg-gray-100 text-sm rounded flex items-center gap-2">
+                                    {a}
+                                    <button type="button" onClick={() => setEditingAmenities(prev => prev.filter((_, idx) => idx !== i))} className="text-xs text-red-500">×</button>
+                                  </span>
+                                ))}
+                              </div>
+                              <input value={amenityInputEdit} onChange={(e) => setAmenityInputEdit(e.target.value)} onKeyDown={(e) => {
+                                if (e.key === 'Enter' || e.key === ',') {
+                                  e.preventDefault();
+                                  const val = amenityInputEdit.trim().replace(/,$/, '');
+                                  if (val) {
+                                    setEditingAmenities(prev => Array.from(new Set([...prev, val])));
+                                    setAmenityInputEdit('');
+                                  }
+                                }
+                              }} placeholder="Type an amenity and press Enter or comma" className="w-full p-2 border rounded" />
+                            </div>
+
+                            <div className="grid grid-cols-2 gap-3">
+                              <div>
+                                <label className="block text-sm font-medium mb-1">Working Days</label>
+                                <input type="text" value={(editingListing as any)?.workingDays || ""} onChange={(e) => setEditingListing({ ...(editingListing as any), workingDays: e.target.value })} className="w-full p-2 border rounded" />
+                              </div>
+                              <div>
+                                <label className="block text-sm font-medium mb-1">Working Hours</label>
+                                <input type="text" value={(editingListing as any)?.workingHours || ""} onChange={(e) => setEditingListing({ ...(editingListing as any), workingHours: e.target.value })} className="w-full p-2 border rounded" />
+                              </div>
+                            </div>
+
+                            <div>
+                              <label className="block text-sm font-medium mb-1">Availability Count</label>
+                              <input type="number" value={(editingListing as any)?.availabilityCount ?? 1} onChange={(e) => setEditingListing({ ...(editingListing as any), availabilityCount: parseInt(e.target.value || '0') })} className="w-full p-2 border rounded" />
+                            </div>
+
+                            <div>
+                              <label className="block text-sm font-medium mb-1">Owner</label>
+                              <select value={(editingListing as any)?.owner?.id ?? (editingListing as any)?.userId ?? ""} onChange={(e) => setEditingListing({ ...(editingListing as any), owner: users.find(u => u.id === e.target.value) ?? null })} className="w-full p-2 border rounded">
+                                <option value="">(Unassigned)</option>
+                                {users.filter(u => u.role === 'LANDLORD' || u.role === 'ADMIN').map(u => (
+                                  <option key={u.id} value={u.id}>{u.email} — {u.role}</option>
+                                ))}
+                              </select>
                             </div>
 
                             <div>
@@ -997,8 +1066,8 @@ export default function AdminSettingsPage() {
 
               {/* Edit Category Modal */}
               {editingCategory && (
-                <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4">
-                  <div className="bg-white rounded-lg p-6 max-w-2xl w-full">
+                <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
+                  <div className="bg-white rounded-lg p-6 max-w-2xl w-full max-h-[calc(100vh-4rem)] overflow-y-auto">
                     <h3 className="text-lg font-bold mb-4">Edit Category</h3>
                     <form
                       onSubmit={(e) => {

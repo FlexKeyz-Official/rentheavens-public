@@ -146,11 +146,24 @@ export async function GET(req: NextRequest) {
           console.error("Error reading listing images:", e);
         }
 
+        // Build images array: prefer filesystem/R2 discovered images. If none, fall back to DB `images` array.
+        let finalImages: string[] = [];
+        // if primary is present on record, normalize
         const primary = (l as any).image || "/placeholder.jpg";
-        const primaryUrl = primary.startsWith("http") ? primary : `${reqOrigin}${primary}`;
-        // If the primary image is a full URL (e.g., uploaded to R2), include it in images
-        const images = primary.startsWith("http") ? [primaryUrl] : [];
-        return { ...l, images, image: primaryUrl };
+        const primaryUrl = primary && String(primary).startsWith("http") ? String(primary) : `${reqOrigin}${primary}`;
+
+        // If we have primary that is a full URL, include it in images unless filesystem/R2 provided others
+        if (primary && String(primary).startsWith("http")) finalImages.push(primaryUrl);
+
+        // If the record includes a DB-stored images array, use those as fallback (normalize to absolute URLs)
+        if ((!finalImages || finalImages.length === 0) && Array.isArray((l as any).images) && (l as any).images.length > 0) {
+          finalImages = (l as any).images.map((src: string) => (src.startsWith('http') ? src : `${reqOrigin}${src}`));
+        }
+
+        // Ensure at least primary exists
+        if (finalImages.length === 0) finalImages = [primaryUrl];
+
+        return { ...l, images: finalImages, image: finalImages[0] };
       })
     );
 

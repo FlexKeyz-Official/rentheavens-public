@@ -400,6 +400,11 @@ export default function DashboardAdminPage() {
                 className="w-full p-2 border rounded"
               />
 
+              <div>
+                <label className="block text-sm font-medium mb-1">About this property (description)</label>
+                <textarea name="description" placeholder="Write a short description for the listing" className="w-full p-2 border rounded" />
+              </div>
+
               {/* Amenities tag input */}
               <div>
                 <label className="block text-sm font-medium mb-1">Amenities</label>
