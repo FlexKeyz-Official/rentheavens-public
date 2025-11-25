@@ -24,6 +24,8 @@ interface Listing {
   image?: string;
   // optional helper used by admin image handling
   imagesFolder?: string | null;
+  availabilityCount?: number;
+  owner?: { id?: string; email?: string; role?: string } | null;
 }
 
 function mapPricePeriod(period?: string) {
@@ -56,6 +58,8 @@ export default function AdminListingsPage() {
   const [addedFilesForEdit, setAddedFilesForEdit] = useState<File[]>([]);
   const [addedPreviewsForEdit, setAddedPreviewsForEdit] = useState<string[]>([]);
   const [categories, setCategories] = useState<{ id: string; name: string }[]>([]);
+  const [owners, setOwners] = useState<{ id: string; email: string; role: string }[]>([]);
+  const [ownerFilter, setOwnerFilter] = useState("");
 
   const fetchListings = async (status: string) => {
     setLoading(true);
@@ -85,7 +89,7 @@ export default function AdminListingsPage() {
 
   const openEdit = async (id: string) => {
     try {
-      const res = await fetch(`/api/listings/${id}`);
+      const res = await fetch(`/api/admin/listings/${id}`);
       if (!res.ok) return alert('Failed to load listing');
       const data = await res.json();
       const listing = data.listing;
@@ -93,6 +97,17 @@ export default function AdminListingsPage() {
         ...listing,
         categoryId: listing?.category?.id ?? listing?.categoryId ?? null,
       } as Listing);
+      // load owners (admins + landlords) for owner selection
+      try {
+        const ru = await fetch('/api/admin/users');
+        if (ru.ok) {
+          const ud = await ru.json();
+          const filtered = (ud.users || []).filter((u: any) => u.role === 'LANDLORD' || u.role === 'ADMIN');
+          setOwners(filtered.map((u: any) => ({ id: u.id, email: u.email, role: u.role })));
+        }
+      } catch (e) {
+        console.warn('Failed to load owners', e);
+      }
       setRemovedImages([]);
       setAddedFilesForEdit([]);
       setAddedPreviewsForEdit([]);
@@ -112,7 +127,15 @@ export default function AdminListingsPage() {
   const saveListingEdits = async (id: string) => {
     if (!editingListing) return;
     try {
-      const { images, image, imagesFolder, ...payload } = editingListing as any;
+      const { images, image, imagesFolder, owner, ...payload } = editingListing as any;
+      // Include availabilityCount explicitly if present
+      if (typeof (editingListing as any).availabilityCount === 'number') {
+        payload.availabilityCount = (editingListing as any).availabilityCount;
+      }
+      // If owner selected, send userId for server-side connect
+      if (owner && typeof owner.id === 'string' && owner.id) {
+        payload.userId = owner.id;
+      }
       const headers = getAuthHeaders();
       const res = await fetch(`/api/admin/listings/${id}`, {
         method: 'PATCH',
@@ -276,8 +299,25 @@ export default function AdminListingsPage() {
               </div>
               {/* Amenities */}
               <div>
-                <label className="block text-sm font-medium mb-1">Amenities (comma-separated)</label>
-                <input type="text" value={(editingListing.amenities || []).join(', ')} onChange={(e) => setEditingListing({ ...editingListing, amenities: e.target.value.split(',').map(a => a.trim()) })} className="w-full p-2 border rounded" />
+                <label className="block text-sm font-medium mb-1">Amenities</label>
+                <div className="flex gap-2 mb-2 flex-wrap">
+                  {(editingListing.amenities || []).map((a: string, i: number) => (
+                    <span key={i} className="px-2 py-1 bg-gray-100 text-sm rounded flex items-center gap-2">
+                      {a}
+                      <button type="button" onClick={() => setEditingListing({ ...editingListing, amenities: (editingListing.amenities || []).filter((_: any, idx: number) => idx !== i) })} className="text-xs text-red-500">×</button>
+                    </span>
+                  ))}
+                </div>
+                <input placeholder="Add amenity and press Enter" onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ',') {
+                    e.preventDefault();
+                    const val = (e.currentTarget as HTMLInputElement).value.trim().replace(/,$/, '');
+                    if (val) {
+                      setEditingListing({ ...editingListing, amenities: Array.from(new Set([...(editingListing.amenities || []), val])) });
+                      (e.currentTarget as HTMLInputElement).value = '';
+                    }
+                  }
+                }} className="w-full p-2 border rounded" />
               </div>
               {/* Working Days */}
               <div>
@@ -288,6 +328,20 @@ export default function AdminListingsPage() {
               <div>
                 <label className="block text-sm font-medium mb-1">Working Hours</label>
                 <input type="text" value={editingListing.workingHours || ''} onChange={(e) => setEditingListing({ ...editingListing, workingHours: e.target.value })} className="w-full p-2 border rounded" />
+              </div>
+              {/* Availability Count */}
+              <div>
+                <label className="block text-sm font-medium mb-1">Availability (count)</label>
+                <input type="number" value={(editingListing as any).availabilityCount ?? 1} onChange={(e) => setEditingListing({ ...editingListing, availabilityCount: parseInt(e.target.value || '0') })} className="w-full p-2 border rounded" min={0} />
+              </div>
+              {/* Owner searchable select */}
+              <div>
+                <label className="block text-sm font-medium mb-1">Owner (landlord/admin)</label>
+                <input value={ownerFilter} onChange={(e) => setOwnerFilter(e.target.value)} placeholder="Filter owners by email" className="w-full p-2 border rounded mb-2" />
+                <select value={(editingListing as any).owner?.id || ''} onChange={(e) => setEditingListing({ ...editingListing, owner: { id: e.target.value, email: owners.find(o=>o.id===e.target.value)?.email } })} className="w-full p-2 border rounded">
+                  <option value="">(Unassigned)</option>
+                  {owners.filter(o => o.email.toLowerCase().includes(ownerFilter.toLowerCase())).map(o => (<option key={o.id} value={o.id}>{o.email} — {o.role}</option>))}
+                </select>
               </div>
               {/* Images */}
               <div>

@@ -223,20 +223,16 @@ export default function ListingPage() {
               </div>
             </div>
 
-            {(listing.workingDays || listing.workingHours) && (
-              <div className="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-4">
-                {listing.workingDays && <div className="text-gray-700"><span className="font-semibold">Working Days:</span> {listing.workingDays}</div>}
-                {listing.workingHours && <div className="text-gray-700"><span className="font-semibold">Working Hours:</span> {listing.workingHours}</div>}
-              </div>
-            )}
+            <div className="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div className="text-gray-700"><span className="font-semibold">Working Days:</span> {listing.workingDays || 'Not specified'}</div>
+              <div className="text-gray-700"><span className="font-semibold">Working Hours:</span> {listing.workingHours || 'Not specified'}</div>
+            </div>
           </div>
 
-          {listing.description && (
-            <div className="prose max-w-none">
-              <h2 className="text-xl font-semibold text-gray-900 mb-4">About this property</h2>
-              <p className="text-gray-700">{listing.description}</p>
-            </div>
-          )}
+          <div className="prose max-w-none">
+            <h2 className="text-xl font-semibold text-gray-900 mb-4">About this property</h2>
+            <p className="text-gray-700">{listing.description || 'No description provided for this listing.'}</p>
+          </div>
 
           {listing.mapUrl && (
             <div className="border-t pt-6">
@@ -247,16 +243,18 @@ export default function ListingPage() {
             </div>
           )}
 
-          {listing.amenities && listing.amenities.length > 0 && (
-            <div className="border-t pt-6">
-              <h2 className="text-xl font-semibold text-gray-900 mb-4">Amenities</h2>
+          <div className="border-t pt-6">
+            <h2 className="text-xl font-semibold text-gray-900 mb-4">Amenities</h2>
+            {listing.amenities && listing.amenities.length > 0 ? (
               <ul className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
                 {listing.amenities.map((amenity) => (
                   <li key={amenity} className="flex items-center gap-2"><span>✓</span><span>{amenity}</span></li>
                 ))}
               </ul>
-            </div>
-          )}
+            ) : (
+              <p className="text-gray-600">No amenities listed for this property.</p>
+            )}
+          </div>
 
           <div className="border-t pt-6">
             <h2 className="text-xl font-semibold text-gray-900 mb-4">Contact Information</h2>

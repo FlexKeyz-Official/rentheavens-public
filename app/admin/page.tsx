@@ -28,9 +28,12 @@ export default function DashboardAdminPage() {
   const [selCity, setSelCity] = useState("");
   const [selTown, setSelTown] = useState("");
   const [pricePeriod, setPricePeriod] = useState("PER_MONTH");
-  const [availability, setAvailability] = useState(true);
+  const [availabilityCount, setAvailabilityCount] = useState<number>(1);
   const [selCategory, setSelCategory] = useState<string | null>(null);
   const [mapUrl, setMapUrl] = useState<string>("");
+  const [owners, setOwners] = useState<{ id: string; email: string; role: string }[]>([]);
+  const [createAmenities, setCreateAmenities] = useState<string[]>([]);
+  const [amenityInput, setAmenityInput] = useState("");
 
   // load existing locations on mount
   useEffect(() => {
@@ -63,6 +66,18 @@ export default function DashboardAdminPage() {
         setCategories(data.categories || []);
       } catch (e) {
         console.error('Failed to load categories', e);
+      }
+    })();
+    // load owners for create form (admins + landlords)
+    (async () => {
+      try {
+        const r = await fetch('/api/admin/users');
+        if (!r.ok) return;
+        const d = await r.json();
+        const filtered = (d.users || []).filter((u: any) => u.role === 'LANDLORD' || u.role === 'ADMIN');
+        setOwners(filtered.map((u: any) => ({ id: u.id, email: u.email, role: u.role })));
+      } catch (e) {
+        console.warn('Failed to load owners for create form', e);
       }
     })();
   }, []);
@@ -133,7 +148,10 @@ export default function DashboardAdminPage() {
   fd.append("city", selCity);
   fd.append("town", selTown);
   fd.append("pricePeriod", pricePeriod);
-  fd.append("availability", availability ? "true" : "false");
+  fd.append("availabilityCount", String(availabilityCount));
+  if (createAmenities && createAmenities.length > 0) {
+    fd.append('amenities', JSON.stringify(createAmenities));
+  }
   const workingDaysVal = (form.elements.namedItem("workingDays") as HTMLInputElement)?.value;
   const workingHoursVal = (form.elements.namedItem("workingHours") as HTMLInputElement)?.value;
   if (workingDaysVal) fd.append("workingDays", workingDaysVal);
@@ -368,12 +386,11 @@ export default function DashboardAdminPage() {
                   <option value="DAILY">Daily</option>
                 </select>
               </div>
-              <input
-                name="owner"
-                placeholder="Owner"
-                className="w-full p-2 border rounded"
-                required
-              />
+              <input list="create-owners-list" name="owner" placeholder="Type owner email (optional)" className="w-full p-2 border rounded" />
+              <datalist id="create-owners-list">
+                <option value="" key="unassigned">(Unassigned)</option>
+                {owners.map(o => (<option key={o.id} value={o.email}>{o.email} — {o.role}</option>))}
+              </datalist>
 
               <input
                 name="mapUrl"
@@ -382,6 +399,29 @@ export default function DashboardAdminPage() {
                 onChange={(e) => setMapUrl(e.target.value)}
                 className="w-full p-2 border rounded"
               />
+
+              {/* Amenities tag input */}
+              <div>
+                <label className="block text-sm font-medium mb-1">Amenities</label>
+                <div className="flex gap-2 mb-2 flex-wrap">
+                  {createAmenities.map((a, i) => (
+                    <span key={i} className="px-2 py-1 bg-gray-100 text-sm rounded flex items-center gap-2">
+                      {a}
+                      <button type="button" onClick={() => setCreateAmenities(prev => prev.filter((_, idx) => idx !== i))} className="text-xs text-red-500">×</button>
+                    </span>
+                  ))}
+                </div>
+                <input value={amenityInput} onChange={(e) => setAmenityInput(e.target.value)} onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ',') {
+                    e.preventDefault();
+                    const val = amenityInput.trim().replace(/,$/, '');
+                    if (val) {
+                      setCreateAmenities(prev => Array.from(new Set([...prev, val])));
+                      setAmenityInput('');
+                    }
+                  }
+                }} placeholder="Type an amenity and press Enter or comma" className="w-full p-2 border rounded" />
+              </div>
 
               <div>
                 <label className="block text-sm font-medium mb-1">Category</label>
@@ -543,11 +583,9 @@ export default function DashboardAdminPage() {
                 )}
               </div>
 
-                <div className="flex items-center gap-3">
-                  <label className="flex items-center gap-2">
-                    <input type="checkbox" name="availability" checked={availability} onChange={(e) => setAvailability(e.target.checked)} />
-                    <span className="text-sm">Available</span>
-                  </label>
+                <div>
+                  <label className="block text-sm font-medium mb-1">Availability (count)</label>
+                  <input type="number" name="availabilityCount" min={0} value={availabilityCount} onChange={(e) => setAvailabilityCount(parseInt(e.target.value || '0'))} className="w-full p-2 border rounded" />
                 </div>
 
               <div className="flex justify-end gap-2 mt-4">

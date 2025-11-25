@@ -113,12 +113,22 @@ model RentHeavenUnit {
   title        String
   price        Float
   pricePeriod  PricePeriod  @default(PER_MONTH)
+  // Number of concurrent reservations/units available for this listing.
+  // Replaces simple boolean availability with a count so listings can be
+  // reserved by multiple clients until stock depletes. Defaults to 1.
+  availabilityCount Int         @default(1)
+  // Backwards-compatible boolean flag retained for places that still use it.
   availability Boolean       @default(true)
   mapUrl       String?
   locationId   String?
   location     Location?     @relation(fields: [locationId], references: [id])
   image        String?
   isPopular    Boolean       @default(false)
+  // List of amenities as a string array (e.g., ["WiFi","Parking"]).
+  // Stored as a Postgres text array.
+  amenities    String[]      @default([])
+  // Stored URLs for all uploaded images for this listing
+  images       String[]      @default([])
   categoryId   String?
   category     Category?     @relation(fields: [categoryId], references: [id])
   status       ListingStatus @default(PENDING)

@@ -69,8 +69,35 @@ export async function POST(req: Request) {
   const location = formData.get("location")?.toString() || "";
     const mapUrl = formData.get("mapUrl")?.toString() || null;
   const pricePeriod = formData.get("pricePeriod")?.toString() || "PER_MONTH";
-  const availabilityRaw = formData.get("availability")?.toString();
-  const availability = availabilityRaw === undefined || availabilityRaw === null ? true : (availabilityRaw === "true" || availabilityRaw === "on");
+    // amenities may be passed as JSON string or comma-separated
+    const amenitiesRaw = formData.get('amenities')?.toString();
+    let amenities: string[] | undefined = undefined;
+    if (typeof amenitiesRaw === 'string' && amenitiesRaw.trim() !== '') {
+      try {
+        if (amenitiesRaw.trim().startsWith('[')) {
+          amenities = JSON.parse(amenitiesRaw);
+        } else {
+          amenities = amenitiesRaw.split(',').map(s => s.trim()).filter(Boolean);
+        }
+      } catch (e) {
+        amenities = amenitiesRaw.split(',').map(s => s.trim()).filter(Boolean);
+      }
+    }
+  // Support numeric availabilityCount (preferred) or legacy boolean availability
+  const availabilityCountRaw = formData.get("availabilityCount")?.toString();
+  let availability = true;
+  let availabilityCount: number | undefined = undefined;
+  if (typeof availabilityCountRaw === 'string' && availabilityCountRaw !== '') {
+    const parsed = parseInt(availabilityCountRaw, 10);
+    if (!isNaN(parsed)) {
+      availabilityCount = parsed;
+      availability = parsed > 0;
+    }
+  } else {
+    const availabilityRaw = formData.get("availability")?.toString();
+    availability = availabilityRaw === undefined || availabilityRaw === null ? true : (availabilityRaw === "true" || availabilityRaw === "on");
+    availabilityCount = availability ? 1 : 0;
+  }
 
     if (!title || !price || !location) {
       return NextResponse.json({ error: "Missing required fields" }, { status: 400 });
@@ -110,19 +137,40 @@ export async function POST(req: Request) {
       }
     }
 
+    // Allow admin to optionally set owner (owner id or owner email passed as `owner` or `ownerId`)
+    let targetUserId = userId;
+    const ownerIdFromForm = formData.get('ownerId')?.toString() || formData.get('userId')?.toString();
+    const ownerEmailFromForm = formData.get('owner')?.toString();
+    if (isAdmin) {
+      if (ownerIdFromForm) {
+        // validate owner exists and is LANDLORD or ADMIN
+        const cand = await prisma.user.findUnique({ where: { id: ownerIdFromForm } });
+        if (cand && (cand.role === 'LANDLORD' || cand.role === 'ADMIN')) {
+          targetUserId = cand.id;
+        }
+      } else if (ownerEmailFromForm) {
+        const cand = await prisma.user.findFirst({ where: { email: ownerEmailFromForm } });
+        if (cand && (cand.role === 'LANDLORD' || cand.role === 'ADMIN')) {
+          targetUserId = cand.id;
+        }
+      }
+    }
+
     // Use a typed-escape here because the Prisma schema may differ between dev and prod
-    const listing = await (prisma as any).rentHeavenUnit.create({
-      data: {
-        title: title.trim(),
-        price: parseFloat(price as string),
-        pricePeriod: (pricePeriod as any) || undefined,
-        availability,
-        locationId: resolvedLocationId,
-        mapUrl: mapUrl || null,
-        userId,
-        status: isAdmin ? 'APPROVED' : 'PENDING', // Auto-approve if admin
-      },
-    });
+    const createData: Record<string, any> = {
+      title: title.trim(),
+      price: parseFloat(price as string),
+      pricePeriod: (pricePeriod as any) || undefined,
+      availability,
+      locationId: resolvedLocationId,
+      mapUrl: mapUrl || null,
+      userId: targetUserId,
+      status: isAdmin ? 'APPROVED' : 'PENDING', // Auto-approve if admin
+    };
+    if (typeof availabilityCount === 'number') createData.availabilityCount = availabilityCount;
+    if (amenities && Array.isArray(amenities)) createData.amenities = amenities;
+
+    const listing = await (prisma as any).rentHeavenUnit.create({ data: createData });
 
     // Prepare target folder: public/listings/<slug>-<id>
     const slug = slugify(title as string) || `listing-${listing.id}`;
@@ -222,10 +270,15 @@ export async function POST(req: Request) {
       }
     }
 
-    // If we saved at least one file, set primary image to the first
+    // If we saved files, set primary image and persist all images to DB
     if (savedFiles.length > 0) {
-      await prisma.rentHeavenUnit.update({ where: { id: listing.id }, data: { image: savedFiles[0] } });
-      (listing as any).image = savedFiles[0];
+      try {
+        await prisma.rentHeavenUnit.update({ where: { id: listing.id }, data: { image: savedFiles[0], images: savedFiles } });
+      } catch (e) {
+        console.warn('Failed to persist images array to DB, continuing:', e);
+        // still set listing.image for response
+        (listing as any).image = savedFiles[0];
+      }
     }
 
     // Return listing plus images array

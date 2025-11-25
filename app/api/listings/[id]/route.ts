@@ -96,6 +96,11 @@ export async function GET(
       console.warn("Failed to read listing images:", imgErr);
     }
 
+    // Fallback: if filesystem/R2 produced no images, but the DB has images array, use it
+    if ((!images || images.length === 0) && Array.isArray(listing.images) && listing.images.length > 0) {
+      images = listing.images as string[];
+    }
+
     const locationStr = listing.location
       ? `${listing.location.country}, ${listing.location.city}, ${listing.location.town}`
       : listing.locationId ?? "Unknown";

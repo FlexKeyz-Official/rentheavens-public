@@ -7,6 +7,67 @@ import { S3Client, ListObjectsV2Command, DeleteObjectsCommand } from "@aws-sdk/c
 
 export const runtime = "nodejs";
 
+// GET: Admin fetch listing (detailed) including owner id and admin-editable fields
+export async function GET(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+  try {
+    verifyAdmin(req);
+    const { id } = await params;
+    const listing = await prisma.rentHeavenUnit.findUnique({
+      where: { id },
+      include: {
+        owner: { select: { id: true, email: true, role: true, firstName: true, lastName: true } },
+        location: true,
+        category: true,
+      },
+    });
+    if (!listing) return NextResponse.json({ error: 'Not found' }, { status: 404 });
+
+    const loc = listing.location
+      ? `${listing.location.country}, ${listing.location.city}, ${listing.location.town}`
+      : listing.locationId ?? 'Unknown';
+
+    // Try to read images from filesystem as public route does; fallback to DB images
+    let images: string[] = [];
+    try {
+      const slug = slugify(listing.title);
+      const folder = `${slug}-${listing.id}`;
+      const dir = path.join(process.cwd(), "public/listings", folder);
+      if (fs.existsSync(dir)) {
+        const files = fs.readdirSync(dir).filter(Boolean);
+        images = files.map((f) => `/listings/${folder}/${f}`);
+      }
+    } catch (e) {
+      // ignore
+    }
+    if ((!images || images.length === 0) && Array.isArray((listing as any).images) && (listing as any).images.length > 0) {
+      images = (listing as any).images as string[];
+    }
+
+    return NextResponse.json({ listing: {
+      id: listing.id,
+      title: listing.title,
+      price: listing.price,
+      pricePeriod: listing.pricePeriod,
+      availability: listing.availability,
+      availabilityCount: (listing as any).availabilityCount ?? 1,
+      mapUrl: listing.mapUrl,
+      status: listing.status,
+      description: listing.description,
+      amenities: listing.amenities,
+      workingDays: listing.workingDays,
+      workingHours: listing.workingHours,
+      image: listing.image,
+      images,
+      location: loc,
+      owner: listing.owner ? { id: listing.owner.id, email: listing.owner.email, role: listing.owner.role } : null,
+      category: listing.category ? { id: listing.category.id, name: listing.category.name } : null,
+    } });
+  } catch (err: any) {
+    console.error('GET admin listing error', err);
+    return NextResponse.json({ error: err.message || 'Failed' }, { status: 500 });
+  }
+}
+
 const S3_BUCKET = process.env.AWS_S3_BUCKET || process.env.S3_BUCKET || "";
 const S3_REGION = process.env.AWS_REGION || process.env.S3_REGION || "";
 const S3_KEY = process.env.AWS_ACCESS_KEY_ID || process.env.S3_ACCESS_KEY_ID || "";
@@ -108,19 +169,35 @@ export async function PATCH(
       validUpdates.category = { connect: { id: updates.categoryId } };
     }
 
+    // Amenities update (optional) - accept array or comma-separated string
+    if (updates.amenities) {
+      if (Array.isArray(updates.amenities)) {
+        validUpdates.amenities = updates.amenities.map((a: any) => String(a).trim()).filter(Boolean);
+      } else if (typeof updates.amenities === 'string') {
+        validUpdates.amenities = updates.amenities.split(',').map((s: string) => s.trim()).filter(Boolean);
+      }
+    }
+
     // Landlord assignment (optional)
     if (updates.userId && typeof updates.userId === "string") {
       // Verify the new owner is a landlord
       const newOwner = await prisma.user.findUnique({
         where: { id: updates.userId },
       });
-      if (!newOwner || newOwner.role !== "LANDLORD") {
+      if (!newOwner || (newOwner.role !== "LANDLORD" && newOwner.role !== "ADMIN")) {
         return NextResponse.json(
           { error: "Selected user is not a landlord" },
           { status: 400 }
         );
       }
       validUpdates.owner = { connect: { id: updates.userId } };
+    }
+
+    // Numeric availability count (optional)
+    if (typeof updates.availabilityCount === 'number') {
+      validUpdates.availabilityCount = updates.availabilityCount;
+      // keep boolean availability in sync
+      validUpdates.availability = updates.availabilityCount > 0;
     }
 
     if (Object.keys(validUpdates).length === 0) {

@@ -34,6 +34,11 @@ export default function DashboardLayoutAdmin({ children }: Props) {
       label: "Assign Landlord",
       icon: Users,
     },
+      {
+        href: "/admin/reservations",
+        label: "Reservations",
+        icon: Users,
+      },
     {
       href: "/admin/approvals",
       label: "Approvals",

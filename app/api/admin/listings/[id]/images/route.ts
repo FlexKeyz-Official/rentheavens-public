@@ -138,8 +138,23 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
 
     // Persist primary image path if changed
     try {
-      if (primaryImage !== listing.image) {
-        await prisma.rentHeavenUnit.update({ where: { id }, data: { image: primaryImage } as any });
+      // After adding/removing files, recompute the images list from uploadDir
+      let finalImages: string[] = [];
+      try {
+        if (fs.existsSync(uploadDir)) {
+          const files = fs.readdirSync(uploadDir).filter(Boolean);
+          finalImages = files.map((f) => `/listings/${folder}/${f}`);
+        }
+      } catch (e) {
+        console.warn('Failed to read uploadDir for images list', e);
+      }
+
+      const updateData: any = {};
+      if (primaryImage !== listing.image) updateData.image = primaryImage;
+      if (finalImages.length > 0) updateData.images = finalImages;
+
+      if (Object.keys(updateData).length > 0) {
+        await prisma.rentHeavenUnit.update({ where: { id }, data: updateData });
       }
     } catch (e) {
       console.warn('Failed to update listing.primary image in DB', e);

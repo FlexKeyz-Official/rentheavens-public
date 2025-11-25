@@ -65,8 +65,12 @@ export async function GET(req: NextRequest) {
     // Try to get listings from DB, but handle unreachable DB gracefully
     let listings: RentHeavenUnit[] = [];
     try {
+      const baseWhere: any = { status: "APPROVED" };
+      // Only show listings that are available either by boolean or by positive availabilityCount
+      baseWhere.AND = [{ OR: [{ availability: true }, { availabilityCount: { gt: 0 } }] }];
+      if (categoryId) baseWhere.categoryId = categoryId;
       listings = await prisma.rentHeavenUnit.findMany({
-        where: categoryId ? { categoryId } : { status: "APPROVED" },
+        where: baseWhere,
         orderBy: { createdAt: "desc" },
         include: { location: true },
       });
