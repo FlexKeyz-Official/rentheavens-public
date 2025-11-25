@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
+import type { Prisma } from "@prisma/client";
 
 export async function POST(req: Request) {
   try {
@@ -19,7 +20,7 @@ export async function POST(req: Request) {
     }
 
     // Create reservation and decrement availability in a transaction to avoid race conditions
-    const resv = await prisma.$transaction(async (tx) => {
+    const resv = await prisma.$transaction(async (tx: Prisma.TransactionClient) => {
       const created = await tx.reservation.create({
         data: {
           listingId,
