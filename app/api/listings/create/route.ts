@@ -174,7 +174,7 @@ export async function POST(req: Request) {
       status: isAdmin ? 'APPROVED' : 'PENDING', // Auto-approve if admin
     };
     if (descriptionVal) createData.description = descriptionVal.trim();
-    if (categoryIdVal) createData.category = { connect: { id: categoryIdVal } };
+    if (categoryIdVal) createData.categoryId = categoryIdVal;
     if (workingDaysVal) createData.workingDays = workingDaysVal.trim();
     if (workingHoursVal) createData.workingHours = workingHoursVal.trim();
     if (typeof availabilityCount === 'number') createData.availabilityCount = availabilityCount;

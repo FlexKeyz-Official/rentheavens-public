@@ -149,6 +149,9 @@ export default function DashboardAdminPage() {
   fd.append("town", selTown);
   fd.append("pricePeriod", pricePeriod);
   fd.append("availabilityCount", String(availabilityCount));
+      // Description (about this property)
+  const descVal = (form.elements.namedItem("description") as HTMLTextAreaElement | null)?.value;
+  if (typeof descVal === 'string' && descVal.trim() !== '') fd.append('description', descVal.trim());
   if (createAmenities && createAmenities.length > 0) {
     fd.append('amenities', JSON.stringify(createAmenities));
   }

@@ -317,7 +317,7 @@ export default function SearchHero() {
                 px-4 py-2 rounded-xl
                 bg-white/30 backdrop-blur-xl
                 border border-white/20
-                text-white text-sm shadow
+                text-black text-sm shadow
               "
             >
               <option value="">All categories</option>

@@ -134,6 +134,8 @@ model RentHeavenUnit {
   workingHours String?
   categoryId   String?
   category     Category?     @relation(fields: [categoryId], references: [id])
+  // Human-readable description for the listing (About this property)
+  description  String?
   status       ListingStatus @default(PENDING)
   createdAt    DateTime      @default(now())
 
