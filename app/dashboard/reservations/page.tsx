@@ -1,6 +1,11 @@
 import Link from "next/link";
 import prisma from "@/lib/prisma";
 import { getCurrentUserFromCookie } from "@/lib/auth-server";
+import type { Prisma } from "@prisma/client";
+
+type ReservationWithListing = Prisma.ReservationGetPayload<{
+  include: { listing: { select: { id: true; title: true } } };
+}>;
 
 export default async function MyReservationsPage() {
   const user = await getCurrentUserFromCookie();
@@ -15,7 +20,7 @@ export default async function MyReservationsPage() {
     );
   }
 
-  const reservations = await prisma.reservation.findMany({
+  const reservations: ReservationWithListing[] = await prisma.reservation.findMany({
     where: { email: user.email },
     include: { listing: { select: { id: true, title: true } } },
     orderBy: { createdAt: 'desc' },
@@ -30,7 +35,7 @@ export default async function MyReservationsPage() {
           <p className="text-gray-600">You have no reservations yet.</p>
         ) : (
           <div className="space-y-4">
-            {reservations.map((r) => (
+            {reservations.map((r: ReservationWithListing) => (
               <div key={r.id} className="border rounded p-4 flex items-center justify-between">
                 <div>
                   <div className="font-semibold">{r.listing?.title ?? `Listing ${r.listingId}`}</div>
