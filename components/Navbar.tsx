@@ -216,7 +216,7 @@ export default function Navbar() {
 
           {isLoggedIn && userRole !== "ADMIN" && (
             <Link
-              href="/create"
+              href="/api/applications"
               className="ml-4 px-4 py-2 rounded-md font-medium"
               style={{ background: "linear-gradient(135deg, #ff1b1b 0%, #5a0e75 100%)" }}
             >
