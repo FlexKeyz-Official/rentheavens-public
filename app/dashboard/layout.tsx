@@ -13,12 +13,14 @@ import {
   Bell,
   Menu,
   X,
+  Calendar,
 } from "lucide-react";
 
 const userMenu = [
   { name: "Overview", href: "/dashboard/overview", icon: LayoutDashboard },
   { name: "Messages", href: "/dashboard/messages", icon: MessageSquare },
   { name: "Favorites", href: "/dashboard/favorites", icon: Heart },
+  { name: "Reservations", href: "/dashboard/reservations", icon: Calendar },
   { name: "Applications", href: "/dashboard/applications", icon: FileText },
   { name: "Settings", href: "/dashboard/settings", icon: Settings },
   { name: "Security", href: "/dashboard/security", icon: Shield },
@@ -28,6 +30,7 @@ const userMenu = [
 const landlordMenu = [
   { name: "Overview", href: "/dashboard/overview", icon: LayoutDashboard },
   { name: "Conversations", href: "/dashboard/landlord", icon: MessageSquare },
+  { name: "Reservations", href: "/dashboard/landlord/reservations", icon: Calendar },
   { name: "My Listings", href: "/dashboard/landlord/listings", icon: LayoutDashboard },
   { name: "Notifications", href: "/dashboard/notifications", icon: Bell },
   { name: "Settings", href: "/dashboard/settings", icon: Settings },

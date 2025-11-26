@@ -14,6 +14,7 @@ import {
   Menu,
   X,
 } from "lucide-react";
+import { Calendar } from "lucide-react";
 
 import DashboardHeader from "@/components/dashboard/DashboardHeader";
 
@@ -21,6 +22,7 @@ const menu = [
   { name: "Overview", href: "/dashboard/overview", icon: LayoutDashboard },
   { name: "Messages", href: "/dashboard/messages", icon: MessageSquare },
   { name: "Favorites", href: "/dashboard/favorites", icon: Heart },
+  { name: "Reservations", href: "/dashboard/reservations", icon: Calendar },
   { name: "Applications", href: "/dashboard/applications", icon: FileText },
   { name: "Settings", href: "/dashboard/settings", icon: Settings },
   { name: "Security", href: "/dashboard/security", icon: Shield },
