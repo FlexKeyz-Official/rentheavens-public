@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
+import { verifyToken } from "@/lib/auth";
 import type { Prisma } from "@prisma/client";
 
 export async function POST(req: Request) {
@@ -20,6 +21,19 @@ export async function POST(req: Request) {
     }
 
     // Create reservation and decrement availability in a transaction to avoid race conditions
+    // Try to resolve authenticated user from Authorization header or cookie
+    let token: string | null = null;
+    const authHeader = req.headers.get("authorization") || "";
+    if (authHeader.startsWith("Bearer ")) token = authHeader.replace(/^Bearer\s+/, "");
+    else {
+      const cookieHeader = req.headers.get("cookie") || "";
+      const match = cookieHeader.match(/rh_token=([^;\s]+)/);
+      if (match) token = match[1];
+    }
+
+    const payload = token ? verifyToken(token as string) : null;
+    const authUserId = (payload as any)?.userId || (payload as any)?.id || undefined;
+
     const resv = await prisma.$transaction(async (tx: Prisma.TransactionClient) => {
       const created = await tx.reservation.create({
         data: {
@@ -31,6 +45,7 @@ export async function POST(req: Request) {
           checkOut: checkOut ? new Date(checkOut) : null,
           guests: guests ? Number(guests) : null,
           notes: notes || null,
+          userId: authUserId || undefined,
         },
       });
 

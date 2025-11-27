@@ -21,7 +21,12 @@ export default async function MyReservationsPage() {
   }
 
   const reservations: ReservationWithListing[] = await prisma.reservation.findMany({
-    where: { email: user.email },
+    where: {
+      OR: [
+        { email: user.email },
+        { userId: user.id },
+      ],
+    },
     include: { listing: { select: { id: true, title: true } } },
     orderBy: { createdAt: 'desc' },
   });

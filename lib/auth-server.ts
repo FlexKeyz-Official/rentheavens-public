@@ -9,12 +9,13 @@ export async function getCurrentUserFromCookie() {
   if (!token) return null;
 
   const payload = verifyToken(token as string) as any;
-  if (!payload?.userId) return null;
+  const userId = payload?.userId || payload?.id;
+  if (!userId) return null;
 
-  // Optionally fetch full user record
+  // Optionally fetch full user record (include role for client-side decisions)
   const user = await prisma.user.findUnique({
-    where: { id: payload.userId },
-    select: { id: true, email: true, createdAt: true },
+    where: { id: userId },
+    select: { id: true, email: true, createdAt: true, role: true },
   });
 
   return user;

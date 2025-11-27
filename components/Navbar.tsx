@@ -214,7 +214,7 @@ export default function Navbar() {
             )
           )}
 
-          {isLoggedIn && userRole !== "ADMIN" && (
+          {isLoggedIn && userRole !== "ADMIN" && userRole !== "LANDLORD" && (
             <Link
               href="/dashboard/applications"
               className="ml-4 px-4 py-2 rounded-md font-medium"
@@ -258,7 +258,7 @@ export default function Navbar() {
             )
           )}
 
-          {isLoggedIn && userRole !== "ADMIN" && (
+          {isLoggedIn && userRole !== "ADMIN" && userRole !== "LANDLORD" && (
             <Link
               href="/dashboard/applications"
               className="px-4 py-2 rounded-md font-medium mt-2"

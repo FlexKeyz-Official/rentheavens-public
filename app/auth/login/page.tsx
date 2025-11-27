@@ -78,7 +78,7 @@ export default function LoginPage() {
         if (role === "ADMIN") {
           window.location.href = "/admin";
         } else {
-          window.location.href = "/dashboard";
+          window.location.href = "/";
         }
       } else {
         setError("Failed to determine user role");

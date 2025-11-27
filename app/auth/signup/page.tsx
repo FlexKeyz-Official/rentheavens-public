@@ -42,7 +42,21 @@ export default function SignupPage() {
 
       try { localStorage.setItem("rh_auth", Date.now().toString()); } catch {}
 
-      window.location.href = "/";
+      // Determine role and redirect appropriately (admins -> /admin, others -> /)
+      try {
+        const meRes = await fetch('/api/me', { credentials: 'include' });
+        const meData = await meRes.json();
+        const meUser = meData?.user ?? meData;
+        if (meRes.ok && (meUser?.role || meData?.role)) {
+          const role = meUser?.role ?? meData?.role;
+          if (role === 'ADMIN') window.location.href = '/admin';
+          else window.location.href = '/';
+        } else {
+          window.location.href = '/';
+        }
+      } catch (e) {
+        window.location.href = '/';
+      }
     } catch (err: any) {
       setError(err.message);
     } finally {

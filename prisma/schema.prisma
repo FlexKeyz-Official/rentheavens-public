@@ -106,6 +106,9 @@ model User {
 
   // Applications where the user is the applicant
   landlordApplications LandlordApplication[]
+
+  // --- FIXED: Opposite side of Reservation relation ---
+  reservations Reservation[]
 }
 
 model RentHeavenUnit {
@@ -113,39 +116,38 @@ model RentHeavenUnit {
   title        String
   price        Float
   pricePeriod  PricePeriod  @default(PER_MONTH)
-  // Number of concurrent reservations/units available for this listing.
-  // Replaces simple boolean availability with a count so listings can be
-  // reserved by multiple clients until stock depletes. Defaults to 1.
-  availabilityCount Int         @default(1)
-  // Backwards-compatible boolean flag retained for places that still use it.
+
+  availabilityCount Int       @default(1)
   availability Boolean       @default(true)
+
   mapUrl       String?
   locationId   String?
   location     Location?     @relation(fields: [locationId], references: [id])
+
   image        String?
   isPopular    Boolean       @default(false)
-  // List of amenities as a string array (e.g., ["WiFi","Parking"]).
-  // Stored as a Postgres text array.
+
   amenities    String[]      @default([])
-  // Stored URLs for all uploaded images for this listing
   images       String[]      @default([])
-  // Optional working schedule information for the listing
+
   workingDays  String?
   workingHours String?
+
   categoryId   String?
   category     Category?     @relation(fields: [categoryId], references: [id])
-  // Human-readable description for the listing (About this property)
+
   description  String?
   status       ListingStatus @default(PENDING)
   createdAt    DateTime      @default(now())
 
   userId       String
   owner        User          @relation("UserUnits", fields: [userId], references: [id])
+
   applications Application[] @relation("UnitApplications")
   favorites    Favorite[]    @relation("UnitFavorites")
   chats        Chat[]
 
-  // --- Added reservation relation ---
+  // --- reservation relation ---
   reservations Reservation[]
 }
 
@@ -172,7 +174,6 @@ model Application {
   user User           @relation("UserApplications", fields: [userId], references: [id])
 }
 
-// Categories for grouping listings
 model Category {
   id          String           @id @default(cuid())
   name        String           @unique
@@ -200,7 +201,7 @@ model Chat {
   createdAt     DateTime   @default(now())
   updatedAt     DateTime   @updatedAt
 
-  @@unique([listingId, landlordId, clientId]) // Prevent duplicate chat per listing-client pair
+  @@unique([listingId, landlordId, clientId])
 }
 
 model Message {
@@ -221,7 +222,7 @@ model LandlordApplication {
   applicant     User               @relation(fields: [userId], references: [id])
   userId        String
   status        ApplicationStatus  @default(PENDING)
-  responses     Json               // Stores dropdown responses
+  responses     Json
   reviewedBy    User?              @relation("ReviewedByAdmin", fields: [adminId], references: [id])
   adminId       String?
   createdAt     DateTime           @default(now())
@@ -240,8 +241,6 @@ model Notification {
   createdAt    DateTime      @default(now())
 }
 
-// --- OPTIONAL: Weekly Engagement Tracking ---
-
 model UserEngagement {
   id          String    @id @default(cuid())
   user        User      @relation(fields: [userId], references: [id])
@@ -250,9 +249,10 @@ model UserEngagement {
   createdAt   DateTime  @default(now())
 }
 
-// Reservations made by users/guests for a listing
+// Reservations
 model Reservation {
   id         String    @id @default(cuid())
+
   listing    RentHeavenUnit @relation(fields: [listingId], references: [id])
   listingId  String
 
@@ -266,4 +266,8 @@ model Reservation {
   notes      String?
 
   createdAt  DateTime  @default(now())
+
+  // Optional user relation
+  userId     String?
+  user       User?      @relation(fields: [userId], references: [id])
 }
