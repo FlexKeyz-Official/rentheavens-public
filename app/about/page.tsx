@@ -1,0 +1,33 @@
+import Link from "next/link";
+
+export default function AboutPage() {
+  return (
+    <main className="max-w-4xl mx-auto py-16 px-6">
+      <h1 className="text-3xl font-bold mb-4">About RentHeavens</h1>
+
+      <p className="text-gray-700 mb-4">
+        RentHeavens is on a mission to make finding and booking great homes simple,
+        transparent, and delightful. We connect renters with trusted landlords
+        and property owners, streamlining search, booking and communication.
+      </p>
+
+      <h2 className="text-xl font-semibold mb-2">Founder</h2>
+      <p className="text-gray-700 mb-4">
+        Ishmael Cudjoe is the Founder and CEO of RentHeavens. With a background
+        in product and web engineering, Ishmael built RentHeavens to solve the
+        everyday friction people face when searching for reliable rentals.
+      </p>
+
+      <h2 className="text-xl font-semibold mb-2">Our values</h2>
+      <ul className="list-disc ml-6 text-gray-700 mb-6">
+        <li>Trust & transparency — clear listings and honest communication.</li>
+        <li>Simple experiences — fast search and straightforward booking flows.</li>
+        <li>Community — supporting hosts and renters fairly.</li>
+      </ul>
+
+      <p className="text-sm text-gray-600">
+        Want to work with us or learn more? Visit the <Link href="/contact" className="text-indigo-600 underline">contact page</Link>.
+      </p>
+    </main>
+  );
+}

@@ -688,6 +688,7 @@ export default function AdminSettingsPage() {
                               <div className="flex-1">
                                 <label className="block text-sm font-medium mb-1">Price Period</label>
                                 <select value={(editingListing as any).pricePeriod || "PER_MONTH"} onChange={(e) => setEditingListing({ ...editingListing, pricePeriod: e.target.value })} className="w-full p-2 border rounded">
+                                  <option value="PER_NIGHT">Per night</option>
                                   <option value="PER_MONTH">Per month</option>
                                   <option value="ANNUALLY">Annually</option>
                                   <option value="WEEKLY">Weekly</option>

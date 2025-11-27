@@ -14,6 +14,8 @@ export default function ReservePage() {
   const [checkIn, setCheckIn] = useState("");
   const [checkOut, setCheckOut] = useState("");
   const [guests, setGuests] = useState<number | "">(1);
+  const [durationQty, setDurationQty] = useState<number | "">(1);
+  const [durationUnit, setDurationUnit] = useState<string>("NIGHT");
   const [notes, setNotes] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -27,7 +29,7 @@ export default function ReservePage() {
       const res = await fetch('/api/reservations', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ listingId, name, email, phone, checkIn, checkOut, guests, notes })
+        body: JSON.stringify({ listingId, name, email, phone, checkIn, checkOut, guests, notes, durationQty: durationQty || null, durationUnit })
       });
 
       const data = await res.json();
@@ -62,6 +64,20 @@ export default function ReservePage() {
           <input type="datetime-local" value={checkOut} onChange={(e) => setCheckOut(e.target.value)} className="w-full p-2 border rounded" />
 
           <input type="number" min={1} value={guests as any} onChange={(e) => setGuests(Number(e.target.value) || 1)} className="w-full p-2 border rounded" />
+
+          <div className="flex gap-2">
+            <div className="flex-1">
+              <label className="block text-sm">Duration</label>
+              <div className="flex gap-2">
+                <input type="number" min={1} value={durationQty as any} onChange={(e) => setDurationQty(Number(e.target.value) || 1)} className="w-28 p-2 border rounded" />
+                <select value={durationUnit} onChange={(e) => setDurationUnit(e.target.value)} className="p-2 border rounded">
+                  <option value="NIGHT">Night(s)</option>
+                  <option value="DAY">Day(s)</option>
+                  <option value="WEEK">Week(s)</option>
+                </select>
+              </div>
+            </div>
+          </div>
 
           <textarea placeholder="Notes to the landlord (optional)" value={notes} onChange={(e) => setNotes(e.target.value)} className="w-full p-2 border rounded" />
 

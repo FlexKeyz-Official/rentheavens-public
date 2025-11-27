@@ -6,7 +6,7 @@ import type { Prisma } from "@prisma/client";
 export async function POST(req: Request) {
   try {
     const body = await req.json();
-    const { listingId, name, email, phone, checkIn, checkOut, guests, notes } = body;
+    const { listingId, name, email, phone, checkIn, checkOut, guests, notes, durationQty, durationUnit } = body;
 
     if (!listingId || !name || !email || !checkIn) {
       return NextResponse.json({ error: "Missing required fields" }, { status: 400 });
@@ -45,6 +45,8 @@ export async function POST(req: Request) {
           checkOut: checkOut ? new Date(checkOut) : null,
           guests: guests ? Number(guests) : null,
           notes: notes || null,
+          durationQty: durationQty ? Number(durationQty) : null,
+          durationUnit: durationUnit || null,
           userId: authUserId || undefined,
         },
       });

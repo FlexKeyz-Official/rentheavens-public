@@ -75,6 +75,8 @@ function mapPricePeriod(period?: string) {
     case 'PER_MONTH':
     case 'MONTHLY':
       return 'month';
+    case 'PER_NIGHT':
+      return 'night';
     case 'ANNUALLY':
     case 'YEARLY':
       return 'year';

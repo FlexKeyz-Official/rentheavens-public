@@ -383,6 +383,7 @@ export default function DashboardAdminPage() {
                   onChange={(e) => setPricePeriod(e.target.value)}
                   className="w-full p-2 border rounded"
                 >
+                  <option value="PER_NIGHT">Per night</option>
                   <option value="PER_MONTH">Per month</option>
                   <option value="ANNUALLY">Annually</option>
                   <option value="WEEKLY">Weekly</option>

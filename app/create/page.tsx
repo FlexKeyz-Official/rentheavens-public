@@ -80,6 +80,7 @@ export default function CreateListingPage() {
           />
 
           <select value={pricePeriod} onChange={(e) => setPricePeriod(e.target.value)} className="border rounded-md p-2">
+            <option value="PER_NIGHT">Per night</option>
             <option value="PER_MONTH">Per month</option>
             <option value="ANNUALLY">Annually</option>
             <option value="WEEKLY">Weekly</option>
