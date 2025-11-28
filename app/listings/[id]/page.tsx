@@ -140,7 +140,7 @@ export default function ListingPage() {
         {/* Image Gallery: render mobile stacked version under lg, and desktop grid at lg+ */}
         {/* Mobile / small screens: stacked gallery (same as previous UI) */}
         <div className="mb-6 rounded-lg overflow-hidden bg-white shadow-xl lg:hidden">
-          <div className="p-6">
+          <div className="p-4">
             <div className="rounded-lg overflow-hidden bg-gray-900">
               <div className="aspect-video">
                 {selectedImage ? (
@@ -171,7 +171,7 @@ export default function ListingPage() {
 
         {/* Desktop / large screens: left big image + right thumbnails */}
         <div className="hidden lg:block mb-6 rounded-lg overflow-hidden bg-white shadow-xl">
-          <div className="grid grid-cols-12 gap-4 p-6 items-start">
+          <div className="grid grid-cols-12 gap-4 p-4 items-start">
             <div className="col-span-8">
               <div className="rounded-lg overflow-hidden bg-gray-900 h-96">
                 {selectedImage ? (
@@ -233,7 +233,7 @@ export default function ListingPage() {
 
           <div className="prose max-w-none">
             <h2 className="text-xl font-semibold text-gray-900 mb-4">About this property</h2>
-            <p className="text-gray-700">{listing.description || 'No description provided for this listing.'}</p>
+            <p className="text-gray-700 break-words whitespace-pre-wrap">{listing.description || 'No description provided for this listing.'}</p>
           </div>
 
           {listing.mapUrl && (

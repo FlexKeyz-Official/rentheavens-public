@@ -74,6 +74,8 @@ export default function ReservePage() {
                   <option value="NIGHT">Night(s)</option>
                   <option value="DAY">Day(s)</option>
                   <option value="WEEK">Week(s)</option>
+                  <option value="MONTH">Month(s)</option>
+                  <option value="YEAR">Year(s)</option>
                 </select>
               </div>
             </div>

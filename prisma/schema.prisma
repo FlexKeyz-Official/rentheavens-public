@@ -66,6 +66,8 @@ enum ReservationPeriod {
   NIGHT
   DAY
   WEEK
+  MONTH
+  YEAR
 }
 
 // ------------------------------------
