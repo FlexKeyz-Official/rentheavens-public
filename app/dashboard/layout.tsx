@@ -130,16 +130,6 @@ export default function DashboardLayout({
         </div>
       </aside>
 
-      {/* Mobile menu toggle - single button */}
-      <button
-        style={{ top: 'calc(var(--nav-height, 60px) + 10px)' }}
-        className="fixed left-4 z-40 p-2.5 rounded-lg bg-purple-600 text-white md:hidden
-          hover:bg-purple-700 focus:outline-none focus:ring-2 focus:ring-purple-500 focus:ring-offset-2 shadow-lg"
-        onClick={() => setOpen(true)}
-        aria-label="Open menu"
-      >
-        <Menu size={24} />
-      </button>
 
       {/* Main content wrapper */}
       <div className="flex-1 flex flex-col min-h-screen">

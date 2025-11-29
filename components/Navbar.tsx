@@ -87,20 +87,25 @@ export default function Navbar() {
   const navRef = useRef<HTMLElement | null>(null);
 
   // publish nav height as a CSS variable so pages can offset themselves
-  useEffect(() => {
-    const setNavVar = () => {
-      try {
-        const h = navRef.current?.offsetHeight ?? 60;
-        document.documentElement.style.setProperty("--nav-height", `${h}px`);
-      } catch (e) {
-        // ignore
-      }
-    };
+  const setNavVar = () => {
+    try {
+      const h = navRef.current?.offsetHeight ?? 60;
+      document.documentElement.style.setProperty("--nav-height", `${h}px`);
+    } catch (e) {
+      // ignore
+    }
+  };
 
+  useEffect(() => {
     setNavVar();
     window.addEventListener("resize", setNavVar);
     return () => window.removeEventListener("resize", setNavVar);
   }, []);
+
+  // update nav height whenever the mobile menu toggles or pathname changes
+  useEffect(() => {
+    setNavVar();
+  }, [isOpen, pathname]);
 
   // initial check + listeners for storage changes and route navigation
   useEffect(() => {
@@ -168,7 +173,7 @@ export default function Navbar() {
         }`}
         style={{ background: "linear-gradient(135deg, #0077ff 0%, #80ff72 100%)" }}
       >
-        <div className="max-w-7xl mx-auto px-6 py-3 flex justify-between items-center text-white">
+        <div className="max-w-7xl mx-auto px-6 py-6 flex justify-between items-center text-white">
           <Link href="/" className="font-semibold text-xl tracking-tight">
             Rent Heavens
           </Link>
@@ -185,7 +190,7 @@ export default function Navbar() {
       }`}
       style={{ background: "linear-gradient(135deg, #0077ff 0%, #80ff72 100%)" }}
     >
-      <div className="max-w-7xl mx-auto px-6 py-3 flex justify-between items-center text-white">
+      <div className="max-w-7xl mx-auto px-6 py-6 flex justify-between items-center text-white">
         <Link href="/" className="font-semibold text-xl tracking-tight">
           Rent <span className="bg-pink-500 px-1 pb-1 rounded-md">Heavens</span>
         </Link>
