@@ -225,32 +225,9 @@ export default function Navbar() {
           )}
         </div>
 
-        {/* Mobile menu toggle removed from top bar - moved to the secondary bar below */}
-      </div>
-
-      {/* Secondary (page) bar: sits immediately under the main header and is fixed within this nav */}
-      <div className="w-full border-t border-gray-100">
-        <div className="max-w-7xl mx-auto px-6 py-3 flex items-center justify-between bg-white text-black">
-          <div className="flex items-center gap-4">
-            {/* Purple hamburger placed in secondary bar and controls mobile menu */}
-            <button
-              className="bg-purple-600 p-3 rounded-lg shadow-md text-white focus:outline-none"
-              onClick={() => setIsOpen(!isOpen)}
-              aria-label="Open menu"
-            >
-              {isOpen ? <CloseIcon /> : <MenuIcon />}
-            </button>
-
-            {/* Placeholder area for page heading — content pages may render their own headings; keep minimal here */}
-            <div className="hidden sm:block font-medium">Overview</div>
-          </div>
-
-          {/* Right side icon (profile) kept for visual parity */}
-          <div className="rounded-full bg-gray-100 p-2">
-            <svg className="h-6 w-6 text-gray-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
-              <path strokeLinecap="round" strokeLinejoin="round" d="M5.121 17.804A9 9 0 1118.88 6.196 9 9 0 015.12 17.804z" />
-            </svg>
-          </div>
+        {/* Mobile menu toggle */}
+        <div className="md:hidden text-white" onClick={() => setIsOpen(!isOpen)}>
+          {isOpen ? <CloseIcon /> : <MenuIcon />}
         </div>
       </div>
 
