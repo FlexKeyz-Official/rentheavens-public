@@ -118,20 +118,30 @@ export default function LoginPage() {
             required
           />
 
-          <button
+          <div className="flex items-center justify-between">
+            <button
             disabled={busy}
             className="w-full p-3 rounded bg-blue-600 hover:bg-blue-500"
           >
             {busy ? "Signing in..." : "Login"}
           </button>
+          </div>
         </form>
 
-        <p className="text-center text-sm">
-          New?{" "}
-          <Link href="/auth/signup" className="text-blue-300 ml-1">
-            Create an account
-          </Link>
-        </p>
+        <div className="flex justify-between items-center">
+          <p className="text-sm">
+            New? {" "}
+            <Link href="/auth/signup" className="text-blue-300 ml-1">
+              Create an account
+            </Link>
+          </p>
+
+          <p className="text-sm">
+            <Link href="/auth/forgot" className="text-blue-300">
+              Forgot password?
+            </Link>
+          </p>
+        </div>
       </div>
     </section>
   );

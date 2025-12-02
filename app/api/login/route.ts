@@ -14,8 +14,11 @@ export async function POST(req: Request) {
   try {
     const { email, password } = await req.json();
 
+    // Normalize email to lowercase so login is case-insensitive
+    const normalizedEmail = String(email || "").toLowerCase();
+
     const user = await prisma.user.findUnique({
-      where: { email },
+      where: { email: normalizedEmail },
       select: { id: true, email: true, password: true, role: true },
     });
 
