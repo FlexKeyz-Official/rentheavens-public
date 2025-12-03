@@ -39,7 +39,13 @@ export default function ReservePage() {
         return;
       }
 
-      // navigate to receipt page
+      // If payment info returned, redirect user to payment gateway (Paystack)
+      if (data?.payment?.authorization_url) {
+        window.location.href = data.payment.authorization_url;
+        return;
+      }
+
+      // otherwise navigate to receipt page
       router.push(`/reservations/${data.reservation.id}`);
     } catch (err: any) {
       setError(err.message || 'Failed to create reservation');

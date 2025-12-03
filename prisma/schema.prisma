@@ -70,6 +70,12 @@ enum ReservationPeriod {
   YEAR
 }
 
+enum PaymentStatus {
+  PENDING
+  PAID
+  FAILED
+}
+
 // ------------------------------------
 // MODELS
 // ------------------------------------
@@ -119,6 +125,17 @@ model User {
 
   // --- FIXED: Opposite side of Reservation relation ---
   reservations Reservation[]
+}
+
+model Payment {
+  id            String   @id @default(cuid())
+  reservation   Reservation @relation(fields: [reservationId], references: [id])
+  reservationId String
+  amount        Float
+  currency      String   @default("NGN")
+  reference     String?  @unique
+  status        PaymentStatus @default(PENDING)
+  createdAt     DateTime @default(now())
 }
 
 model RentHeavenUnit {
@@ -278,6 +295,10 @@ model Reservation {
   // Duration booking support
   durationQty Int?
   durationUnit ReservationPeriod?
+
+  // Payment support
+  paid       Boolean   @default(false)
+  payments   Payment[]
 
   createdAt  DateTime  @default(now())
 

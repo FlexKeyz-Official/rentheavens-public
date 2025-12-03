@@ -1,13 +1,33 @@
 import Link from "next/link";
 import PrintControls from "../PrintControls";
+import PayNow from "../PayNow";
+import prisma from '@/lib/prisma';
 
 async function fetchReservation(id: string) {
   if (!id) throw new Error('Missing reservation id');
-  const base = process.env.NEXT_PUBLIC_BASE_URL || `http://localhost:${process.env.PORT || 3000}`;
-  const url = new URL(`/api/reservations/${id}`, base).toString();
-  const res = await fetch(url, { cache: 'no-store' });
-  if (!res.ok) throw new Error('Failed to load reservation');
-  return res.json();
+
+  // Server component — read directly from DB to avoid internal HTTP fetch
+  try {
+    const reservation = await prisma.reservation.findUnique({ where: { id }, include: { listing: true, user: true } });
+    if (!reservation) return { ok: false, status: 404, data: { error: 'Reservation not found' } };
+
+    // Try to fetch payments separately; tolerate missing model/migration
+    let payments: any[] = [];
+    try {
+      if ((prisma as any).payment && typeof (prisma as any).payment.findMany === 'function') {
+        payments = await (prisma as any).payment.findMany({ where: { reservationId: id } });
+      }
+    } catch (e) {
+      console.warn('Could not fetch payments for reservation page (maybe missing model/migration):', (e as any)?.message || e);
+      payments = [];
+    }
+
+    const paid = !!reservation.paid || payments.some((p) => p.status === 'PAID');
+    return { ok: true, status: 200, data: { reservation, paid, payments } };
+  } catch (err) {
+    console.error('fetchReservation DB error:', (err as any)?.message || err);
+    return { ok: false, status: 500, data: { error: 'Failed to load reservation' } };
+  }
 }
 
 export default async function ReservationReceipt({ params }: { params: any }) {
@@ -28,8 +48,43 @@ export default async function ReservationReceipt({ params }: { params: any }) {
     );
   }
 
-  const { reservation } = await fetchReservation(id);
+  const fetchRes = await fetchReservation(id);
+  if (!fetchRes.ok) {
+    // show a helpful message (do not throw) — allow retry/initiate payment
+    const error = fetchRes.data?.error || `Failed to load reservation (status ${fetchRes.status})`;
+    return (
+      <div className="min-h-screen bg-gray-50 py-12 px-4 sm:px-6 lg:px-8">
+        <div className="max-w-2xl mx-auto bg-white p-6 rounded shadow">
+          <h1 className="text-2xl font-bold mb-4">Reservation</h1>
+          <div className="text-red-600 mb-4">{error}</div>
+          <div className="mt-4">
+            <Link href="/" className="text-indigo-600 hover:text-indigo-500">Return home</Link>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  const { reservation, paid } = fetchRes.data;
   const r = reservation;
+
+  // If reservation isn't paid, render a prompt to complete payment
+  if (!paid) {
+    return (
+      <div className="min-h-screen bg-gray-50 py-12 px-4 sm:px-6 lg:px-8">
+        <div className="max-w-2xl mx-auto bg-white p-6 rounded shadow">
+          <h1 className="text-2xl font-bold mb-4">Reservation Pending Payment</h1>
+          <p className="mb-4">This reservation is not yet paid. Complete payment to view the full receipt.</p>
+          <div className="space-y-2">
+            <div><strong>Name:</strong> {r.name}</div>
+            <div><strong>Email:</strong> {r.email}</div>
+            <div><strong>Created:</strong> {new Date(r.createdAt).toLocaleString()}</div>
+          </div>
+          <PayNow reservationId={r.id} />
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-gray-50 py-12 px-4 sm:px-6 lg:px-8">
