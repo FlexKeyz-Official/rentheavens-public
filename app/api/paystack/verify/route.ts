@@ -18,17 +18,28 @@ export async function POST(req: Request) {
     if (!res.ok || !data?.data) return NextResponse.json({ error: "Verification failed" }, { status: 400 });
 
     if (data.data.status === 'success') {
-      // find payment by reference
-      const payment = await prisma.payment.findUnique({ where: { reference } });
-      if (!payment) {
-        // maybe metadata contained reservationId, try update by metadata
-        const reservationId = data.data.metadata?.reservationId;
-        if (reservationId) {
-          await prisma.reservation.update({ where: { id: reservationId }, data: { paid: true } });
+      // find payment by reference (guard if Payment model missing)
+      try {
+        if ((prisma as any).payment && typeof (prisma as any).payment.findUnique === 'function') {
+          const payment = await (prisma as any).payment.findUnique({ where: { reference } });
+          if (!payment) {
+            const reservationId = data.data.metadata?.reservationId;
+            if (reservationId) {
+              try { await prisma.reservation.update({ where: { id: reservationId }, data: { paid: true } }); } catch (e) { console.warn('Failed to mark reservation paid by metadata:', (e as any)?.message || e); }
+            }
+          } else {
+            try { await (prisma as any).payment.update({ where: { id: payment.id }, data: { status: 'PAID' } }); } catch (e) { console.warn('Failed to update payment status:', (e as any)?.message || e); }
+            try { await prisma.reservation.update({ where: { id: payment.reservationId }, data: { paid: true } }); } catch (e) { console.warn('Failed to mark reservation paid by payment.reservationId:', (e as any)?.message || e); }
+          }
+        } else {
+          // Payment model missing — fallback to metadata
+          const reservationId = data.data.metadata?.reservationId;
+          if (reservationId) {
+            try { await prisma.reservation.update({ where: { id: reservationId }, data: { paid: true } }); } catch (e) { console.warn('Failed to mark reservation paid (no Payment model):', (e as any)?.message || e); }
+          }
         }
-      } else {
-        await prisma.payment.update({ where: { id: payment.id }, data: { status: 'PAID' } });
-        await prisma.reservation.update({ where: { id: payment.reservationId }, data: { paid: true } });
+      } catch (e) {
+        console.warn('/api/paystack/verify: DB update error:', (e as any)?.message || e);
       }
 
       return NextResponse.json({ success: true, data: data.data });
@@ -36,7 +47,7 @@ export async function POST(req: Request) {
 
     return NextResponse.json({ error: 'Payment not successful', raw: data }, { status: 400 });
   } catch (err) {
-    console.error('/api/paystack/verify error:', err);
+    console.error('/api/paystack/verify error:', (err as any)?.message || err);
     return NextResponse.json({ error: 'Verification failed' }, { status: 500 });
   }
 }

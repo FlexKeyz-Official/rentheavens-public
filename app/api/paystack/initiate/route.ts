@@ -65,11 +65,27 @@ export async function POST(req: Request) {
       return NextResponse.json({ message: 'Paystack not configured', reservation, payment });
     }
 
+    // Prefer the request origin (for local testing) when building callback URL
+    const headers = (req as any).headers;
+    // Node Fetch Request in Next may not expose a Headers map directly; try get via req.headers.get if available
+    let origin: string | null = null;
+    try {
+      if (typeof (req as any).headers?.get === 'function') {
+        origin = (req as any).headers.get('origin') || (req as any).headers.get('referer') || null;
+      } else if (headers && typeof headers === 'object') {
+        origin = headers['origin'] || headers['referer'] || headers['Referer'] || null;
+      }
+    } catch (e) {
+      origin = null;
+    }
+
+    const callbackBase = origin || BASE_URL;
+
     // initialize Paystack transaction
     const initRes = await fetch('https://api.paystack.co/transaction/initialize', {
       method: 'POST',
       headers: { Authorization: `Bearer ${PAYSTACK_SECRET}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email: reservation.email, amount: Math.round(Number(amount) * 100), callback_url: `${BASE_URL}/api/paystack/callback`, metadata: { reservationId: reservation.id, paymentId: payment?.id } }),
+      body: JSON.stringify({ email: reservation.email, amount: Math.round(Number(amount) * 100), callback_url: `${callbackBase.replace(/\/$/, '')}/api/paystack/callback`, metadata: { reservationId: reservation.id, paymentId: payment?.id } }),
     });
     const initData = await initRes.json();
     if (!initRes.ok || !initData?.data) return NextResponse.json({ error: 'Paystack init failed', raw: initData }, { status: 500 });
