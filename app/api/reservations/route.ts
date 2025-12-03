@@ -97,6 +97,11 @@ export async function POST(req: Request) {
     const payload = token ? verifyToken(token as string) : null;
     const authUserId = (payload as any)?.userId || (payload as any)?.id || undefined;
 
+    // Enforce authentication: require logged-in user to create reservations
+    if (!authUserId) {
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    }
+
     // Create reservation inside a transaction; create payment record separately so migration issues
     const createdResv = await prisma.$transaction(async (tx: Prisma.TransactionClient) => {
       const created = await tx.reservation.create({

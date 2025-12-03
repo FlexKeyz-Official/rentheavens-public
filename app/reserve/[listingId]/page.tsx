@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useRouter, useParams } from "next/navigation";
 
 export default function ReservePage() {
@@ -20,6 +20,23 @@ export default function ReservePage() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
+  useEffect(() => {
+    // Ensure user is authenticated before allowing reservation
+    async function checkAuth() {
+      try {
+        const res = await fetch('/api/me', { credentials: 'include' });
+        if (!res.ok) {
+          // redirect to login and preserve return-to
+          router.push(`/auth/login?next=/reserve/${listingId}`);
+        }
+      } catch (e) {
+        router.push(`/auth/login?next=/reserve/${listingId}`);
+      }
+    }
+
+    checkAuth();
+  }, [listingId, router]);
+
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     setBusy(true);
@@ -34,6 +51,10 @@ export default function ReservePage() {
 
       const data = await res.json();
       if (!res.ok) {
+        if (res.status === 401) {
+          router.push(`/auth/login?next=/reserve/${listingId}`);
+          return;
+        }
         setError(data?.error || 'Failed to create reservation');
         setBusy(false);
         return;

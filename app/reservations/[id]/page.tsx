@@ -8,7 +8,7 @@ async function fetchReservation(id: string) {
 
   // Server component — read directly from DB to avoid internal HTTP fetch
   try {
-    const reservation = await prisma.reservation.findUnique({ where: { id }, include: { listing: true, user: true } });
+    const reservation = await prisma.reservation.findUnique({ where: { id }, include: { listing: { include: { owner: true } }, user: true } });
     if (!reservation) return { ok: false, status: 404, data: { error: 'Reservation not found' } };
 
     // Try to fetch payments separately; tolerate missing model/migration
@@ -80,6 +80,15 @@ export default async function ReservationReceipt({ params }: { params: any }) {
             <div><strong>Email:</strong> {r.email}</div>
             <div><strong>Created:</strong> {new Date(r.createdAt).toLocaleString()}</div>
           </div>
+          {/* Owner contact so client can reach host even before payment if needed */}
+          {r.listing?.owner && (
+            <div className="mt-4">
+              <h3 className="font-semibold">Host contact</h3>
+              <div><strong>Name:</strong> {r.listing.owner.firstName || r.listing.owner.email}</div>
+              <div><strong>Phone:</strong> {r.listing.owner.phone || '-'}</div>
+              <div><strong>Email:</strong> {r.listing.owner.email || '-'}</div>
+            </div>
+          )}
           <PayNow reservationId={r.id} />
         </div>
       </div>
@@ -121,6 +130,14 @@ export default async function ReservationReceipt({ params }: { params: any }) {
             <div><strong>Guests:</strong> {r.guests ?? '-'}</div>
             <div><strong>Notes:</strong> {r.notes || '-'}</div>
             <div><strong>Created:</strong> {new Date(r.createdAt).toLocaleString()}</div>
+            {r.listing?.owner && (
+              <div className="pt-3 border-t mt-3">
+                <h3 className="font-semibold">Host contact</h3>
+                <div><strong>Name:</strong> {r.listing.owner.firstName || r.listing.owner.email}</div>
+                <div><strong>Phone:</strong> {r.listing.owner.phone || '-'}</div>
+                <div><strong>Email:</strong> {r.listing.owner.email || '-'}</div>
+              </div>
+            )}
           </div>
 
           <PrintControls listingId={r.listingId} />
