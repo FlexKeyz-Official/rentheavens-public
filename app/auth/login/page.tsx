@@ -129,15 +129,15 @@ export default function LoginPage() {
         </form>
 
         <div className="flex justify-between items-center">
-          
+
           <p className="text-sm">
             <Link href="/auth/forgot" className="text-blue-300">
-              Forgot password?
+              Forgot password?  
             </Link>
           </p>
 
           <p className="text-sm">
-            New? {" "}
+            New?{" "}
             <Link href="/auth/signup" className="text-blue-300 ml-1">
               Create an account
             </Link>
