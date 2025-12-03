@@ -132,7 +132,7 @@ export default function LoginPage() {
 
           <p className="text-sm">
             <Link href="/auth/forgot" className="text-blue-300">
-              Forgot password?  
+              Forgot password{"  "}  
             </Link>
           </p>
 
