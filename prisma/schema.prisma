@@ -97,6 +97,8 @@ model User {
   // --- Added Full Name Support ---
   firstName    String?
   lastName     String?
+  // Contact phone number for user (useful for landlords/hosts)
+  phone        String?
 
   role         Role             @default(USER)
   createdAt    DateTime         @default(now())

@@ -7,6 +7,7 @@ import { Eye, EyeOff } from "lucide-react";
 export default function SignupPage() {
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
+  const [phone, setPhone] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -25,6 +26,7 @@ export default function SignupPage() {
         credentials: "include",
         body: JSON.stringify({
           fullName,
+          phone,
           email: email.toLowerCase(), // <-- force non-case-sensitive
           password
         }),
@@ -91,6 +93,16 @@ export default function SignupPage() {
             type="email"
             value={email}
             onChange={(e) => setEmail(e.target.value.toLowerCase())}
+            required
+          />
+
+          {/* Phone */}
+          <input
+            className="w-full p-3 rounded bg-white/10"
+            placeholder="Phone number (e.g., +233XXXXXXXXX)"
+            type="tel"
+            value={phone}
+            onChange={(e) => setPhone(e.target.value)}
             required
           />
 

@@ -11,11 +11,11 @@ function signToken(payload: object) {
 
 export async function POST(req: Request) {
   try {
-    const { email, password, fullName } = await req.json();
+    const { email, password, fullName, phone } = await req.json();
 
-    if (!fullName || !email || !password) {
+    if (!fullName || !email || !password || !phone) {
       return NextResponse.json(
-        { error: "Full name, email and password required" },
+        { error: "Full name, phone, email and password required" },
         { status: 400 }
       );
     }
@@ -46,6 +46,7 @@ export async function POST(req: Request) {
       data: {
         firstName,
         lastName,
+        phone,
         email: normalizedEmail,
         password: hashed,
       },
@@ -54,6 +55,7 @@ export async function POST(req: Request) {
         email: true,
         firstName: true,
         lastName: true,
+        phone: true,
         role: true,
       },
     });
