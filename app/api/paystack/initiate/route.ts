@@ -82,10 +82,12 @@ export async function POST(req: Request) {
     const callbackBase = origin || BASE_URL;
 
     // initialize Paystack transaction
+    const callbackUrl = `${callbackBase.replace(/\/$/, '')}/api/paystack/callback`;
+    console.info('/api/paystack/initiate: initiating Paystack transaction with callback_url=', callbackUrl);
     const initRes = await fetch('https://api.paystack.co/transaction/initialize', {
       method: 'POST',
       headers: { Authorization: `Bearer ${PAYSTACK_SECRET}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email: reservation.email, amount: Math.round(Number(amount) * 100), callback_url: `${callbackBase.replace(/\/$/, '')}/api/paystack/callback`, metadata: { reservationId: reservation.id, paymentId: payment?.id } }),
+      body: JSON.stringify({ email: reservation.email, amount: Math.round(Number(amount) * 100), callback_url: callbackUrl, metadata: { reservationId: reservation.id, paymentId: payment?.id } }),
     });
     const initData = await initRes.json();
     if (!initRes.ok || !initData?.data) return NextResponse.json({ error: 'Paystack init failed', raw: initData }, { status: 500 });
