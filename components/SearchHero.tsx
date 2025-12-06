@@ -220,10 +220,11 @@ export default function SearchHero() {
             className="
               absolute left-0 right-0
               top-[98%] z-[85]
-              bg-white/30 backdrop-blur-xl
+              bg-black/60
               border border-white/20
-              rounded-2xl shadow-xl
+              rounded-3xl shadow-xl
               p-2 max-h-72 overflow-auto
+              text-white mt-2
             "
           >
             {suggestions.map((s) => (
@@ -232,7 +233,7 @@ export default function SearchHero() {
                 href={`/listings/${s.id}`}
                 className="
                   block p-2 rounded-lg
-                  text-black hover:bg-white/40 transition
+                  text-white hover:bg-white/40 transition
                 "
               >
                 <div className="text-sm">{s.title}</div>
