@@ -2,6 +2,7 @@ import prisma from "@/lib/prisma";
 import { getCurrentUserFromCookie } from "@/lib/auth-server";
 import Link from "next/link";
 import type { Prisma } from "@prisma/client";
+import ReservationSearch from '@/components/ReservationSearch';
 
 type ListingShort = Prisma.RentHeavenUnitGetPayload<{
   select: { id: true; title: true };
@@ -51,8 +52,6 @@ export default async function LandlordReservationsPage({ searchParams }: { searc
           { name: { contains: q, mode: 'insensitive' } },
           { email: { contains: q, mode: 'insensitive' } },
           { id: { contains: q, mode: 'insensitive' } },
-          { listingId: { contains: q, mode: 'insensitive' } },
-          { listing: { id: { contains: q, mode: 'insensitive' } } },
           { listing: { title: { contains: q, mode: 'insensitive' } } },
         ],
       },
@@ -60,6 +59,16 @@ export default async function LandlordReservationsPage({ searchParams }: { searc
   } : baseWhere;
 
   const total = await prisma.reservation.count({ where: searchWhere });
+  // Debug logging to help diagnose search issues — remove in production
+  try {
+    console.log('[LandlordReservations] q=', q, 'page=', pageNum, 'take=', take, 'skip=', skip);
+    console.log('[LandlordReservations] searchWhere=', JSON.stringify(searchWhere));
+    console.log('[LandlordReservations] total=', total);
+    const sample = await prisma.reservation.findMany({ where: searchWhere, take: 5, orderBy: { createdAt: 'desc' } });
+    console.log('[LandlordReservations] sample ids=', sample.map((s: any) => s.id));
+  } catch (e) {
+    console.warn('[LandlordReservations] debug log failed', (e as any)?.message || e);
+  }
   const reservations: ReservationWithListing[] =
     await prisma.reservation.findMany({
       where: searchWhere,
@@ -78,10 +87,7 @@ export default async function LandlordReservationsPage({ searchParams }: { searc
           Reservations for your listings
         </h1>
 
-        <form method="get" className="mb-4 flex gap-2">
-          <input name="q" defaultValue={q} placeholder="Search by name, email, listing id or title" className="p-2 border rounded flex-1" />
-          <button type="submit" className="px-3 py-1 bg-indigo-600 text-white rounded">Search</button>
-        </form>
+        <ReservationSearch defaultQ={q} placeholder="Search by name, email, listing id or title" />
 
         {reservations.length === 0 ? (
           <p className="text-gray-600">

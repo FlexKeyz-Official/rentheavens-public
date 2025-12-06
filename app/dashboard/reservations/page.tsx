@@ -2,6 +2,7 @@ import Link from "next/link";
 import prisma from "@/lib/prisma";
 import { getCurrentUserFromCookie } from "@/lib/auth-server";
 import type { Prisma } from "@prisma/client";
+import ReservationSearch from '@/components/ReservationSearch';
 
 type ReservationWithListing = Prisma.ReservationGetPayload<{
   include: { listing: { select: { id: true; title: true } } };
@@ -47,6 +48,16 @@ export default async function MyReservationsPage({ searchParams }: { searchParam
   } : baseWhere;
 
   const total = await prisma.reservation.count({ where: searchWhere });
+  // Debug logging to help diagnose search issues — remove in production
+  try {
+    console.log('[MyReservations] q=', q, 'page=', pageNum, 'take=', take, 'skip=', skip);
+    console.log('[MyReservations] searchWhere=', JSON.stringify(searchWhere));
+    console.log('[MyReservations] total=', total);
+    const sample = await prisma.reservation.findMany({ where: searchWhere, take: 5, orderBy: { createdAt: 'desc' } });
+    console.log('[MyReservations] sample ids=', sample.map((s: any) => s.id));
+  } catch (e) {
+    console.warn('[MyReservations] debug log failed', (e as any)?.message || e);
+  }
   const reservations: ReservationWithListing[] = await prisma.reservation.findMany({
     where: searchWhere,
     include: { listing: { select: { id: true, title: true } } },
@@ -62,10 +73,7 @@ export default async function MyReservationsPage({ searchParams }: { searchParam
       <div className="max-w-3xl mx-auto bg-white p-6 rounded shadow">
         <h1 className="text-2xl font-bold mb-4">My Reservations</h1>
 
-        <form method="get" className="mb-4 flex gap-2">
-          <input name="q" defaultValue={q} placeholder="Search by name, email, listing id or title" className="p-2 border rounded flex-1" />
-          <button type="submit" className="px-3 py-1 bg-indigo-600 text-white rounded">Search</button>
-        </form>
+        <ReservationSearch defaultQ={q} placeholder="Search by name, email, listing id or title" />
 
         {reservations.length === 0 ? (
           <p className="text-gray-600">You have no reservations yet.</p>
