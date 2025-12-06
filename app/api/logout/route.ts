@@ -4,10 +4,19 @@ import { cookies } from "next/headers";
 export async function POST() {
   try {
     const cookieStore = cookies();
+    const cookieHeader = (await cookieStore).get("rh_token")?.value;
+
+    // Remove session record if present
+    try {
+      if (cookieHeader) {
+        await prisma.session.deleteMany({ where: { token: cookieHeader } });
+      }
+    } catch (e) {
+      console.warn('Could not delete session record on logout', e);
+    }
+
     // Clear the authentication cookie
-    (await
-          // Clear the authentication cookie
-          cookieStore).set("rh_token", "", { path: "/", maxAge: 0 });
+    (await cookieStore).set("rh_token", "", { path: "/", maxAge: 0 });
 
     return NextResponse.json({ message: "Logged out successfully" });
   } catch (err) {

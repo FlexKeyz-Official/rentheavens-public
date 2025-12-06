@@ -106,7 +106,15 @@ export default function DashboardLayout({
           <nav className="flex flex-col gap-1">
             {menu.map((item) => {
               const Icon = item.icon;
-              const active = pathname.startsWith(item.href);
+              // Make the Conversations item ("/dashboard/landlord") only active
+              // when the pathname is exactly that route. For other items allow
+              // prefix matching so subpages remain active.
+              let active = false;
+              if (item.href === '/dashboard/landlord') {
+                active = pathname === item.href;
+              } else {
+                active = pathname === item.href || pathname.startsWith(item.href + '/');
+              }
 
               return (
                 <Link

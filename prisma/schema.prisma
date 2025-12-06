@@ -90,30 +90,30 @@ model Location {
 }
 
 model User {
-  id           String           @id @default(cuid())
-  email        String           @unique
-  password     String
+  id       String @id @default(cuid())
+  email    String @unique
+  password String
 
   // --- Added Full Name Support ---
-  firstName    String?
-  lastName     String?
+  firstName String?
+  lastName  String?
   // Contact phone number for user (useful for landlords/hosts)
-  phone        String?
+  phone     String?
 
-  role         Role             @default(USER)
-  createdAt    DateTime         @default(now())
-  updatedAt    DateTime         @updatedAt
+  role      Role     @default(USER)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 
   applications Application[]    @relation("UserApplications")
   favorites    Favorite[]       @relation("UserFavorites")
   units        RentHeavenUnit[] @relation("UserUnits")
 
   // Chat relations
-  landlordChats Chat[]          @relation("LandlordChats")
-  clientChats   Chat[]          @relation("ClientChats")
+  landlordChats Chat[] @relation("LandlordChats")
+  clientChats   Chat[] @relation("ClientChats")
 
   // Messages the user has sent
-  sentMessages  Message[]
+  sentMessages Message[]
 
   // Notifications and engagements
   notifications Notification[]
@@ -127,50 +127,65 @@ model User {
 
   // --- FIXED: Opposite side of Reservation relation ---
   reservations Reservation[]
+
+  // Sessions created for this user (used by Active Sessions)
+  sessions Session[]
+}
+
+model Session {
+  id        String   @id @default(cuid())
+  user      User     @relation(fields: [userId], references: [id])
+  userId    String
+  token     String   @unique
+  userAgent String?
+  ip        String?
+  revoked   Boolean  @default(false)
+  createdAt DateTime @default(now())
+  lastSeen  DateTime @updatedAt
 }
 
 model Payment {
-  id            String   @id @default(cuid())
-  reservation   Reservation @relation(fields: [reservationId], references: [id])
+  id            String        @id @default(cuid())
+  reservation   Reservation   @relation(fields: [reservationId], references: [id])
   reservationId String
   amount        Float
-  currency      String   @default("NGN")
-  reference     String?  @unique
+  currency      String        @default("NGN")
+  reference     String?       @unique
   status        PaymentStatus @default(PENDING)
-  createdAt     DateTime @default(now())
+  createdAt     DateTime      @default(now())
 }
 
 model RentHeavenUnit {
-  id           String        @id @default(cuid())
-  title        String
-  price        Float
-  pricePeriod  PricePeriod  @default(PER_MONTH)
+  id          String      @id @default(cuid())
+  title       String
+  price       Float
+  pricePeriod PricePeriod @default(PER_MONTH)
 
-  availabilityCount Int       @default(1)
-  availability Boolean       @default(true)
+  availabilityCount Int     @default(1)
+  availability      Boolean @default(true)
 
-  mapUrl       String?
-  locationId   String?
-  location     Location?     @relation(fields: [locationId], references: [id])
+  mapUrl     String?
+  locationId String?
+  location   Location? @relation(fields: [locationId], references: [id])
 
-  image        String?
-  isPopular    Boolean       @default(false)
+  image     String?
+  isPopular Boolean @default(false)
 
-  amenities    String[]      @default([])
-  images       String[]      @default([])
+  amenities String[] @default([])
+  images    String[] @default([])
 
   workingDays  String?
   workingHours String?
 
-  categoryId   String?
-  category     Category?     @relation(fields: [categoryId], references: [id])
+  categoryId String?
+  category   Category? @relation(fields: [categoryId], references: [id])
 
-  description  String?
-  status       ListingStatus @default(PENDING)
-  createdAt    DateTime      @default(now())
+  description String?
+  status      ListingStatus @default(PENDING)
+  createdAt   DateTime      @default(now())
 
-  userId       String
-  owner        User          @relation("UserUnits", fields: [userId], references: [id])
+  userId String
+  owner  User   @relation("UserUnits", fields: [userId], references: [id])
 
   applications Application[] @relation("UnitApplications")
   favorites    Favorite[]    @relation("UnitFavorites")
@@ -181,8 +196,8 @@ model RentHeavenUnit {
 }
 
 model Favorite {
-  id        String         @id @default(cuid())
-  createdAt DateTime       @default(now())
+  id        String   @id @default(cuid())
+  createdAt DateTime @default(now())
 
   userId String
   unitId String
@@ -192,9 +207,9 @@ model Favorite {
 }
 
 model Application {
-  id        String         @id @default(cuid())
+  id        String   @id @default(cuid())
   message   String
-  createdAt DateTime       @default(now())
+  createdAt DateTime @default(now())
 
   userId String
   unitId String
@@ -215,96 +230,96 @@ model Category {
 // --- CHAT SYSTEM MODELS ---
 
 model Chat {
-  id            String     @id @default(cuid())
+  id String @id @default(cuid())
 
-  listing       RentHeavenUnit @relation(fields: [listingId], references: [id])
-  listingId     String
+  listing   RentHeavenUnit @relation(fields: [listingId], references: [id])
+  listingId String
 
-  landlord      User       @relation("LandlordChats", fields: [landlordId], references: [id])
-  landlordId    String
+  landlord   User   @relation("LandlordChats", fields: [landlordId], references: [id])
+  landlordId String
 
-  client        User       @relation("ClientChats", fields: [clientId], references: [id])
-  clientId      String
+  client   User   @relation("ClientChats", fields: [clientId], references: [id])
+  clientId String
 
-  messages      Message[]
-  createdAt     DateTime   @default(now())
-  updatedAt     DateTime   @updatedAt
+  messages  Message[]
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
 
   @@unique([listingId, landlordId, clientId])
 }
 
 model Message {
-  id          String    @id @default(cuid())
-  chat        Chat      @relation(fields: [chatId], references: [id])
-  chatId      String
-  sender      User      @relation(fields: [senderId], references: [id])
-  senderId    String
-  content     String
-  read        Boolean   @default(false)
-  createdAt   DateTime  @default(now())
+  id        String   @id @default(cuid())
+  chat      Chat     @relation(fields: [chatId], references: [id])
+  chatId    String
+  sender    User     @relation(fields: [senderId], references: [id])
+  senderId  String
+  content   String
+  read      Boolean  @default(false)
+  createdAt DateTime @default(now())
 }
 
 // --- LANDLORD APPLICATION SYSTEM ---
 
 model LandlordApplication {
-  id            String             @id @default(cuid())
-  applicant     User               @relation(fields: [userId], references: [id])
-  userId        String
-  status        ApplicationStatus  @default(PENDING)
-  responses     Json
-  reviewedBy    User?              @relation("ReviewedByAdmin", fields: [adminId], references: [id])
-  adminId       String?
-  createdAt     DateTime           @default(now())
-  updatedAt     DateTime           @updatedAt
+  id         String            @id @default(cuid())
+  applicant  User              @relation(fields: [userId], references: [id])
+  userId     String
+  status     ApplicationStatus @default(PENDING)
+  responses  Json
+  reviewedBy User?             @relation("ReviewedByAdmin", fields: [adminId], references: [id])
+  adminId    String?
+  createdAt  DateTime          @default(now())
+  updatedAt  DateTime          @updatedAt
 }
 
 // --- NOTIFICATIONS SYSTEM ---
 
 model Notification {
-  id           String       @id @default(cuid())
-  user         User         @relation(fields: [userId], references: [id])
-  userId       String
-  type         NotificationType
-  message      String
-  read         Boolean       @default(false)
-  createdAt    DateTime      @default(now())
+  id        String           @id @default(cuid())
+  user      User             @relation(fields: [userId], references: [id])
+  userId    String
+  type      NotificationType
+  message   String
+  read      Boolean          @default(false)
+  createdAt DateTime         @default(now())
 }
 
 model UserEngagement {
-  id          String    @id @default(cuid())
-  user        User      @relation(fields: [userId], references: [id])
-  userId      String
-  actionType  EngagementType
-  createdAt   DateTime  @default(now())
+  id         String         @id @default(cuid())
+  user       User           @relation(fields: [userId], references: [id])
+  userId     String
+  actionType EngagementType
+  createdAt  DateTime       @default(now())
 }
 
 // Reservations
 model Reservation {
-  id         String    @id @default(cuid())
+  id String @id @default(cuid())
 
-  listing    RentHeavenUnit @relation(fields: [listingId], references: [id])
-  listingId  String
+  listing   RentHeavenUnit @relation(fields: [listingId], references: [id])
+  listingId String
 
-  name       String
-  email      String
-  phone      String?
+  name  String
+  email String
+  phone String?
 
-  checkIn    DateTime
-  checkOut   DateTime?
-  guests     Int?
-  notes      String?
+  checkIn  DateTime
+  checkOut DateTime?
+  guests   Int?
+  notes    String?
 
   // Duration booking support
-  durationQty Int?
+  durationQty  Int?
   durationUnit ReservationPeriod?
 
   // Payment support
-  paid       Boolean   @default(false)
-  payments   Payment[]
+  paid     Boolean   @default(false)
+  payments Payment[]
 
-  createdAt  DateTime  @default(now())
+  createdAt DateTime @default(now())
 
   // Optional user relation
-  userId     String?
-  user       User?      @relation(fields: [userId], references: [id])
+  userId String?
+  user   User?   @relation(fields: [userId], references: [id])
 }

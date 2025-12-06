@@ -2,13 +2,39 @@
 
 import { User, Camera, Mail, Phone, MapPin, Save } from "lucide-react";
 import Image from "next/image";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 
 export default function ProfileInfoPage() {
-  const [name, setName] = useState("Ishmael Cudjoe");
-  const [email, setEmail] = useState("ishmael@example.com");
-  const [phone, setPhone] = useState("+233 542 000 000");
-  const [location, setLocation] = useState("Accra, Ghana");
+  const [name, setName] = useState("");
+  const [email, setEmail] = useState("");
+  const [phone, setPhone] = useState("");
+  const [location, setLocation] = useState("");
+  const [saving, setSaving] = useState(false);
+  const [message, setMessage] = useState("");
+  const [avatarPreview, setAvatarPreview] = useState<string | null>(null);
+
+  useEffect(() => {
+    let mounted = true;
+    async function loadMe() {
+      try {
+        const res = await fetch('/api/me', { credentials: 'include' });
+        if (!res.ok) return;
+        const d = await res.json();
+        const u = d.user || d;
+        if (!mounted) return;
+        if (u) {
+          const full = `${u.firstName || ''} ${u.lastName || ''}`.trim();
+          if (full) setName(full);
+          if (u.email) setEmail(u.email);
+          if (u.phone) setPhone(u.phone);
+        }
+      } catch (e) {
+        // ignore
+      }
+    }
+    loadMe();
+    return () => { mounted = false; };
+  }, []);
 
   return (
     <div className="min-h-screen bg-gray-50 pt-24 px-4 pb-20">
@@ -29,17 +55,22 @@ export default function ProfileInfoPage() {
           {/* Profile Photo */}
           <div className="flex items-center gap-5">
             <div className="relative w-20 h-20 rounded-full overflow-hidden border-2 border-purple-500">
-              <Image
-                src="https://i.pravatar.cc/150?img=3"
-                alt="User avatar"
-                fill
-                className="object-cover"
-              />
+              <img src={"https://i.pravatar.cc/150?img=3"} alt="User avatar" className="w-full h-full object-cover" />
             </div>
-            <button className="flex items-center gap-2 text-purple-600 hover:text-purple-700 font-medium">
-              <Camera size={18} />
-              Change Photo
-            </button>
+            <div>
+              <input id="avatar-input" type="file" accept="image/*" className="hidden" onChange={(e) => {
+                const f = e.target.files?.[0];
+                if (!f) return;
+                const url = URL.createObjectURL(f);
+                setAvatarPreview(url);
+              }} />
+              <button onClick={() => document.getElementById('avatar-input')?.click()} className="flex items-center gap-2 text-purple-600 hover:text-purple-700 font-medium">
+                <Camera size={18} />
+                Change Photo
+              </button>
+              {avatarPreview && <div className="mt-2"><img src={avatarPreview} alt="preview" className="w-20 h-20 rounded-full object-cover border" /></div>}
+              <div className="text-xs text-gray-500 mt-1">Supported: JPG, PNG — preview only (upload later)</div>
+            </div>
           </div>
 
           {/* Form */}
@@ -50,6 +81,7 @@ export default function ProfileInfoPage() {
                 <User size={18} className="text-gray-400" />
                 <input
                   type="text"
+                  placeholder="Enter your full name"
                   className="flex-1 bg-transparent outline-none text-gray-800"
                   value={name}
                   onChange={(e) => setName(e.target.value)}
@@ -63,6 +95,7 @@ export default function ProfileInfoPage() {
                 <Mail size={18} className="text-gray-400" />
                 <input
                   type="email"
+                  placeholder="you@example.com"
                   className="flex-1 bg-transparent outline-none text-gray-800"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
@@ -76,6 +109,7 @@ export default function ProfileInfoPage() {
                 <Phone size={18} className="text-gray-400" />
                 <input
                   type="text"
+                  placeholder="e.g. +233 20 000 0000"
                   className="flex-1 bg-transparent outline-none text-gray-800"
                   value={phone}
                   onChange={(e) => setPhone(e.target.value)}
@@ -89,6 +123,7 @@ export default function ProfileInfoPage() {
                 <MapPin size={18} className="text-gray-400" />
                 <input
                   type="text"
+                  placeholder="City, Country"
                   className="flex-1 bg-transparent outline-none text-gray-800"
                   value={location}
                   onChange={(e) => setLocation(e.target.value)}
@@ -99,11 +134,44 @@ export default function ProfileInfoPage() {
 
           {/* Save Button */}
           <div className="mt-8 flex justify-end">
-            <button className="flex items-center gap-2 bg-purple-600 hover:bg-purple-700 text-white px-6 py-3 rounded-xl font-medium transition">
+            <button
+              onClick={async () => {
+                setSaving(true);
+                setMessage("");
+                try {
+                  const names = (name || "").trim().split(/\s+/);
+                  const firstName = names.shift() || "";
+                  const lastName = names.join(" ") || "";
+
+                  const res = await fetch('/api/me', {
+                    method: 'PATCH',
+                    headers: { 'Content-Type': 'application/json' },
+                    credentials: 'include',
+                    body: JSON.stringify({ firstName, lastName, phone })
+                  });
+
+                  const data = await res.json();
+                  if (!res.ok) {
+                    setMessage(data?.error || 'Failed to save');
+                    setSaving(false);
+                    return;
+                  }
+
+                  setMessage('Saved successfully');
+                } catch (e: any) {
+                  setMessage(e?.message || 'Failed to save');
+                } finally {
+                  setSaving(false);
+                }
+              }}
+              className="flex items-center gap-2 bg-purple-600 hover:bg-purple-700 text-white px-6 py-3 rounded-xl font-medium transition"
+              disabled={saving}
+            >
               <Save size={18} />
-              Save Changes
+              {saving ? 'Saving...' : 'Save Changes'}
             </button>
           </div>
+          {message && <div className="mt-3 text-sm text-gray-600">{message}</div>}
 
         </div>
       </div>

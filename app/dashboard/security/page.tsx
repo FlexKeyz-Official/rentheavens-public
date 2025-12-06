@@ -1,25 +1,36 @@
 "use client";
 
 import { Lock, Smartphone, ShieldCheck, LogOut } from "lucide-react";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 
 export default function SecurityPage() {
   const [twoFA, setTwoFA] = useState(false);
+  const [currentPassword, setCurrentPassword] = useState("");
+  const [newPassword, setNewPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+  const [pwdMsg, setPwdMsg] = useState("");
+  const [updatingPwd, setUpdatingPwd] = useState(false);
 
   const sessions = [
-    {
-      id: 1,
-      device: "Chrome • Windows",
-      location: "Accra, Ghana",
-      current: true,
-    },
-    {
-      id: 2,
-      device: "Safari • iPhone",
-      location: "Kumasi, Ghana",
-      current: false,
-    },
   ];
+  const [sessionsData, setSessionsData] = useState<any[]>([]);
+
+  // Load real sessions
+  useEffect(() => {
+    let mounted = true;
+    async function load() {
+      try {
+        const res = await fetch('/api/sessions', { credentials: 'include' });
+        if (!res.ok) return;
+        const d = await res.json();
+        if (mounted) setSessionsData(d.sessions || []);
+      } catch (e) {
+        console.warn('Failed to fetch sessions', e);
+      }
+    }
+    load();
+    return () => { mounted = false; };
+  }, []);
 
   return (
     <div className="min-h-screen p-8 bg-background text-foreground">
@@ -35,25 +46,68 @@ export default function SecurityPage() {
             <Lock size={22} className="text-purple-500" />
             Change Password
           </h2>
-          <form className="space-y-4">
+          <form
+            onSubmit={async (e) => {
+              e.preventDefault();
+              setPwdMsg("");
+              if (!currentPassword || !newPassword) {
+                setPwdMsg('Please fill both fields');
+                return;
+              }
+              if (newPassword !== confirmPassword) {
+                setPwdMsg('New passwords do not match');
+                return;
+              }
+              setUpdatingPwd(true);
+              try {
+                const res = await fetch('/api/me/password', {
+                  method: 'POST',
+                  headers: { 'Content-Type': 'application/json' },
+                  credentials: 'include',
+                  body: JSON.stringify({ currentPassword, newPassword })
+                });
+                const data = await res.json();
+                if (!res.ok) {
+                  setPwdMsg(data?.error || 'Failed to update password');
+                } else {
+                  setPwdMsg('Password updated');
+                  setCurrentPassword('');
+                  setNewPassword('');
+                  setConfirmPassword('');
+                }
+              } catch (e: any) {
+                setPwdMsg(e?.message || 'Failed to update password');
+              } finally {
+                setUpdatingPwd(false);
+              }
+            }}
+            className="space-y-4"
+          >
             <input
+              value={currentPassword}
+              onChange={(e) => setCurrentPassword(e.target.value)}
               type="password"
               placeholder="Current Password"
               className="w-full p-3 rounded-lg border outline-none focus:ring-2 focus:ring-purple-500"
             />
             <input
+              value={newPassword}
+              onChange={(e) => setNewPassword(e.target.value)}
               type="password"
               placeholder="New Password"
               className="w-full p-3 rounded-lg border outline-none focus:ring-2 focus:ring-purple-500"
             />
             <input
+              value={confirmPassword}
+              onChange={(e) => setConfirmPassword(e.target.value)}
               type="password"
               placeholder="Confirm New Password"
               className="w-full p-3 rounded-lg border outline-none focus:ring-2 focus:ring-purple-500"
             />
-            <button className="bg-purple-600 hover:bg-purple-700 text-white px-5 py-3 rounded-lg transition">
-              Update Password
+            <button className="bg-purple-600 hover:bg-purple-700 text-white px-5 py-3 rounded-lg transition" disabled={updatingPwd}>
+              {updatingPwd ? 'Updating...' : 'Update Password'}
             </button>
+            {pwdMsg && <div className="text-sm text-gray-600">{pwdMsg}</div>}
           </form>
         </div>
 
@@ -86,22 +140,35 @@ export default function SecurityPage() {
           </h2>
 
           <div className="space-y-4">
-            {sessions.map((session) => (
+            {sessionsData.length === 0 && (
+              <div className="text-sm text-gray-500">No other active sessions found.</div>
+            )}
+
+            {sessionsData.map((session) => (
               <div
                 key={session.id}
                 className="flex justify-between items-center p-4 rounded-xl bg-gray-50 border"
               >
                 <div>
-                  <p className="font-medium">{session.device}</p>
-                  <p className="text-xs text-gray-500">
-                    {session.location} {session.current && "• Current Session"}
-                  </p>
+                  <p className="font-medium">{session.userAgent || 'Web session'}</p>
+                  <p className="text-xs text-gray-500">{session.ip || ''} • {new Date(session.createdAt).toLocaleString()}</p>
                 </div>
-                {!session.current && (
-                  <button className="text-red-500 hover:text-red-600">
+                <div className="flex items-center gap-2">
+                  <button
+                    onClick={async () => {
+                      try {
+                        const res = await fetch(`/api/sessions?id=${session.id}`, { method: 'DELETE', credentials: 'include' });
+                        if (!res.ok) return;
+                        setSessionsData((s) => s.filter((x) => x.id !== session.id));
+                      } catch (e) {
+                        console.warn('Failed to revoke session', e);
+                      }
+                    }}
+                    className="text-red-500 hover:text-red-600"
+                  >
                     <LogOut size={20} />
                   </button>
-                )}
+                </div>
               </div>
             ))}
           </div>

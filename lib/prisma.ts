@@ -62,6 +62,16 @@ if (process.env.NODE_ENV !== 'production') {
   global.prisma = prisma;
 }
 
+// Attempt an initial connection (non-blocking). This will log helpful
+// diagnostics if the DATABASE_URL is missing or the DB is unreachable.
+connectPrisma().then((ok) => {
+  if (!ok) {
+    console.warn('Prisma initial connect failed. Some API routes may return 500 until the DB is available.');
+  }
+}).catch((e) => {
+  console.error('Unexpected error during prisma connect:', e);
+});
+
 // Export a typed-any prisma to avoid TypeScript mismatches in files that
 // reference newly-added models before the generated @prisma/client types
 // are picked up by the editor. This keeps runtime behavior the same while

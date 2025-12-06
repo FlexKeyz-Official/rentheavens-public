@@ -220,7 +220,7 @@ export default function SearchHero() {
             className="
               absolute left-0 right-0
               top-[98%] z-[85]
-              bg-white/20 backdrop-blur-xl
+              bg-white/30 backdrop-blur-xl
               border border-white/20
               rounded-2xl shadow-xl
               p-2 max-h-72 overflow-auto
@@ -232,7 +232,7 @@ export default function SearchHero() {
                 href={`/listings/${s.id}`}
                 className="
                   block p-2 rounded-lg
-                  text-white hover:bg-white/20 transition
+                  text-black hover:bg-white/40 transition
                 "
               >
                 <div className="text-sm">{s.title}</div>

@@ -42,6 +42,20 @@ export async function POST(req: Request) {
       secure: process.env.NODE_ENV === "production",
       maxAge: 2 * 60 * 60, // 2 hours
     });
+    // Create a session record so we can list/revoke sessions
+    try {
+      await prisma.session.create({
+        data: {
+          userId: user.id,
+          token,
+          userAgent: (req.headers?.get && req.headers.get("user-agent")) || null,
+          ip: (req.headers?.get && (req.headers.get("x-forwarded-for") || req.headers.get("x-real-ip"))) || null,
+        },
+      });
+    } catch (e) {
+      // non-fatal: if sessions table missing, continue
+      console.warn("Could not create session record:", e);
+    }
 
     // Return both cookie (httpOnly) and token in response body so clients
     // that cannot rely on cookies (e.g., scripts or client-side Authorization header)

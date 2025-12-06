@@ -26,7 +26,7 @@ export default function AdminReservationsPage() {
   const [loading, setLoading] = useState(true);
   const [query, setQuery] = useState("");
   const [page, setPage] = useState(1);
-  const perPage = 12;
+  const perPage = 10;
 
   useEffect(() => {
     let mounted = true;

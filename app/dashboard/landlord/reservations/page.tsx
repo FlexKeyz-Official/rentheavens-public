@@ -12,7 +12,7 @@ type ReservationWithListing = Prisma.ReservationGetPayload<{
   include: { listing: { select: { id: true; title: true } } };
 }>;
 
-export default async function LandlordReservationsPage() {
+export default async function LandlordReservationsPage({ searchParams }: { searchParams?: { q?: string; page?: string } }) {
   const user = await getCurrentUserFromCookie();
   if (!user) {
     return (
@@ -33,15 +33,41 @@ export default async function LandlordReservationsPage() {
     select: { id: true, title: true },
   });
 
-  const listingIds = listings.map((l: ListingShort) => l.id);
+  const q = (searchParams?.q || "").toString().trim();
+  const pageNum = Math.max(1, parseInt((searchParams?.page || '1').toString() || '1'));
+  const take = 10;
+  const skip = (pageNum - 1) * take;
 
-  // FIX → Apply the ReservationWithListing[] type
+  // Ensure we only fetch reservations for listings owned by this landlord.
+  // Use a relational filter on the listing to guarantee correctness even
+  // if listingIds is empty or malformed.
+  const baseWhere: any = { listing: { userId: user.id } };
+
+  const searchWhere = q ? {
+    AND: [
+      baseWhere,
+      {
+        OR: [
+          { name: { contains: q, mode: 'insensitive' } },
+          { email: { contains: q, mode: 'insensitive' } },
+          { id: { contains: q, mode: 'insensitive' } },
+          { listing: { title: { contains: q, mode: 'insensitive' } } },
+        ],
+      },
+    ],
+  } : baseWhere;
+
+  const total = await prisma.reservation.count({ where: searchWhere });
   const reservations: ReservationWithListing[] =
     await prisma.reservation.findMany({
-      where: { listingId: { in: listingIds } },
+      where: searchWhere,
       include: { listing: { select: { id: true, title: true } } },
       orderBy: { createdAt: "desc" },
+      take,
+      skip,
     });
+
+  const pageCount = Math.max(1, Math.ceil(total / take));
 
   return (
     <div className="min-h-screen bg-gray-50 py-12 px-4 sm:px-6 lg:px-8">
@@ -49,6 +75,11 @@ export default async function LandlordReservationsPage() {
         <h1 className="text-2xl font-bold mb-4">
           Reservations for your listings
         </h1>
+
+        <form method="get" className="mb-4 flex gap-2">
+          <input name="q" defaultValue={q} placeholder="Search by name, email, listing id or title" className="p-2 border rounded flex-1" />
+          <button type="submit" className="px-3 py-1 bg-indigo-600 text-white rounded">Search</button>
+        </form>
 
         {reservations.length === 0 ? (
           <p className="text-gray-600">
@@ -90,6 +121,26 @@ export default async function LandlordReservationsPage() {
                 </div>
               </div>
             ))}
+
+            {/* Pagination */}
+            <div className="flex items-center justify-between">
+              <div className="text-sm text-gray-600">Showing {total === 0 ? 0 : (skip + 1)} - {Math.min(skip + reservations.length, total)} of {total}</div>
+              <div className="flex items-center gap-2">
+                {pageNum > 1 ? (
+                  <Link href={`?q=${encodeURIComponent(q)}&page=${pageNum - 1}`} className="px-3 py-1 border rounded">Prev</Link>
+                ) : (
+                  <button disabled className="px-3 py-1 border rounded opacity-50">Prev</button>
+                )}
+
+                <div className="text-sm">Page {pageNum} / {pageCount}</div>
+
+                {pageNum < pageCount ? (
+                  <Link href={`?q=${encodeURIComponent(q)}&page=${pageNum + 1}`} className="px-3 py-1 border rounded">Next</Link>
+                ) : (
+                  <button disabled className="px-3 py-1 border rounded opacity-50">Next</button>
+                )}
+              </div>
+            </div>
           </div>
         )}
       </div>
