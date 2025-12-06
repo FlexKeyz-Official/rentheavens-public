@@ -114,7 +114,7 @@ export default function Footer() {
       <hr className="border-gray-500 my-6" />
 
       <div className="text-center text-sm">
-        © {new Date().getFullYear()} RentHeavens. Crafted by FlexKeyz Inc 👨‍💻.
+        © {new Date().getFullYear()} RentHeavens. Crafted by FlexKeyz, Inc 👨‍💻.
       </div>
     </footer>
   );
