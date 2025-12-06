@@ -312,6 +312,32 @@ export async function DELETE(
     }
 
     // Finally delete DB record
+    // Delete dependent records to avoid foreign-key constraint errors.
+    try {
+      // Messages -> Chats (messages reference chat)
+      const chats = await prisma.chat.findMany({ where: { listingId: id }, select: { id: true } });
+      const chatIds = chats.map(c => c.id);
+      if (chatIds.length > 0) {
+        await prisma.message.deleteMany({ where: { chatId: { in: chatIds } } });
+        await prisma.chat.deleteMany({ where: { id: { in: chatIds } } });
+      }
+
+      // Payments -> Reservations
+      const reservations = await prisma.reservation.findMany({ where: { listingId: id }, select: { id: true } });
+      const reservationIds = reservations.map(r => r.id);
+      if (reservationIds.length > 0) {
+        await prisma.payment.deleteMany({ where: { reservationId: { in: reservationIds } } });
+        await prisma.reservation.deleteMany({ where: { id: { in: reservationIds } } });
+      }
+
+      // Favorites & Applications referencing the unit
+      await prisma.favorite.deleteMany({ where: { unitId: id } });
+      await prisma.application.deleteMany({ where: { unitId: id } });
+
+    } catch (cleanupErr) {
+      console.warn('Cleanup of dependent records failed (continuing):', cleanupErr);
+    }
+
     await prisma.rentHeavenUnit.delete({ where: { id } });
 
     return NextResponse.json({ success: true });
