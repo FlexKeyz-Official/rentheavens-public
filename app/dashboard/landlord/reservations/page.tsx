@@ -51,6 +51,8 @@ export default async function LandlordReservationsPage({ searchParams }: { searc
           { name: { contains: q, mode: 'insensitive' } },
           { email: { contains: q, mode: 'insensitive' } },
           { id: { contains: q, mode: 'insensitive' } },
+          { listingId: { contains: q, mode: 'insensitive' } },
+          { listing: { id: { contains: q, mode: 'insensitive' } } },
           { listing: { title: { contains: q, mode: 'insensitive' } } },
         ],
       },
