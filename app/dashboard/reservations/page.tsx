@@ -48,12 +48,12 @@ export default async function MyReservationsPage({ searchParams }: { searchParam
   } : baseWhere;
 
   const total = await prisma.reservation.count({ where: searchWhere });
-  // Debug logging to help diagnose search issues — remove in production
+  // Debug info for page — show sample and counts
+  const sample: any[] = await prisma.reservation.findMany({ where: searchWhere, take: 5, orderBy: { createdAt: 'desc' } });
   try {
     console.log('[MyReservations] q=', q, 'page=', pageNum, 'take=', take, 'skip=', skip);
     console.log('[MyReservations] searchWhere=', JSON.stringify(searchWhere));
     console.log('[MyReservations] total=', total);
-    const sample = await prisma.reservation.findMany({ where: searchWhere, take: 5, orderBy: { createdAt: 'desc' } });
     console.log('[MyReservations] sample ids=', sample.map((s: any) => s.id));
   } catch (e) {
     console.warn('[MyReservations] debug log failed', (e as any)?.message || e);
@@ -74,6 +74,12 @@ export default async function MyReservationsPage({ searchParams }: { searchParam
         <h1 className="text-2xl font-bold mb-4">My Reservations</h1>
 
         <ReservationSearch defaultQ={q} placeholder="Search by name, email, listing id or title" />
+
+        {/* Debug panel: visible while troubleshooting search */}
+        <div className="mb-4 p-3 bg-yellow-50 border border-yellow-100 text-sm text-gray-700">
+          <div><strong>Debug:</strong> q="{q}" — total matches: {total}</div>
+          <div className="mt-1">Sample ids: {sample.length === 0 ? 'none' : sample.map(s => s.id).join(', ')}</div>
+        </div>
 
         {reservations.length === 0 ? (
           <p className="text-gray-600">You have no reservations yet.</p>

@@ -16,7 +16,9 @@ export default function ReservationSearch({ defaultQ = "", placeholder = "Search
     e.preventDefault();
     const encoded = encodeURIComponent(q.trim());
     const qs = `?q=${encoded}&page=1`;
-    router.push(qs);
+    // push full pathname + query to avoid relative routing issues
+    const path = typeof window !== 'undefined' ? window.location.pathname : '';
+    router.push(`${path}${qs}`);
   };
 
   return (
