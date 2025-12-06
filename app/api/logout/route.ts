@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
+import prisma from '@/lib/prisma';
 
 export async function POST() {
   try {
@@ -8,8 +9,8 @@ export async function POST() {
 
     // Remove session record if present
     try {
-      if (cookieHeader) {
-        await prisma.session.deleteMany({ where: { token: cookieHeader } });
+      if (cookieHeader && prisma) {
+        await (prisma as any).session.deleteMany({ where: { token: cookieHeader } });
       }
     } catch (e) {
       console.warn('Could not delete session record on logout', e);
