@@ -226,10 +226,19 @@ export default function AdminSettingsPage() {
       if (clientToken) headers["Authorization"] = `Bearer ${clientToken}`;
 
       const res = await fetch(`/api/categories/${id}`, { method: "DELETE", credentials: "include", headers });
-      if (res.ok) fetchCategories();
-      else {
-        const data = await res.json().catch(() => ({}));
-        alert(data?.error || "Failed to delete category");
+      if (res.ok) {
+        fetchCategories();
+      } else {
+        // Try to surface server error to the user
+        let msg = `Failed to delete category (status ${res.status})`;
+        try {
+          const data = await res.json();
+          if (data?.error) msg = data.error;
+        } catch (e) {
+          // ignore
+        }
+        console.warn('DELETE /api/categories failed', res.status, res.statusText);
+        alert(msg);
       }
     } catch (err) {
       console.error(err);
@@ -290,7 +299,17 @@ export default function AdminSettingsPage() {
         headers,
         body,
       });
-      if (res.ok) fetchListings();
+      if (res.ok) {
+        fetchListings();
+      } else {
+        let msg = `Failed to ${action} listing (status ${res.status})`;
+        try {
+          const data = await res.json();
+          if (data?.error) msg = data.error;
+        } catch (e) {}
+        console.warn(`Listing action ${action} failed`, res.status, res.statusText);
+        alert(msg);
+      }
     } catch (err) {
       console.error(err);
     }
