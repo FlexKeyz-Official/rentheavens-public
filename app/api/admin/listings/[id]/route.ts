@@ -316,7 +316,7 @@ export async function DELETE(
     try {
       // Messages -> Chats (messages reference chat)
       const chats = await prisma.chat.findMany({ where: { listingId: id }, select: { id: true } });
-      const chatIds = chats.map(c => c.id);
+      const chatIds = chats.map((c: any) => c.id);
       if (chatIds.length > 0) {
         await prisma.message.deleteMany({ where: { chatId: { in: chatIds } } });
         await prisma.chat.deleteMany({ where: { id: { in: chatIds } } });
@@ -324,7 +324,7 @@ export async function DELETE(
 
       // Payments -> Reservations
       const reservations = await prisma.reservation.findMany({ where: { listingId: id }, select: { id: true } });
-      const reservationIds = reservations.map(r => r.id);
+      const reservationIds = reservations.map((r: any) => r.id);
       if (reservationIds.length > 0) {
         await prisma.payment.deleteMany({ where: { reservationId: { in: reservationIds } } });
         await prisma.reservation.deleteMany({ where: { id: { in: reservationIds } } });
