@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef } from "react";
 import DashboardLayoutAdmin from "@/components/dashboard/DashboardLayoutAdmin";
 
 interface Listing {
@@ -57,8 +57,10 @@ export default function AdminListingsPage() {
   const [activeTab, setActiveTab] = useState<"PENDING" | "APPROVED" | "REJECTED">("PENDING");
   const [editingListing, setEditingListing] = useState<Listing | null>(null);
   const [removedImages, setRemovedImages] = useState<string[]>([]);
-  const [addedFilesForEdit, setAddedFilesForEdit] = useState<File[]>([]);
-  const [addedPreviewsForEdit, setAddedPreviewsForEdit] = useState<string[]>([]);
+  // unified image entries for edit modal: preserves order and supports drag-drop
+  const [imageEntries, setImageEntries] = useState<Array<{ type: 'existing' | 'new'; url?: string; file?: File }>>([]);
+  const [dragIndexEdit, setDragIndexEdit] = useState<number | null>(null);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [categories, setCategories] = useState<{ id: string; name: string }[]>([]);
   const [owners, setOwners] = useState<{ id: string; email: string; role: string }[]>([]);
   const [ownerFilter, setOwnerFilter] = useState("");
@@ -111,8 +113,9 @@ export default function AdminListingsPage() {
         console.warn('Failed to load owners', e);
       }
       setRemovedImages([]);
-      setAddedFilesForEdit([]);
-      setAddedPreviewsForEdit([]);
+      // prepare ordered image entries from listing (image first)
+      const existing = [listing.image, ...(listing.images || [])].filter(Boolean) as string[];
+      setImageEntries(existing.map((u) => ({ type: 'existing' as const, url: u })));
     } catch (err) {
       console.error(err);
       alert('Failed to load listing');
@@ -150,10 +153,13 @@ export default function AdminListingsPage() {
         throw new Error(body || 'Failed to save listing');
       }
 
-      if (removedImages.length > 0 || addedFilesForEdit.length > 0) {
+      if (removedImages.length > 0 || imageEntries.some(e=>e.type === 'new')) {
         const fd = new FormData();
         removedImages.forEach((r) => fd.append('remove[]', r));
-        addedFilesForEdit.forEach((f) => fd.append('images', f));
+        // append new files in current entry order
+        for (const entry of imageEntries) {
+          if (entry.type === 'new' && entry.file) fd.append('images', entry.file as File);
+        }
         const token = typeof window !== 'undefined' ? localStorage.getItem('rh_token_client') : null;
         const headers2: Record<string, string> = {};
         if (token) headers2['Authorization'] = `Bearer ${token}`;
@@ -347,37 +353,58 @@ export default function AdminListingsPage() {
               </div>
               {/* Images */}
               <div>
-                <label className="block text-sm font-medium mb-1">Images</label>
-                <div className="flex gap-2 mb-2">
-                  {(editingListing as any)?.images?.length ? (
-                    (editingListing as any).images.map((img: string, idx: number) => {
-                      const removed = removedImages.includes(img);
-                      return (
-                        <div key={idx} className="relative w-20 h-14 rounded overflow-hidden border">
-                          <img src={img} alt={`img-${idx}`} className={`w-full h-full object-cover ${removed ? 'opacity-40' : ''}`} />
-                          <button type="button" onClick={() => setRemovedImages(prev => prev.includes(img) ? prev.filter(x => x !== img) : [...prev, img])} className="absolute top-1 right-1 bg-black/60 text-white rounded-full w-6 h-6 flex items-center justify-center text-xs">{removed ? '↺' : '×'}</button>
-                        </div>
-                      );
-                    })
-                  ) : (
-                    <div className="text-sm text-gray-500">No uploaded images</div>
-                  )}
-                </div>
-                <div>
-                  <label className="block text-sm font-medium mb-1">Add Images</label>
-                  <input type="file" accept="image/*" multiple onChange={(e) => {
-                    const files = e.target.files ? Array.from(e.target.files).slice(0,10) : [];
-                    setAddedFilesForEdit(files);
-                    addedPreviewsForEdit.forEach(u=>{try{URL.revokeObjectURL(u)}catch{}});
-                    const urls = files.map(f=>URL.createObjectURL(f));
-                    setAddedPreviewsForEdit(urls);
-                  }} />
-                  {addedPreviewsForEdit.length > 0 && (
-                    <div className="mt-2 flex gap-2">
-                      {addedPreviewsForEdit.map((p,i)=> (<div key={i} className="w-20 h-14 rounded overflow-hidden border"><img src={p} className="w-full h-full object-cover"/></div>))}
+                <label className="block text-sm font-medium mb-1">Images (one-by-one, drag to reorder)</label>
+                <div className="mt-2 grid grid-cols-5 gap-2">
+                  {imageEntries.map((entry, idx) => (
+                    <div key={idx} className="relative w-full h-20 rounded overflow-hidden border bg-gray-50" draggable onDragStart={(e)=>{ e.dataTransfer.setData('text/plain', String(idx)); setDragIndexEdit(idx); }} onDragOver={(e)=>e.preventDefault()} onDrop={(e)=>{
+                      e.preventDefault();
+                      const src = Number(e.dataTransfer.getData('text/plain'));
+                      if (!isNaN(src)) {
+                        setImageEntries((prev)=>{
+                          const next = [...prev];
+                          const [it] = next.splice(src,1);
+                          next.splice(idx,0,it);
+                          return next;
+                        });
+                      }
+                      setDragIndexEdit(null);
+                    }}>
+                      <img src={entry.url} alt={`img-${idx}`} className="w-full h-full object-cover" />
+                      <button type="button" onClick={()=>{
+                        if (entry.type === 'existing' && entry.url) {
+                          setRemovedImages(prev => prev.includes(entry.url!) ? prev.filter(x=>x!==entry.url) : [...prev, entry.url!]);
+                        }
+                        // remove from entries list
+                        setImageEntries(prev => prev.filter((_,i)=>i!==idx));
+                        // revoke preview for new entries
+                        if (entry.type === 'new' && entry.url) { try{ URL.revokeObjectURL(entry.url); }catch{} }
+                      }} className="absolute top-1 right-1 bg-black/60 text-white rounded-full w-6 h-6 flex items-center justify-center text-xs">×</button>
+
+                      {/* Show + add on the last image */}
+                      {idx === imageEntries.length - 1 && imageEntries.length < 10 && (
+                        <button type="button" onClick={() => fileInputRef.current?.click()} className="absolute bottom-1 right-1 bg-white bg-opacity-80 rounded-full p-1 text-sm">+</button>
+                      )}
+                    </div>
+                  ))}
+
+                  {/* Add tile when there are fewer than 10 images */}
+                  {imageEntries.length < 10 && (
+                    <div onClick={() => fileInputRef.current?.click()} className="w-full h-20 rounded border-dashed border-2 border-gray-300 flex items-center justify-center cursor-pointer text-gray-500">
+                      <div className="text-center">
+                        <div className="text-lg">📷</div>
+                        <div className="text-xs">Add image</div>
+                      </div>
                     </div>
                   )}
                 </div>
+
+                <input ref={fileInputRef} type="file" accept="image/*" className="hidden" onChange={(e)=>{
+                  const f = e.target.files ? e.target.files[0] : undefined;
+                  if (!f) return;
+                  const preview = URL.createObjectURL(f);
+                  setImageEntries(prev => [...prev, { type: 'new' as const, file: f, url: preview }].slice(0,10));
+                  e.currentTarget.value = '';
+                }} />
               </div>
             </div>
 

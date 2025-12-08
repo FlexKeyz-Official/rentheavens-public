@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useRef, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import DashboardLayout from "@/components/dashboard/DashboardLayout";
 
@@ -14,6 +14,15 @@ export default function CreateListingPage() {
   const [mapUrl, setMapUrl] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const [images, setImages] = useState<Array<{ file: File; preview: string }>>([]);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
+
+  useEffect(() => {
+    return () => {
+      // revoke object URLs
+      images.forEach((i) => { try { URL.revokeObjectURL(i.preview); } catch {} });
+    };
+  }, [images]);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -21,25 +30,33 @@ export default function CreateListingPage() {
     setError("");
 
     try {
-      const res = await fetch("/api/listings", {
+      const fd = new FormData();
+      fd.append("title", title);
+      fd.append("price", String(price));
+      fd.append("location", location);
+      fd.append("pricePeriod", pricePeriod);
+      fd.append("availability", String(availability));
+      if (mapUrl) fd.append("mapUrl", mapUrl);
+
+      // append images in visual order
+      for (const img of images) {
+        fd.append("images", img.file);
+      }
+
+      const token = typeof window !== "undefined" ? localStorage.getItem("rh_token_client") : null;
+      const headers: Record<string, string> = {};
+      if (token) headers["Authorization"] = `Bearer ${token}`;
+
+      const res = await fetch("/api/listings/create", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
         credentials: "include",
-        body: JSON.stringify({
-          title,
-          price,
-          location,
-          mapUrl,
-          image: null, // optional placeholder
-          pricePeriod,
-          availability,
-        }),
+        headers,
+        body: fd,
       });
 
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Failed to create listing");
 
-      // ✅ Redirect after successful creation
       router.push("/dashboard");
     } catch (err: any) {
       console.error("Create listing error:", err);
@@ -95,6 +112,52 @@ export default function CreateListingPage() {
             className="border rounded-md p-2 focus:outline-none focus:ring-2 focus:ring-purple-500"
             required
           />
+
+          {/* Image upload UI: single upload icon that becomes preview with + to add more */}
+          <div>
+            <label className="block text-sm font-medium mb-1">Images</label>
+            <div className="flex flex-wrap gap-3">
+              {images.length === 0 ? (
+                <div
+                  onClick={() => fileInputRef.current?.click()}
+                  className="w-40 h-40 border-dashed border-2 border-gray-300 rounded-md flex items-center justify-center cursor-pointer text-gray-500"
+                >
+                  <div className="text-center">
+                    <div className="text-3xl">📷</div>
+                    <div className="text-sm mt-1">Upload image</div>
+                  </div>
+                </div>
+              ) : (
+                images.map((img, idx) => (
+                  <div key={idx} className="relative w-40 h-40 rounded-md overflow-hidden border bg-gray-50">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={img.preview} alt={`preview-${idx}`} className="w-full h-full object-cover" />
+                    <button type="button" onClick={() => {
+                      // remove
+                      setImages(prev => {
+                        const copy = [...prev];
+                        const removed = copy.splice(idx, 1)[0];
+                        try { URL.revokeObjectURL(removed.preview); } catch {}
+                        return copy;
+                      });
+                    }} className="absolute top-1 right-1 bg-white bg-opacity-80 rounded-full p-1 text-sm">✕</button>
+
+                    {idx === images.length - 1 && (
+                      <button type="button" onClick={() => fileInputRef.current?.click()} className="absolute bottom-1 right-1 bg-white bg-opacity-80 rounded-full p-1 text-sm">+</button>
+                    )}
+                  </div>
+                ))
+              )}
+            </div>
+            <input ref={fileInputRef} type="file" accept="image/*" className="hidden" onChange={(e) => {
+              const f = e.target.files?.[0];
+              if (!f) return;
+              const preview = URL.createObjectURL(f);
+              setImages(prev => [...prev, { file: f, preview }]);
+              // clear input to allow re-uploading same file if removed
+              e.currentTarget.value = "";
+            }} />
+          </div>
 
           <button
             type="submit"

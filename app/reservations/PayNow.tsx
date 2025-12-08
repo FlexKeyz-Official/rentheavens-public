@@ -26,6 +26,9 @@ export default function PayNow({ reservationId }: { reservationId: string }) {
 
   return (
     <div className="mt-4">
+      <div className="mb-3 p-3 bg-yellow-50 border border-yellow-100 text-sm text-gray-700 rounded">
+        <strong>Note:</strong> Paystack may apply a processing fee of approximately <strong>1.95%</strong> to the checkout total. The final charged amount may include this fee.
+      </div>
       {error && <div className="text-sm text-red-500 mb-2">{error}</div>}
       <button onClick={start} disabled={busy} className="px-4 py-2 bg-purple-600 text-white rounded">
         {busy ? 'Redirecting...' : 'Complete payment to view receipt'}
