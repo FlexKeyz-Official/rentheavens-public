@@ -12,13 +12,13 @@ export const metadata = {
     title: "RentHeavens | Home",
     description: "Explore and book the best rental properties globally.",
     url: "https://www.rentheavens.com",
-    images: [{ url: "/Student-banner.png", width: 1200, height: 630 }],
+    images: [{ url: "/Home.png", width: 1200, height: 630 }],
   },
   twitter: {
     card: "summary_large_image",
     title: "RentHeavens | Home",
     description: "Explore and book the best rental properties globally.",
-    images: ["/Student-banner.png"],
+    images: ["Home.png"],
   },
 };
 

@@ -1,5 +1,26 @@
 import Link from "next/link";
 
+
+export const metadata = {
+  title: "RentHeavens | About Us",
+  description: "Learn more about RentHeavens and our global mission.",
+  openGraph: {
+    title: "RentHeavens | About Us",
+    description: "Learn more about RentHeavens and our global mission.",
+    url: "https://www.rentheavens.com/about",
+    images: [{ url: "/About.png", width: 1200, height: 630 }],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "RentHeavens | About Us",
+    description: "Learn more about RentHeavens and our global mission.",
+    images: ["/About.png"],
+  },
+};
+
+
+
+
 export default function AboutPage() {
   return (
     <main className="max-w-4xl mx-auto py-16 px-6">

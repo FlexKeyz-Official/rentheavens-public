@@ -1,3 +1,22 @@
+export const metadata = {
+  title: "RentHeavens | Contact",
+  description: "Get in touch with the RentHeavens team for support or inquiries.",
+  openGraph: {
+    title: "RentHeavens | Contact",
+    description: "Get in touch with the RentHeavens team for support or inquiries.",
+    url: "https://www.rentheavens.com/contact",
+    images: [{ url: "/contact.png", width: 1200, height: 630 }],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "RentHeavens | Contact",
+    description: "Get in touch with the RentHeavens team for support or inquiries.",
+    images: ["/contact.png"],
+  },
+};
+
+
+
 export default function ContactPage() {
   return (
     <main className="max-w-3xl mx-auto py-16 px-6">
