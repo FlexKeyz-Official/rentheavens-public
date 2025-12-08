@@ -5,6 +5,33 @@ import { useParams } from "next/navigation";
 import Link from "next/link";
 import { ArrowLeft, Mail, MessageSquare, CalendarCheck } from "lucide-react";
 
+
+
+export async function generateMetadata({ params }) {
+  const listingId = params.id;
+  // Fetch listing info from database if needed
+  const listingTitle = `RentHeavens | Listing ${listingId}`;
+  const listingDesc = "Check out this property on RentHeavens.";
+  return {
+    title: listingTitle,
+    description: listingDesc,
+    openGraph: {
+      title: listingTitle,
+      description: listingDesc,
+      url: `https://www.rentheavens.com/listings/${listingId}`,
+      images: [{ url: "/listing.png", width: 1200, height: 630 }],
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: listingTitle,
+      description: listingDesc,
+      images: ["/listing.png"],
+    },
+  };
+}
+
+
+
 type Listing = {
   id: string;
   title: string;
