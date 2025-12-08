@@ -17,7 +17,7 @@ export const metadata = {
   description: "Find the perfect rental property with RentHeavens.",
   icons: {
     icon: "/favicon.ico",
-    apple: "/apple-touch-icon.png",
+    apple: "/favicon.png",
     shortcut: "/favicon-32x32.png",
   },
   openGraph: {
