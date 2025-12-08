@@ -6,8 +6,9 @@ import { Cat } from "lucide-react";
 import Categories from "@/components/Categories";
 
 export const metadata = {
-  title: "RentHeavens | Home",
-  description: "Explore and book the best rental properties globally.",
+  title: "Rent Houses & Rooms in Ghana | RentHeavens – Affordable Rentals",
+  description: "Find verified houses, rooms, hostels and apartments for rent across Ghana. Browse affordable rentals, secure bookings, and trusted landlords on RentHeavens.",
+
   openGraph: {
     title: "RentHeavens | Home",
     description: "Explore and book the best rental properties globally.",
