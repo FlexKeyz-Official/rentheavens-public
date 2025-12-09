@@ -546,31 +546,43 @@ export default function DashboardAdminPage() {
 
               <div>
                 <label className="block text-sm font-medium mb-1">Upload images (up to 10)</label>
+
+                {/* Hidden file input used by the tiles */}
                 <input
                   ref={imagesInputRef}
                   name="images"
                   type="file"
                   accept="image/*"
                   multiple
-                  className="w-full"
+                  className="hidden"
                   onChange={(e: React.ChangeEvent<HTMLInputElement>) => {
                     const files = e.target.files;
                     if (!files) return;
                     const list = Array.from(files).slice(0, 10);
                     // Revoke previous previews
-                    selectedPreviews.forEach((u) => URL.revokeObjectURL(u));
+                    selectedPreviews.forEach((u) => { try { URL.revokeObjectURL(u); } catch {} });
                     const urls = list.map((f) => URL.createObjectURL(f));
                     setSelectedPreviews(urls);
                     setSelectedFiles(list);
                   }}
                 />
 
-                {selectedPreviews.length > 0 && (
-                  <div className="mt-2 grid grid-cols-5 gap-2">
-                    {selectedPreviews.map((src, idx) => (
-                      <div key={idx} className="relative h-16 w-full rounded overflow-hidden">
+                {/* Grid of tiles */}
+                <div className="mt-2 grid grid-cols-5 gap-2">
+                  {selectedPreviews.length === 0 ? (
+                    // show a single upload placeholder when no images selected
+                    <div onClick={() => imagesInputRef.current?.click()} className="h-24 rounded border-dashed border-2 border-gray-300 flex items-center justify-center cursor-pointer text-gray-500">
+                      <div className="text-center">
+                        <div className="text-2xl">📷</div>
+                        <div className="text-sm mt-1">Upload</div>
+                      </div>
+                    </div>
+                  ) : (
+                    // show each preview as a tile with remove button; last tile shows + to add more
+                    selectedPreviews.map((src, idx) => (
+                      <div key={idx} className="relative h-24 w-full rounded overflow-hidden border bg-gray-50">
                         {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img src={src} alt={`preview-${idx}`} className="h-16 w-full object-cover" />
+                        <img src={src} alt={`preview-${idx}`} className="h-full w-full object-cover" />
                         <button
                           type="button"
                           onClick={() => {
@@ -586,10 +598,24 @@ export default function DashboardAdminPage() {
                         >
                           ×
                         </button>
+
+                        {idx === selectedPreviews.length - 1 && selectedPreviews.length < 10 && (
+                          <button type="button" onClick={() => imagesInputRef.current?.click()} className="absolute bottom-1 right-1 bg-white bg-opacity-80 rounded-full p-1 text-sm">+</button>
+                        )}
                       </div>
-                    ))}
-                  </div>
-                )}
+                    ))
+                  )}
+
+                  {/* If fewer than 10, show add tile(s) to fill up grid visually */}
+                  {selectedPreviews.length > 0 && selectedPreviews.length < 10 && (
+                    <div onClick={() => imagesInputRef.current?.click()} className="h-24 rounded border-dashed border-2 border-gray-300 flex items-center justify-center cursor-pointer text-gray-500">
+                      <div className="text-center">
+                        <div className="text-2xl">➕</div>
+                        <div className="text-xs mt-1">Add</div>
+                      </div>
+                    </div>
+                  )}
+                </div>
               </div>
 
                 <div>

@@ -10,19 +10,27 @@ export default function PendingLandlordApplications() {
   const fetchApps = async () => {
     try {
       const clientToken = typeof window !== "undefined" ? localStorage.getItem("rh_token_client") : null;
-      const headers: Record<string, string> = {};
+      const headers: Record<string, string> = { "Content-Type": "application/json" };
       if (clientToken) headers["Authorization"] = `Bearer ${clientToken}`;
 
-      const res = await fetch("/api/admin/pending/applications", { headers });
+      const res = await fetch("/api/admin/pending/applications", { 
+        method: "GET",
+        headers,
+        credentials: "include"
+      });
+      
       if (!res.ok) {
-        console.error("Failed to load pending applications");
+        const errorText = await res.text();
+        console.error("Failed to load pending applications. Status:", res.status);
+        console.error("Response body:", errorText);
         setApps([]);
         return;
       }
+      
       const data = await res.json();
       setApps(data.applications || []);
     } catch (err) {
-      console.error(err);
+      console.error("Error fetching applications:", err);
       setApps([]);
     } finally {
       setLoading(false);
@@ -42,12 +50,17 @@ export default function PendingLandlordApplications() {
       const res = await fetch("/api/admin/pending/applications", {
         method: "POST",
         headers,
+        credentials: "include",
         body: JSON.stringify({ id, action }),
       });
-      if (res.ok) fetchApps();
-      else console.error("Action failed", await res.text());
+      if (res.ok) {
+        fetchApps();
+      } else {
+        const errorText = await res.text();
+        console.error("Action failed. Status:", res.status, "Response:", errorText);
+      }
     } catch (err) {
-      console.error(err);
+      console.error("Error performing action:", err);
     }
   };
 

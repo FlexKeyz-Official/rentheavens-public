@@ -2,6 +2,7 @@
 
 import { useEffect, useState, useRef } from "react";
 import DashboardLayoutAdmin from "@/components/dashboard/DashboardLayoutAdmin";
+import CreateListingForm from '@/components/CreateListingForm';
 
 interface Listing {
   id: string;
@@ -10,10 +11,8 @@ interface Listing {
   price: number;
   pricePeriod?: string | null;
   status: string;
-  // user may be missing for unassigned listings
   user?: { email?: string } | null;
   category?: { id: string; name: string } | null;
-  // allow categoryId when editing (set in openEdit)
   categoryId?: string | null;
   description?: string;
   amenities?: string[];
@@ -22,55 +21,75 @@ interface Listing {
   mapUrl?: string;
   images?: string[];
   image?: string;
-  // optional helper used by admin image handling
-  imagesFolder?: string | null;
   availabilityCount?: number;
-  owner?: { id?: string; email?: string; role?: string } | null;
+  owner?: { id: string; email?: string } | null;
 }
 
-function mapPricePeriod(period?: string) {
-  if (!period) return undefined;
-  const p = period.toUpperCase();
-  switch (p) {
-    case 'PER_MONTH':
-    case 'MONTHLY':
-      return 'month';
-    case 'PER_NIGHT':
-      return 'night';
-    case 'ANNUALLY':
-    case 'YEARLY':
-      return 'year';
-    case 'WEEKLY':
-      return 'week';
-    case 'DAILY':
-      return 'day';
-    default:
-      return period.toLowerCase();
-  }
+interface ImageEntry {
+  type: 'existing' | 'new';
+  url: string;
+  file?: File;
 }
 
-const tabs = ["PENDING", "APPROVED", "REJECTED"];
+interface Category {
+  id: string;
+  name: string;
+}
+
+interface Owner {
+  id: string;
+  email: string;
+  role: string;
+}
+
+const mapPricePeriod = (period: string): string => {
+  const mapping: Record<string, string> = {
+    "DAILY": "day",
+    "WEEKLY": "week",
+    "MONTHLY": "month",
+    "YEARLY": "year",
+  };
+  return mapping[period] || period;
+};
 
 export default function AdminListingsPage() {
   const [listings, setListings] = useState<Listing[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(false);
   const [activeTab, setActiveTab] = useState<"PENDING" | "APPROVED" | "REJECTED">("PENDING");
   const [editingListing, setEditingListing] = useState<Listing | null>(null);
-  const [removedImages, setRemovedImages] = useState<string[]>([]);
-  // unified image entries for edit modal: preserves order and supports drag-drop
-  const [imageEntries, setImageEntries] = useState<Array<{ type: 'existing' | 'new'; url?: string; file?: File }>>([]);
-  const [dragIndexEdit, setDragIndexEdit] = useState<number | null>(null);
-  const fileInputRef = useRef<HTMLInputElement | null>(null);
-  const [categories, setCategories] = useState<{ id: string; name: string }[]>([]);
-  const [owners, setOwners] = useState<{ id: string; email: string; role: string }[]>([]);
+  const [categories, setCategories] = useState<Category[]>([]);
+  const [owners, setOwners] = useState<Owner[]>([]);
   const [ownerFilter, setOwnerFilter] = useState("");
+  const [imageEntries, setImageEntries] = useState<ImageEntry[]>([]);
+  const [removedImages, setRemovedImages] = useState<string[]>([]);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const tabs: ("PENDING" | "APPROVED" | "REJECTED")[] = ["PENDING", "APPROVED", "REJECTED"];
+
+  useEffect(() => {
+    fetchListings(activeTab);
+    fetchCategories();
+    fetchOwners();
+  }, []);
+
+  useEffect(() => {
+    fetchListings(activeTab);
+  }, [activeTab]);
 
   const fetchListings = async (status: string) => {
     setLoading(true);
     try {
-      const res = await fetch(`/api/admin/listings?status=${status}`);
+      const clientToken = typeof window !== "undefined" ? localStorage.getItem("rh_token_client") : null;
+      const headers: Record<string, string> = { "Content-Type": "application/json" };
+      if (clientToken) headers["Authorization"] = `Bearer ${clientToken}`;
+
+      const res = await fetch(`/api/admin/listings?status=${status}`, {
+        method: "GET",
+        credentials: "include",
+        headers,
+      });
       const data = await res.json();
-      setListings(data.listings || []);
+      setListings(data || []);
     } catch (err) {
       console.error(err);
     } finally {
@@ -78,94 +97,113 @@ export default function AdminListingsPage() {
     }
   };
 
-  useEffect(() => {
-    (async () => {
-      try {
-        const res = await fetch('/api/categories');
-        if (!res.ok) return;
-        const data = await res.json();
-        setCategories(data.categories || []);
-      } catch (e) {
-        console.warn('Failed to load categories', e);
-      }
-    })();
-  }, []);
-
-  const openEdit = async (id: string) => {
+  const fetchCategories = async () => {
     try {
-      const res = await fetch(`/api/admin/listings/${id}`);
-      if (!res.ok) return alert('Failed to load listing');
+      const res = await fetch("/api/categories");
       const data = await res.json();
-      const listing = data.listing;
-      setEditingListing({
-        ...listing,
-        categoryId: listing?.category?.id ?? listing?.categoryId ?? null,
-      } as Listing);
-      // load owners (admins + landlords) for owner selection
-      try {
-        const ru = await fetch('/api/admin/users');
-        if (ru.ok) {
-          const ud = await ru.json();
-          const filtered = (ud.users || []).filter((u: any) => u.role === 'LANDLORD' || u.role === 'ADMIN');
-          setOwners(filtered.map((u: any) => ({ id: u.id, email: u.email, role: u.role })));
-        }
-      } catch (e) {
-        console.warn('Failed to load owners', e);
-      }
-      setRemovedImages([]);
-      // prepare ordered image entries from listing (image first)
-      const existing = [listing.image, ...(listing.images || [])].filter(Boolean) as string[];
-      setImageEntries(existing.map((u) => ({ type: 'existing' as const, url: u })));
+      setCategories(data || []);
     } catch (err) {
       console.error(err);
-      alert('Failed to load listing');
     }
   };
 
-  const getAuthHeaders = () => {
-    const clientToken = typeof window !== 'undefined' ? localStorage.getItem('rh_token_client') : null;
-    const headers: Record<string, string> = { 'Content-Type': 'application/json' };
-    if (clientToken) headers['Authorization'] = `Bearer ${clientToken}`;
-    return headers;
+  const fetchOwners = async () => {
+    try {
+      const clientToken = typeof window !== "undefined" ? localStorage.getItem("rh_token_client") : null;
+      const headers: Record<string, string> = {};
+      if (clientToken) headers["Authorization"] = `Bearer ${clientToken}`;
+
+      const res = await fetch("/api/admin/users", {
+        method: "GET",
+        credentials: "include",
+        headers,
+      });
+      const data = await res.json();
+      setOwners(data || []);
+    } catch (err) {
+      console.error(err);
+    }
+  };
+
+  const openEdit = async (id: string) => {
+    try {
+      const clientToken = typeof window !== "undefined" ? localStorage.getItem("rh_token_client") : null;
+      const headers: Record<string, string> = { "Content-Type": "application/json" };
+      if (clientToken) headers["Authorization"] = `Bearer ${clientToken}`;
+
+      const res = await fetch(`/api/admin/listings/${id}`, {
+        method: "GET",
+        credentials: "include",
+        headers,
+      });
+      const data = await res.json();
+      setEditingListing(data);
+      
+      // Initialize image entries from existing images
+      const entries: ImageEntry[] = (data.images || []).map((img: string) => ({
+        type: 'existing' as const,
+        url: img,
+      }));
+      setImageEntries(entries);
+      setRemovedImages([]);
+    } catch (err) {
+      console.error(err);
+    }
   };
 
   const saveListingEdits = async (id: string) => {
     if (!editingListing) return;
     try {
-      const { images, image, imagesFolder, owner, ...payload } = editingListing as any;
-      // Include availabilityCount explicitly if present
-      if (typeof (editingListing as any).availabilityCount === 'number') {
-        payload.availabilityCount = (editingListing as any).availabilityCount;
-      }
-      // If owner selected, send userId for server-side connect
-      if (owner && typeof owner.id === 'string' && owner.id) {
-        payload.userId = owner.id;
-      }
-      const headers = getAuthHeaders();
-      const res = await fetch(`/api/admin/listings/${id}`, {
-        method: 'PATCH',
-        credentials: 'include',
-        headers,
-        body: JSON.stringify(payload),
-      });
-      if (!res.ok) {
-        const body = await res.text();
-        throw new Error(body || 'Failed to save listing');
-      }
+      const clientToken = typeof window !== "undefined" ? localStorage.getItem("rh_token_client") : null;
+      const headers: Record<string, string> = { "Content-Type": "application/json" };
+      if (clientToken) headers["Authorization"] = `Bearer ${clientToken}`;
 
-      if (removedImages.length > 0 || imageEntries.some(e=>e.type === 'new')) {
+      // Update basic listing fields
+      const updateData = {
+        title: editingListing.title,
+        description: editingListing.description,
+        location: editingListing.location,
+        price: editingListing.price,
+        categoryId: editingListing.categoryId || null,
+        amenities: editingListing.amenities || [],
+        mapUrl: editingListing.mapUrl,
+        workingDays: editingListing.workingDays,
+        workingHours: editingListing.workingHours,
+        availabilityCount: (editingListing as any).availabilityCount,
+        ownerId: (editingListing as any).owner?.id || null,
+      };
+
+      const res = await fetch(`/api/admin/listings/${id}`, {
+        method: "PATCH",
+        credentials: "include",
+        headers,
+        body: JSON.stringify(updateData),
+      });
+
+      if (!res.ok) throw new Error("Failed to update listing");
+
+      // Update images if any new ones or removals
+      if (imageEntries.length > 0 || removedImages.length > 0) {
         const fd = new FormData();
-        removedImages.forEach((r) => fd.append('remove[]', r));
-        // append new files in current entry order
-        for (const entry of imageEntries) {
-          if (entry.type === 'new' && entry.file) fd.append('images', entry.file as File);
-        }
-        const token = typeof window !== 'undefined' ? localStorage.getItem('rh_token_client') : null;
+        
+        // Add new files in order
+        imageEntries.forEach((entry) => {
+          if (entry.type === 'new' && entry.file) {
+            fd.append('images', entry.file);
+          }
+        });
+
+        // Add removed image URLs
+        removedImages.forEach((url) => {
+          fd.append('remove[]', url);
+        });
+
         const headers2: Record<string, string> = {};
-        if (token) headers2['Authorization'] = `Bearer ${token}`;
+        if (clientToken) headers2["Authorization"] = `Bearer ${clientToken}`;
+
         const res2 = await fetch(`/api/admin/listings/${id}/images`, {
-          method: 'PATCH',
-          credentials: 'include',
+          method: "PATCH",
+          credentials: "include",
           headers: headers2,
           body: fd,
         });
@@ -183,10 +221,6 @@ export default function AdminListingsPage() {
       alert('Failed to save: ' + (err.message || err));
     }
   };
-
-  useEffect(() => {
-    fetchListings(activeTab);
-  }, [activeTab]);
 
   const handleAction = async (id: string, action: "APPROVED" | "REJECTED") => {
     try {
@@ -208,6 +242,9 @@ export default function AdminListingsPage() {
 
   return (
     <DashboardLayoutAdmin>
+      <div className="flex justify-end mb-4">
+        <button onClick={() => setEditingListing({} as any)} className="px-3 py-1 bg-green-600 text-white rounded">Create Listing</button>
+      </div>
       <h1 className="text-2xl font-bold mb-6">Manage Listings</h1>
 
       {/* Tabs */}
@@ -215,7 +252,7 @@ export default function AdminListingsPage() {
         {tabs.map((tab) => (
           <button
             key={tab}
-            onClick={() => setActiveTab(tab as any)}
+            onClick={() => setActiveTab(tab)}
             className={`px-4 py-2 rounded-lg font-medium ${activeTab === tab ? "bg-purple-600 text-white" : "bg-gray-200 text-gray-700"}`}
           >
             {tab.charAt(0) + tab.slice(1).toLowerCase()}
@@ -266,8 +303,21 @@ export default function AdminListingsPage() {
         </table>
       )}
 
-      {/* Edit Modal */}
-      {editingListing && (
+      {/* Create Listing Modal */}
+      {editingListing !== null && Object.keys(editingListing).length === 0 && (
+        <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50">
+          <div className="w-full max-w-3xl bg-white rounded p-6 overflow-y-auto max-h-[90vh]">
+            <h3 className="text-lg font-bold mb-4">Create Listing (Admin)</h3>
+            <CreateListingForm onSaved={() => { setEditingListing(null); fetchListings(activeTab); alert('Listing created'); }} />
+            <div className="flex justify-end mt-4">
+              <button onClick={() => setEditingListing(null)} className="px-4 py-2 bg-gray-100 rounded">Close</button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Edit Listing Modal */}
+      {editingListing && Object.keys(editingListing).length > 0 && (
         <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50">
           <div className="w-full max-w-2xl bg-white rounded p-6 overflow-y-auto max-h-[90vh]">
             <h3 className="text-lg font-bold mb-4">Edit Listing</h3>
@@ -277,34 +327,40 @@ export default function AdminListingsPage() {
                 <label className="block text-sm font-medium mb-1">Title</label>
                 <input type="text" value={editingListing.title || ''} onChange={(e) => setEditingListing({ ...editingListing, title: e.target.value })} className="w-full p-2 border rounded" />
               </div>
+
               {/* Location */}
               <div>
                 <label className="block text-sm font-medium mb-1">Location</label>
                 <input type="text" value={editingListing.location || ''} onChange={(e) => setEditingListing({ ...editingListing, location: e.target.value })} className="w-full p-2 border rounded" />
               </div>
+
               {/* Price */}
               <div>
                 <label className="block text-sm font-medium mb-1">Price (GH₵)</label>
                 <input type="number" value={editingListing.price ?? 0} onChange={(e) => setEditingListing({ ...editingListing, price: parseFloat(e.target.value) })} className="w-full p-2 border rounded" />
               </div>
+
               {/* Category */}
               <div>
                 <label className="block text-sm font-medium mb-1">Category</label>
-                <select value={(editingListing as any).categoryId ?? ''} onChange={(e) => setEditingListing({ ...editingListing, categoryId: e.target.value || null, category: categories.find(c => c.id === e.target.value) || null })} className="w-full p-2 border rounded">
+                <select value={(editingListing as any).categoryId ?? ''} onChange={(e) => setEditingListing({ ...editingListing, categoryId: e.target.value || null, category: categories.find((c: Category) => c.id === e.target.value) || null })} className="w-full p-2 border rounded">
                   <option value="">(None)</option>
-                  {categories.map(cat => (<option key={cat.id} value={cat.id}>{cat.name}</option>))}
+                  {categories.map((cat: Category) => (<option key={cat.id} value={cat.id}>{cat.name}</option>))}
                 </select>
               </div>
+
               {/* Map URL */}
               <div>
                 <label className="block text-sm font-medium mb-1">Map URL (embed)</label>
                 <input type="text" value={editingListing.mapUrl || ''} onChange={(e) => setEditingListing({ ...editingListing, mapUrl: e.target.value })} placeholder="https://www.google.com/maps/embed?..." className="w-full p-2 border rounded" />
               </div>
+
               {/* Description */}
               <div>
                 <label className="block text-sm font-medium mb-1">Description</label>
                 <textarea value={editingListing.description || ''} onChange={(e) => setEditingListing({ ...editingListing, description: e.target.value })} className="w-full p-2 border rounded" />
               </div>
+
               {/* Amenities */}
               <div>
                 <label className="block text-sm font-medium mb-1">Amenities</label>
@@ -327,82 +383,92 @@ export default function AdminListingsPage() {
                   }
                 }} className="w-full p-2 border rounded" />
               </div>
+
               {/* Working Days */}
               <div>
                 <label className="block text-sm font-medium mb-1">Working Days</label>
                 <input type="text" value={editingListing.workingDays || ''} onChange={(e) => setEditingListing({ ...editingListing, workingDays: e.target.value })} className="w-full p-2 border rounded" />
               </div>
+
               {/* Working Hours */}
               <div>
                 <label className="block text-sm font-medium mb-1">Working Hours</label>
                 <input type="text" value={editingListing.workingHours || ''} onChange={(e) => setEditingListing({ ...editingListing, workingHours: e.target.value })} className="w-full p-2 border rounded" />
               </div>
+
               {/* Availability Count */}
               <div>
                 <label className="block text-sm font-medium mb-1">Availability (count)</label>
                 <input type="number" value={(editingListing as any).availabilityCount ?? 1} onChange={(e) => setEditingListing({ ...editingListing, availabilityCount: parseInt(e.target.value || '0') })} className="w-full p-2 border rounded" min={0} />
               </div>
+
               {/* Owner searchable select */}
               <div>
                 <label className="block text-sm font-medium mb-1">Owner (landlord/admin)</label>
                 <input value={ownerFilter} onChange={(e) => setOwnerFilter(e.target.value)} placeholder="Filter owners by email" className="w-full p-2 border rounded mb-2" />
-                <select value={(editingListing as any).owner?.id || ''} onChange={(e) => setEditingListing({ ...editingListing, owner: { id: e.target.value, email: owners.find(o=>o.id===e.target.value)?.email } })} className="w-full p-2 border rounded">
+                <select value={(editingListing as any).owner?.id || ''} onChange={(e) => setEditingListing({ ...editingListing, owner: { id: e.target.value, email: owners.find((o: Owner) => o.id === e.target.value)?.email } })} className="w-full p-2 border rounded">
                   <option value="">(Unassigned)</option>
-                  {owners.filter(o => o.email.toLowerCase().includes(ownerFilter.toLowerCase())).map(o => (<option key={o.id} value={o.id}>{o.email} — {o.role}</option>))}
+                  {owners.filter((o: Owner) => o.email.toLowerCase().includes(ownerFilter.toLowerCase())).map((o: Owner) => (<option key={o.id} value={o.id}>{o.email} — {o.role}</option>))}
                 </select>
               </div>
+
               {/* Images */}
               <div>
                 <label className="block text-sm font-medium mb-1">Images (one-by-one, drag to reorder)</label>
                 <div className="mt-2 grid grid-cols-5 gap-2">
-                  {imageEntries.map((entry, idx) => (
-                    <div key={idx} className="relative w-full h-20 rounded overflow-hidden border bg-gray-50" draggable onDragStart={(e)=>{ e.dataTransfer.setData('text/plain', String(idx)); setDragIndexEdit(idx); }} onDragOver={(e)=>e.preventDefault()} onDrop={(e)=>{
-                      e.preventDefault();
-                      const src = Number(e.dataTransfer.getData('text/plain'));
-                      if (!isNaN(src)) {
-                        setImageEntries((prev)=>{
-                          const next = [...prev];
-                          const [it] = next.splice(src,1);
-                          next.splice(idx,0,it);
-                          return next;
-                        });
-                      }
-                      setDragIndexEdit(null);
-                    }}>
-                      <img src={entry.url} alt={`img-${idx}`} className="w-full h-full object-cover" />
-                      <button type="button" onClick={()=>{
-                        if (entry.type === 'existing' && entry.url) {
-                          setRemovedImages(prev => prev.includes(entry.url!) ? prev.filter(x=>x!==entry.url) : [...prev, entry.url!]);
-                        }
-                        // remove from entries list
-                        setImageEntries(prev => prev.filter((_,i)=>i!==idx));
-                        // revoke preview for new entries
-                        if (entry.type === 'new' && entry.url) { try{ URL.revokeObjectURL(entry.url); }catch{} }
-                      }} className="absolute top-1 right-1 bg-black/60 text-white rounded-full w-6 h-6 flex items-center justify-center text-xs">×</button>
-
-                      {/* Show + add on the last image */}
-                      {idx === imageEntries.length - 1 && imageEntries.length < 10 && (
-                        <button type="button" onClick={() => fileInputRef.current?.click()} className="absolute bottom-1 right-1 bg-white bg-opacity-80 rounded-full p-1 text-sm">+</button>
-                      )}
-                    </div>
-                  ))}
-
-                  {/* Add tile when there are fewer than 10 images */}
-                  {imageEntries.length < 10 && (
-                    <div onClick={() => fileInputRef.current?.click()} className="w-full h-20 rounded border-dashed border-2 border-gray-300 flex items-center justify-center cursor-pointer text-gray-500">
+                  {imageEntries.length === 0 ? (
+                    <div onClick={() => fileInputRef.current?.click()} className="h-20 rounded border-dashed border-2 border-gray-300 flex items-center justify-center cursor-pointer text-gray-500">
                       <div className="text-center">
                         <div className="text-lg">📷</div>
-                        <div className="text-xs">Add image</div>
+                        <div className="text-xs">Upload</div>
+                      </div>
+                    </div>
+                  ) : (
+                    imageEntries.map((entry, idx) => (
+                      <div key={idx} className="relative w-full h-20 rounded overflow-hidden border bg-gray-50" draggable onDragStart={(e) => e.dataTransfer.setData('text/plain', String(idx))} onDragOver={(e) => e.preventDefault()} onDrop={(e) => {
+                        e.preventDefault();
+                        const src = Number(e.dataTransfer.getData('text/plain'));
+                        if (!isNaN(src)) {
+                          setImageEntries((prev) => {
+                            const next = [...prev];
+                            const [it] = next.splice(src, 1);
+                            next.splice(idx, 0, it);
+                            return next;
+                          });
+                        }
+                      }}>
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img src={entry.url} alt={`img-${idx}`} className="w-full h-full object-cover" />
+                        <button type="button" onClick={() => {
+                          if (entry.type === 'existing') {
+                            setRemovedImages((prev) => prev.includes(entry.url) ? prev.filter((x) => x !== entry.url) : [...prev, entry.url]);
+                          }
+                          setImageEntries((prev) => prev.filter((_, i) => i !== idx));
+                          if (entry.type === 'new' && entry.url) { try { URL.revokeObjectURL(entry.url); } catch {} }
+                        }} className="absolute top-1 right-1 bg-black/60 text-white rounded-full w-6 h-6 flex items-center justify-center text-xs">×</button>
+
+                        {idx === imageEntries.length - 1 && imageEntries.length < 10 && (
+                          <button type="button" onClick={() => fileInputRef.current?.click()} className="absolute bottom-1 right-1 bg-white bg-opacity-80 rounded-full p-1 text-sm">+</button>
+                        )}
+                      </div>
+                    ))
+                  )}
+
+                  {imageEntries.length > 0 && imageEntries.length < 10 && (
+                    <div onClick={() => fileInputRef.current?.click()} className="w-full h-20 rounded border-dashed border-2 border-gray-300 flex items-center justify-center cursor-pointer text-gray-500">
+                      <div className="text-center">
+                        <div className="text-lg">➕</div>
+                        <div className="text-xs">Add</div>
                       </div>
                     </div>
                   )}
                 </div>
 
-                <input ref={fileInputRef} type="file" accept="image/*" className="hidden" onChange={(e)=>{
+                <input ref={fileInputRef} type="file" accept="image/*" className="hidden" onChange={(e) => {
                   const f = e.target.files ? e.target.files[0] : undefined;
                   if (!f) return;
                   const preview = URL.createObjectURL(f);
-                  setImageEntries(prev => [...prev, { type: 'new' as const, file: f, url: preview }].slice(0,10));
+                  setImageEntries((prev) => [...prev, { type: 'new' as const, file: f, url: preview }].slice(0, 10));
                   e.currentTarget.value = '';
                 }} />
               </div>

@@ -3,7 +3,7 @@
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 
-export default function CreateListingForm({ defaultValues = {} as any }: { defaultValues?: any }) {
+export default function CreateListingForm({ defaultValues = {} as any, onSaved }: { defaultValues?: any; onSaved?: (listing: any) => void }) {
   const router = useRouter();
   const [title, setTitle] = useState(defaultValues.title || "");
   const [price, setPrice] = useState(defaultValues.price ?? "");
@@ -174,12 +174,33 @@ export default function CreateListingForm({ defaultValues = {} as any }: { defau
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setLoading(true); setError('');
+    // Determine effective location from either the free-form string or the selected country/city/town
+    const effectiveLocation = (locationStr && String(locationStr).trim())
+      ? String(locationStr).trim()
+      : (selCountry && selCity && selTown) ? `${selCountry}, ${selCity}, ${selTown}` : '';
+
+    // Client-side validation for required fields to avoid server errors
+    if (!title || String(title).trim() === '') {
+      setError('Title is required');
+      setLoading(false);
+      return;
+    }
+    if (!price || Number(price) <= 0) {
+      setError('Price must be a positive number');
+      setLoading(false);
+      return;
+    }
+    if (!effectiveLocation) {
+      setError('Location is required');
+      setLoading(false);
+      return;
+    }
     try {
       // Use multipart/form-data to include ordered images (first image will be main)
       const fd = new FormData();
       fd.append('title', title.trim());
       fd.append('price', String(price));
-      fd.append('location', locationStr);
+      fd.append('location', effectiveLocation);
       if (mapUrl) fd.append('mapUrl', mapUrl);
       fd.append('pricePeriod', pricePeriod);
       fd.append('availabilityCount', String(availabilityCount));
@@ -201,10 +222,27 @@ export default function CreateListingForm({ defaultValues = {} as any }: { defau
 
       const res = await fetch('/api/listings/create', { method: 'POST', credentials: 'include', headers, body: fd } as any);
       const data = await res.json().catch(()=>({}));
-      if (!res.ok) throw new Error(data.error || 'Failed to create listing');
+      if (!res.ok) {
+        const msg = (data && data.error) ? String(data.error) : 'Failed to create listing';
+        // If token is missing/expired, redirect user to login instead of throwing raw error
+        if (res.status === 401 || /invalid|expired/i.test(msg)) {
+          alert('Session expired or invalid. Please sign in again.');
+          try { router.push('/login'); } catch {}
+          return;
+        }
+        // Show server validation or other error to the user instead of throwing
+        setError(msg);
+        setLoading(false);
+        return;
+      }
 
-      // Redirect landlords to their listings page after creating
-      router.push('/dashboard/landlord/listings');
+      // If parent provided an onSaved handler (e.g., admin page), call it.
+      if (onSaved) {
+        try { onSaved(data.listing || data); } catch {}
+      } else {
+        // Redirect landlords to their listings page after creating
+        router.push('/dashboard/landlord/listings');
+      }
     } catch (err: any) {
       console.error('Create listing error:', err);
       setError(err.message || 'An unexpected error occurred');

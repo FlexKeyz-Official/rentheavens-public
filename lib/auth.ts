@@ -16,7 +16,13 @@ export function signToken(payload: Record<string, any>) {
 export function verifyToken(token: string) {
   try {
     return jwt.verify(token, JWT_SECRET);
-  } catch (err) {
+  } catch (err: any) {
+    try {
+      const preview = typeof token === 'string' ? token.substring(0, 40) + '...' : String(token);
+      console.warn('[auth] verifyToken failed for token:', preview, 'error:', err.message);
+    } catch (e) {
+      console.warn('[auth] verifyToken failed and could not preview token');
+    }
     return null;
   }
 }
