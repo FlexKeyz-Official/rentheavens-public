@@ -1,7 +1,11 @@
+"use client";
+
 import Link from "next/link";
 import { Facebook, Twitter, Instagram, Mail } from "lucide-react";
+import { useTranslations } from "@/components/LanguageProvider";
 
 export default function Footer() {
+  const { t } = useTranslations();
   return (
     <footer
       className="text-gray-200 pt-10 pb-6"
@@ -12,61 +16,58 @@ export default function Footer() {
       <div className="max-w-7xl mx-auto px-6 grid grid-cols-1 md:grid-cols-4 gap-10">
         <div>
           <h2 className="text-xl font-semibold mb-4">Rent Heavens</h2>
-          <p className="text-sm text-gray-300">
-            Your smart gateway to great homes.
-          </p>
+          <p className="text-sm text-gray-300">{t ? t('Your smart gateway to great homes.') : 'Your smart gateway to great homes.'}</p>
         </div>
-
         <div>
-          <h3 className="font-semibold mb-3">Explore</h3>
+          <h3 className="font-semibold mb-3">{t ? t('Explore') : 'Explore'}</h3>
           <ul className="space-y-2 text-sm">
             <li>
               <Link className="hover:text-white transition-colors" href="/">
-                Home
+                {t ? t('Home') : 'Home'}
               </Link>
             </li>
             <li>
               <Link className="hover:text-white transition-colors" href="/listings">
-                Listings
+                {t ? t('Listings') : 'Listings'}
               </Link>
             </li>
             <li>
               <Link className="hover:text-white transition-colors" href="/dashboard">
-                Dashboard
+                {t ? t('Dashboard') : 'Dashboard'}
               </Link>
             </li>
           </ul>
         </div>
 
         <div>
-          <h3 className="font-semibold mb-3">Support</h3>
+          <h3 className="font-semibold mb-3">{t ? t('Support') : 'Support'}</h3>
           <ul className="space-y-2 text-sm">
             <li>
               <Link className="hover:text-white transition-colors" href="/about">
-                About Us
+                {t ? t('About Us') : 'About Us'}
               </Link>
             </li>
             <li>
               <Link className="hover:text-white transition-colors" href="/contact">
-                Contact
+                {t ? t('Contact') : 'Contact'}
               </Link>
             </li>
             <li>
               <Link className="hover:text-white transition-colors" href="/terms">
-                Terms & Conditions
+                {t ? t('Terms & Conditions') : 'Terms & Conditions'}
               </Link>
             </li>
             <li>
               <Link className="hover:text-white transition-colors" href="/privacy">
-                Privacy Policy
+                {t ? t('Privacy Policy') : 'Privacy Policy'}
               </Link>
             </li>
           </ul>
         </div>
 
         <div>
-          <h3 className="font-semibold mb-3">Get In Touch</h3>
-          <p className="text-sm text-gray-300 mb-3">Questions? We're here to help.</p>
+          <h3 className="font-semibold mb-3">{t ? t('Get In Touch') : 'Get In Touch'}</h3>
+          <p className="text-sm text-gray-300 mb-3">{t ? t("Questions? We're here to help.") : "Questions? We're here to help."}</p>
           <ul className="space-y-2 text-sm">
             <li>
               <a
@@ -94,7 +95,7 @@ export default function Footer() {
               </a>
             </li>
             <li className="pt-2">
-              <div className="text-xs text-gray-300">Follow us</div>
+              <div className="text-xs text-gray-300">{t ? t('Follow us') : 'Follow us'}</div>
               <div className="flex gap-4 mt-2">
                 <a className="hover:text-white transition-transform hover:scale-110" href="#" aria-label="Facebook">
                   <Facebook size={18} />

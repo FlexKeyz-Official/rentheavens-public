@@ -1,6 +1,7 @@
 "use client";
 import { usePathname } from "next/navigation";
 import { Menu, UserCircle } from "lucide-react";
+import { useTranslations } from "@/components/LanguageProvider";
 
 interface DashboardHeaderProps {
   onOpenSidebar?: () => void;
@@ -8,11 +9,12 @@ interface DashboardHeaderProps {
 
 export default function DashboardHeader({ onOpenSidebar }: DashboardHeaderProps) {
   const pathname = usePathname();
+  const { t } = useTranslations();
   
   // Get the current page title from the pathname
   const getPageTitle = () => {
     const path = pathname.split("/").pop();
-    if (!path || path === "dashboard") return "Dashboard";
+    if (!path || path === "dashboard") return t ? t('Dashboard') : 'Dashboard';
     return path.charAt(0).toUpperCase() + path.slice(1);
   };
 
@@ -32,7 +34,7 @@ export default function DashboardHeader({ onOpenSidebar }: DashboardHeaderProps)
       </div>
 
       <div className="flex items-center gap-3">
-        <p className="text-sm text-gray-600 hidden md:block">Hi, welcome back</p>
+        <p className="text-sm text-gray-600 hidden md:block">{t ? t('Hi, welcome back') : 'Hi, welcome back'}</p>
         <UserCircle size={32} className="text-gray-700" />
       </div>
     </header>
