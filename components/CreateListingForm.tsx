@@ -26,9 +26,8 @@ export default function CreateListingForm({ defaultValues = {} as any, onSaved }
   const [workingDays, setWorkingDays] = useState(defaultValues.workingDays || "");
   const [workingHours, setWorkingHours] = useState(defaultValues.workingHours || "");
   const [files, setFiles] = useState<File[]>([]);
-  // imageSlots: ordered array of up to 10 slots; each slot is { file?, preview? }
+  // imageSlots: ordered array of image slots (unlimited); each slot is { file?, preview? }
   const [imageSlots, setImageSlots] = useState<Array<{ file?: File; preview?: string }>>([]);
-  const MAX_IMAGES = 10;
   const [dragIndex, setDragIndex] = useState<number | null>(null);
   const [availabilityCount, setAvailabilityCount] = useState<number>(defaultValues.availabilityCount ?? 1);
   const [loading, setLoading] = useState(false);
@@ -121,13 +120,12 @@ export default function CreateListingForm({ defaultValues = {} as any, onSaved }
       } else {
         next[index] = { file: f, preview: URL.createObjectURL(f) };
       }
-      return next.slice(0, MAX_IMAGES);
+      return next;
     });
   };
 
   const addNewSlotWithFile = (f: File) => {
     setImageSlots((prev) => {
-      if (prev.length >= MAX_IMAGES) return prev;
       return [...prev, { file: f, preview: URL.createObjectURL(f) }];
     });
   };
@@ -151,7 +149,7 @@ export default function CreateListingForm({ defaultValues = {} as any, onSaved }
       const next = [...prev];
       const [item] = next.splice(src, 1);
       next.splice(targetIndex, 0, item || {});
-      return next.slice(0, MAX_IMAGES);
+      return next;
     });
     setDragIndex(null);
   };
@@ -323,28 +321,44 @@ export default function CreateListingForm({ defaultValues = {} as any, onSaved }
         <label className="font-medium">Working Hours</label>
         <input placeholder="e.g. 9am-5pm" value={workingHours} onChange={(e)=>setWorkingHours(e.target.value)} className="border rounded-md p-2" />
 
-        <label className="font-medium">Images (pick one by one, drag to reorder)</label>
+        <label className="font-medium">Upload images (up to 10)</label>
+        <p className="text-sm text-gray-500 mb-2">First image = main cover. Drag to reorder.</p>
         <div className="grid grid-cols-5 gap-2 mt-2">
-          {Array.from({ length: Math.max(5, imageSlots.length + 1) }).slice(0, MAX_IMAGES).map((_, i) => {
-            const slot = imageSlots[i];
+          {/* Show uploaded images first */}
+          {imageSlots.map((slot, i) => {
+            if (!slot || !slot.preview) return null;
             return (
-              <div key={i} className="h-24 w-full rounded overflow-hidden border relative bg-gray-50 flex items-center justify-center" draggable={!!slot?.preview} onDragStart={(e)=>handleSlotDragStart(e,i)} onDragOver={handleSlotDragOver} onDrop={(e)=>handleSlotDrop(e,i)}>
-                {slot?.preview ? (
-                  <>
-                    <img src={slot.preview} alt={`preview-${i}`} className="h-full w-full object-cover" />
-                    <button type="button" onClick={()=>removeSlot(i)} className="absolute top-1 right-1 bg-black/60 text-white rounded-full w-6 h-6 flex items-center justify-center text-xs">×</button>
-                  </>
-                ) : (
-                  <label className="flex flex-col items-center justify-center cursor-pointer p-2 text-sm text-gray-500">
-                    <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6 mb-1" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V7M16 3v4M8 3v4m-4 8h16" /></svg>
-                    <span>Upload</span>
-                    <input type="file" accept="image/*" className="hidden" onChange={(e)=>{
-                      const f = e.target.files?.[0]; if (!f) return; addNewSlotWithFile(f); e.currentTarget.value = ''; }} />
-                  </label>
+              <div 
+                key={`img-${slot.preview}`} 
+                className={`h-24 w-full rounded overflow-hidden border-2 relative bg-gray-50 flex items-center justify-center cursor-move ${i === 0 ? 'border-green-500 ring-2 ring-green-200' : 'border-gray-200'}`} 
+                draggable 
+                onDragStart={(e) => handleSlotDragStart(e, i)} 
+                onDragOver={handleSlotDragOver} 
+                onDrop={(e) => handleSlotDrop(e, i)}
+              >
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={slot.preview} alt={`preview-${i}`} className="h-full w-full object-cover" />
+                {i === 0 && (
+                  <span className="absolute top-1 left-1 bg-green-500 text-white text-xs px-1 rounded">Main</span>
                 )}
+                <span className="absolute bottom-1 left-1 bg-black/50 text-white text-xs px-1 rounded">{i + 1}</span>
+                <button type="button" onClick={() => removeSlot(i)} className="absolute top-1 right-1 bg-black/60 text-white rounded-full w-6 h-6 flex items-center justify-center text-xs hover:bg-red-600">×</button>
               </div>
             );
           })}
+          {/* Upload button - always available */}
+          <label className="h-24 w-full rounded overflow-hidden border-2 border-dashed border-gray-300 bg-gray-50 flex flex-col items-center justify-center cursor-pointer hover:border-blue-400 hover:bg-blue-50 transition">
+            <svg xmlns="http://www.w3.org/2000/svg" className="h-8 w-8 text-gray-400 mb-1" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
+            </svg>
+            <span className="text-xs text-gray-500">{imageSlots.length === 0 ? 'Add Image' : `Add (${imageSlots.length} uploaded)`}</span>
+            <input type="file" accept="image/*" className="hidden" onChange={(e) => {
+              const f = e.target.files?.[0];
+              if (!f) return;
+              addNewSlotWithFile(f);
+              e.currentTarget.value = '';
+            }} />
+          </label>
         </div>
 
         <label className="font-medium">Availability (count)</label>
