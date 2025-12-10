@@ -269,7 +269,44 @@ export async function DELETE(
 
     const uploadDir = path.join(process.cwd(), "public", "listings", folderName);
 
-    // Delete local files if present
+    // Delete DB records in a safe, ordered transaction to avoid FK constraint errors.
+    try {
+      await prisma.$transaction(async (tx) => {
+        // Chats & Messages
+        const chats = await tx.chat.findMany({ where: { listingId: id }, select: { id: true } });
+        const chatIds = chats.map((c: { id: string }) => c.id);
+        if (chatIds.length > 0) {
+          await tx.message.deleteMany({ where: { chatId: { in: chatIds } } });
+          await tx.chat.deleteMany({ where: { id: { in: chatIds } } });
+        }
+
+        // Reservations and dependent records: first find reservations for this listing
+        const reservations = await tx.reservation.findMany({ where: { listingId: id }, select: { id: true } });
+        const reservationIds = reservations.map((r: { id: string }) => r.id);
+        if (reservationIds.length > 0) {
+          // Delete Commission records that reference these reservations first
+          await tx.commission.deleteMany({ where: { reservationId: { in: reservationIds } } });
+
+          // Then delete payments for those reservations
+          await tx.payment.deleteMany({ where: { reservationId: { in: reservationIds } } });
+
+          // Now it's safe to delete the reservations themselves
+          await tx.reservation.deleteMany({ where: { id: { in: reservationIds } } });
+        }
+
+        // Favorites & Applications referencing the unit
+        await tx.favorite.deleteMany({ where: { unitId: id } });
+        await tx.application.deleteMany({ where: { unitId: id } });
+
+        // Finally delete the listing record itself
+        await tx.rentHeavenUnit.delete({ where: { id } });
+      });
+    } catch (cleanupErr) {
+      console.error('DB transactional cleanup failed:', cleanupErr);
+      return NextResponse.json({ error: 'Failed to delete listing due to dependent records. See server logs.' }, { status: 400 });
+    }
+
+    // After DB deletion succeeded, attempt to remove local files if present
     try {
       if (fs.existsSync(uploadDir)) {
         fs.rmSync(uploadDir, { recursive: true, force: true });
@@ -310,35 +347,6 @@ export async function DELETE(
         console.error("S3 cleanup failed (continuing):", s3Err);
       }
     }
-
-    // Finally delete DB record
-    // Delete dependent records to avoid foreign-key constraint errors.
-    try {
-      // Messages -> Chats (messages reference chat)
-      const chats = await prisma.chat.findMany({ where: { listingId: id }, select: { id: true } });
-      const chatIds = chats.map((c: { id: string }) => c.id);
-      if (chatIds.length > 0) {
-        await prisma.message.deleteMany({ where: { chatId: { in: chatIds } } });
-        await prisma.chat.deleteMany({ where: { id: { in: chatIds } } });
-      }
-
-      // Payments -> Reservations
-      const reservations = await prisma.reservation.findMany({ where: { listingId: id }, select: { id: true } });
-      const reservationIds = reservations.map((r: { id: string }) => r.id);
-      if (reservationIds.length > 0) {
-        await prisma.payment.deleteMany({ where: { reservationId: { in: reservationIds } } });
-        await prisma.reservation.deleteMany({ where: { id: { in: reservationIds } } });
-      }
-
-      // Favorites & Applications referencing the unit
-      await prisma.favorite.deleteMany({ where: { unitId: id } });
-      await prisma.application.deleteMany({ where: { unitId: id } });
-
-    } catch (cleanupErr) {
-      console.warn('Cleanup of dependent records failed (continuing):', cleanupErr);
-    }
-
-    await prisma.rentHeavenUnit.delete({ where: { id } });
 
     return NextResponse.json({ success: true });
   } catch (err: any) {
