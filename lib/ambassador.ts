@@ -88,6 +88,7 @@ export async function processAmbassadorCommission(
           ambassadorId,
           reservationId,
           grossAmount: amount,
+          paystackFee: paystackFee,
           netAmount: netAmount,
           amount: commissionAmount,
           percentage: COMMISSION_PERCENTAGE
