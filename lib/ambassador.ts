@@ -6,16 +6,16 @@ const PAYSTACK_FEE_PERCENTAGE = 1.95; // Paystack charges 1.95% fee
 /**
  * Process ambassador commission for a paid reservation.
  * This should be called after a reservation is marked as paid.
- * Commission is calculated on the NET amount (after Paystack fee deduction).
+ * Commission is calculated on the ORIGINAL reservation amount (before Paystack fee was added).
  */
 export async function processAmbassadorCommission(
   reservationId: string,
-  amount: number
+  grossPaymentAmount: number
 ): Promise<{ success: boolean; ambassadorId?: string; commissionAmount?: number; reason?: string }> {
   try {
-    console.log(`[Commission] Processing commission for reservation ${reservationId} with amount ${amount}`);
+    console.log(`[Commission] Processing commission for reservation ${reservationId} with gross payment ${grossPaymentAmount}`);
     
-    // Get the reservation with user info
+    // Get the reservation with user info and payment details
     const reservation = await prisma.reservation.findUnique({
       where: { id: reservationId },
       include: {
@@ -25,7 +25,12 @@ export async function processAmbassadorCommission(
             referredById: true
           }
         },
-        referralCommission: true // Check if commission already exists
+        referralCommission: true, // Check if commission already exists
+        payments: {
+          where: { status: 'PAID' },
+          take: 1,
+          select: { amount: true }
+        }
       }
     });
 
