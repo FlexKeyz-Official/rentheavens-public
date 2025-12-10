@@ -271,7 +271,7 @@ export async function DELETE(
 
     // Delete DB records in a safe, ordered transaction to avoid FK constraint errors.
     try {
-      await prisma.$transaction(async (tx) => {
+      await prisma.$transaction(async (tx: typeof prisma) => {
         // Chats & Messages
         const chats = await tx.chat.findMany({ where: { listingId: id }, select: { id: true } });
         const chatIds = chats.map((c: { id: string }) => c.id);
