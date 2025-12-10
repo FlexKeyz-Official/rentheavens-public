@@ -13,6 +13,8 @@ export async function processAmbassadorCommission(
   amount: number
 ): Promise<{ success: boolean; ambassadorId?: string; commissionAmount?: number }> {
   try {
+    console.log(`[Commission] Processing commission for reservation ${reservationId} with amount ${amount}`);
+    
     // Get the reservation with user info
     const reservation = await prisma.reservation.findUnique({
       where: { id: reservationId },
@@ -32,15 +34,29 @@ export async function processAmbassadorCommission(
       return { success: false };
     }
 
+    console.log(`[Commission] Reservation found: userId=${reservation.userId}, paid=${reservation.paid}, hasUser=${!!reservation.user}`);
+
     // Skip if commission already processed
     if (reservation.referralCommission) {
       console.log(`[Commission] Commission already processed for reservation ${reservationId}`);
       return { success: false };
     }
 
+    // If reservation has userId but user relation is null, try fetching user directly
+    if (reservation.userId && !reservation.user) {
+      console.log(`[Commission] User relation not loaded, fetching user directly: ${reservation.userId}`);
+      const user = await prisma.user.findUnique({
+        where: { id: reservation.userId },
+        select: { id: true, referredById: true }
+      });
+      if (user) {
+        (reservation as any).user = user;
+      }
+    }
+
     // Skip if no user or user was not referred
     if (!reservation.user || !reservation.user.referredById) {
-      console.log(`[Commission] No referral for reservation ${reservationId}`);
+      console.log(`[Commission] No referral for reservation ${reservationId}. User: ${reservation.user?.id || 'none'}, referredById: ${reservation.user?.referredById || 'none'}`);
       return { success: false };
     }
 
