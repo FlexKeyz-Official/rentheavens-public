@@ -37,7 +37,7 @@ export default function AboutPage() {
         RentHeavens was created by Ishmael Cudjoe, a Computer Science student based in the United States with a strong background in product development and modern web engineering.
         Driven by a desire to simplify how people find reliable rentals, he built RentHeavens to eliminate the stress and uncertainty that often come with property searches.
       </p>
-      <p>
+      <p className="mb-2">
         Today, RentHeavens continues to grow on the principles of accessibility, transparency, and user-first design.
       </p>
 
