@@ -1,6 +1,6 @@
 "use client";
 import { useState, useEffect } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { Eye, EyeOff, Users } from "lucide-react";
 
@@ -14,23 +14,26 @@ export default function SignupPage() {
   const [error, setError] = useState("");
   const [referralCode, setReferralCode] = useState<string | null>(null);
   const router = useRouter();
-  const searchParams = useSearchParams();
 
   useEffect(() => {
-    // Check for referral code in URL (?ref=XXX)
-    const ref = searchParams.get('ref');
-    if (ref) {
-      setReferralCode(ref.toUpperCase());
-      // Also store in localStorage in case they navigate away
-      try { localStorage.setItem('rh_referral', ref.toUpperCase()); } catch {}
-    } else {
-      // Check localStorage for previously stored referral
+    try {
+      const params = new URL(window.location.href).searchParams;
+      const ref = params.get('ref');
+      if (ref) {
+        setReferralCode(ref.toUpperCase());
+        try { localStorage.setItem('rh_referral', ref.toUpperCase()); } catch {}
+        return;
+      }
+
+      // Fallback to stored referral
       try {
         const storedRef = localStorage.getItem('rh_referral');
         if (storedRef) setReferralCode(storedRef);
       } catch {}
+    } catch (e) {
+      // ignore
     }
-  }, [searchParams]);
+  }, []);
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
