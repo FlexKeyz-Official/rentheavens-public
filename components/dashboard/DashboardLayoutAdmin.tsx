@@ -58,10 +58,10 @@ export default function DashboardLayoutAdmin({ children }: Props) {
   ];
 
   return (
-    <div className="min-h-screen flex bg-gray-50 text-gray-800">
+    <div className="min-h-screen flex bg-gray-50 text-gray-800 overflow-x-hidden w-full max-w-full">
       {/* Sidebar */}
       <aside
-        className={`fixed md:sticky md:top-0 inset-y-0 left-0 z-50 w-64 transform bg-white shadow-xl border-r border-gray-200 flex flex-col p-6 transition-transform duration-300 ease-in-out min-h-screen ${
+        className={`fixed md:sticky md:top-0 inset-y-0 left-0 z-50 w-64 flex-shrink-0 transform bg-white shadow-xl border-r border-gray-200 flex flex-col p-6 transition-transform duration-300 ease-in-out min-h-screen ${
           sidebarOpen ? "translate-x-0" : "-translate-x-full md:translate-x-0"
         }`}
       >
@@ -147,7 +147,7 @@ export default function DashboardLayoutAdmin({ children }: Props) {
       )}
 
       {/* Main content */}
-      <div className="flex-1 flex flex-col md:ml-0">
+      <div className="flex-1 flex flex-col min-w-0 overflow-hidden">
         {/* Top Bar */}
         <header className="w-full bg-white border-b border-gray-200 py-4 px-6 flex items-center justify-between sticky top-0 z-30">
           <h1 className="text-lg font-semibold text-gray-800">
@@ -162,7 +162,7 @@ export default function DashboardLayoutAdmin({ children }: Props) {
         </header>
 
         {/* Page Content */}
-        <main className="flex-1 p-6">{children}</main>
+        <main className="flex-1 p-6 overflow-x-hidden">{children}</main>
       </div>
     </div>
   );

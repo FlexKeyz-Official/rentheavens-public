@@ -433,10 +433,10 @@ export default function AdminSettingsPage() {
 
   return (
     <DashboardLayoutAdmin>
-      <div className="space-y-6 overflow-hidden">
+      <div className="space-y-6 w-full max-w-full overflow-hidden">
         <h1 className="text-2xl font-bold">Admin Settings</h1>
 
-        <div className="bg-white rounded-lg shadow overflow-hidden">
+        <div className="bg-white rounded-lg shadow w-full max-w-full overflow-hidden">
           {/* Tab Navigation - fixed, not scrollable with content */}
           <div className="flex items-center border-b p-4 overflow-x-auto">
             <div className="flex space-x-4 min-w-max">
