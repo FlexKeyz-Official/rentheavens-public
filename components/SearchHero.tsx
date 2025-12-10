@@ -22,48 +22,11 @@ export default function SearchHero() {
   const [categories, setCategories] = useState<string[]>([]);
   const [category, setCategory] = useState("");
 
-  const [suggestions, setSuggestions] = useState<any[]>([]);
-  const [suggesting, setSuggesting] = useState(false);
+  // suggestions removed: searches happen on explicit submit
 
   const router = useRouter();
 
-  useEffect(() => {
-    const controller = new AbortController();
-    const t = setTimeout(async () => {
-      try {
-        const params = new URLSearchParams();
-        if (keyword.trim()) params.set("q", keyword.trim());
-        if (country) params.set("country", country);
-        if (city) params.set("city", city);
-        if (category) params.set("category", category);
-        if (minPrice) params.set("minPrice", minPrice);
-        if (maxPrice) params.set("maxPrice", maxPrice);
-
-        if (!params.toString()) {
-          setSuggestions([]);
-          return;
-        }
-
-        setSuggesting(true);
-        const res = await fetch(`/api/listings?${params.toString()}`, {
-          signal: controller.signal,
-        });
-        if (!res.ok) return setSuggestions([]);
-
-        const d = await res.json();
-        setSuggestions((d.listings || []).slice(0, 6));
-      } catch (e) {
-        if ((e as any).name === "AbortError") return;
-      } finally {
-        setSuggesting(false);
-      }
-    }, 300);
-
-    return () => {
-      clearTimeout(t);
-      controller.abort();
-    };
-  }, [keyword, country, city, category, minPrice, maxPrice]);
+  // removed auto-suggest effect: user must explicitly submit search
 
   useEffect(() => {
     let mounted = true;
@@ -214,34 +177,7 @@ export default function SearchHero() {
           />
         </div>
 
-        {/* Suggestions */}
-        {suggestions.length > 0 && (
-          <div
-            className="
-              absolute left-0 right-0
-              top-[98%] z-[85]
-              bg-black/60
-              border border-white/20
-              rounded-3xl shadow-xl
-              p-2 max-h-72 overflow-auto
-              text-white mt-2
-            "
-          >
-            {suggestions.map((s) => (
-              <a
-                key={s.id}
-                href={`/listings/${s.id}`}
-                className="
-                  block p-2 rounded-lg
-                  text-white hover:bg-white/40 transition
-                "
-              >
-                <div className="text-sm">{s.title}</div>
-                <div className="text-xs opacity-80">{s.location}</div>
-              </a>
-            ))}
-          </div>
-        )}
+        {/* Suggestions removed: users must click Search to see results */}
 
         {/* Buttons */}
         <div className="flex gap-2 items-center relative">
