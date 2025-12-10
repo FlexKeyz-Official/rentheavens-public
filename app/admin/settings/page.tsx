@@ -433,52 +433,49 @@ export default function AdminSettingsPage() {
 
   return (
     <DashboardLayoutAdmin>
-      <div className="space-y-6">
+      <div className="space-y-6 overflow-hidden">
         <h1 className="text-2xl font-bold">Admin Settings</h1>
 
-        <div className="bg-white rounded-lg shadow">
-          {/* Tab Navigation */}
-          <div className="flex items-center border-b p-4 sm:w-full-fixed">
-            {/* Make tabs horizontally scrollable on small screens; each tab has fixed min width */}
-            <div className="overflow-x-auto w-full sm:w-full">
-              <div className="flex space-x-4 min-w-max">
-                <button
-                  type="button"
-                  className={`px-4 py-2 rounded min-w-[120px] text-center ${activeTab === "listings" ? "bg-blue-600 text-white" : "bg-gray-100"}`}
-                  onClick={() => setActiveTab("listings")}
-                >
-                  Listings
-                </button>
-                <button
-                  type="button"
-                  className={`px-4 py-2 rounded min-w-[120px] text-center ${activeTab === "users" ? "bg-blue-600 text-white" : "bg-gray-100"}`}
-                  onClick={() => setActiveTab("users")}
-                >
-                  Users
-                </button>
-                <button
-                  type="button"
-                  className={`px-4 py-2 rounded min-w-[120px] text-center ${activeTab === "categories" ? "bg-blue-600 text-white" : "bg-gray-100"}`}
-                  onClick={() => setActiveTab("categories")}
-                >
-                  Categories
-                </button>
-              </div>
+        <div className="bg-white rounded-lg shadow overflow-hidden">
+          {/* Tab Navigation - fixed, not scrollable with content */}
+          <div className="flex items-center border-b p-4 overflow-x-auto">
+            <div className="flex space-x-4 min-w-max">
+              <button
+                type="button"
+                className={`px-4 py-2 rounded min-w-[120px] text-center whitespace-nowrap ${activeTab === "listings" ? "bg-blue-600 text-white" : "bg-gray-100"}`}
+                onClick={() => setActiveTab("listings")}
+              >
+                Listings
+              </button>
+              <button
+                type="button"
+                className={`px-4 py-2 rounded min-w-[120px] text-center whitespace-nowrap ${activeTab === "users" ? "bg-blue-600 text-white" : "bg-gray-100"}`}
+                onClick={() => setActiveTab("users")}
+              >
+                Users
+              </button>
+              <button
+                type="button"
+                className={`px-4 py-2 rounded min-w-[120px] text-center whitespace-nowrap ${activeTab === "categories" ? "bg-blue-600 text-white" : "bg-gray-100"}`}
+                onClick={() => setActiveTab("categories")}
+              >
+                Categories
+              </button>
             </div>
           </div>
 
           {/* Listings Management */}
           {activeTab === "listings" && (
-            <div className="p-4">
-              <div className="-mx-4 px-4 sm:mx-0 sm:px-0">
+            <div className="p-4 overflow-hidden">
+              <div className="w-full">
                 {loadingListings ? (
                   <p className="text-center py-4">Loading listings...</p>
                 ) : (
                   <>
                     <div className="w-full">
                       {/* Pagination on top for mobile so the scrollbar appears beneath it */}
-                      <div className="mb-2 flex items-center justify-between gap-2">
-                        <div className="flex-1 mr-4">
+                      <div className="mb-2 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2">
+                        <div className="w-full sm:flex-1 sm:mr-4">
                           <input
                             type="search"
                             value={searchListings}
@@ -488,11 +485,11 @@ export default function AdminSettingsPage() {
                           />
                         </div>
 
-                        <div className="flex items-center gap-2">
+                        <div className="flex items-center gap-2 overflow-x-auto">
                           <button
                             type="button"
                             onClick={() => setCurrentPageListings((p) => Math.max(1, p - 1))}
-                            className="px-3 py-1 bg-gray-100 rounded"
+                            className="px-3 py-1 bg-gray-100 rounded whitespace-nowrap"
                             disabled={currentPageListings === 1}
                           >
                             Prev
@@ -517,7 +514,7 @@ export default function AdminSettingsPage() {
                           <button
                             type="button"
                             onClick={() => setCurrentPageListings((p) => Math.min(totalPagesListings, p + 1))}
-                            className="px-3 py-1 bg-gray-100 rounded"
+                            className="px-3 py-1 bg-gray-100 rounded whitespace-nowrap"
                             disabled={currentPageListings === totalPagesListings}
                           >
                             Next
@@ -525,9 +522,9 @@ export default function AdminSettingsPage() {
                         </div>
                       </div>
 
-                      {/* Scrollable table area - mobile: horizontal scroll inside this container; desktop: visible */}
-                      <div className="overflow-x-auto lg:overflow-x-visible" style={{ WebkitOverflowScrolling: 'touch', touchAction: 'pan-x' }}>
-                        <table className="min-w-[900px] md:w-full table-auto">
+                      {/* Scrollable table area - contained horizontal scroll on mobile */}
+                      <div className="w-full overflow-x-auto" style={{ WebkitOverflowScrolling: 'touch' }}>
+                        <table className="min-w-[900px] w-full table-auto">
                       <thead>
                         <tr className="bg-gray-50">
                           <th className="px-4 py-2 text-left whitespace-nowrap">Title</th>
@@ -854,16 +851,16 @@ export default function AdminSettingsPage() {
 
           {/* Users Management */}
           {activeTab === "users" && (
-            <div className="p-4">
-                <div className="-mx-4 px-4 sm:mx-0 sm:px-0">
+            <div className="p-4 overflow-hidden">
+              <div className="w-full">
                 {loadingUsers ? (
                   <p className="text-center py-4">Loading users...</p>
                 ) : (
                   <>
                       <div className="w-full">
                         {/* Pagination on top for mobile so the scrollbar appears beneath it */}
-                        <div className="mb-2 flex items-center justify-between gap-2">
-                          <div className="flex-1 mr-4">
+                        <div className="mb-2 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2">
+                          <div className="w-full sm:flex-1 sm:mr-4">
                             <input
                               type="search"
                               value={searchUsers}
@@ -873,11 +870,11 @@ export default function AdminSettingsPage() {
                             />
                           </div>
 
-                          <div className="flex items-center gap-2">
+                          <div className="flex items-center gap-2 overflow-x-auto">
                             <button
                               type="button"
                               onClick={() => setCurrentPageUsers((p) => Math.max(1, p - 1))}
-                              className="px-3 py-1 bg-gray-100 rounded"
+                              className="px-3 py-1 bg-gray-100 rounded whitespace-nowrap"
                               disabled={currentPageUsers === 1}
                             >
                               Prev
@@ -902,7 +899,7 @@ export default function AdminSettingsPage() {
                             <button
                               type="button"
                               onClick={() => setCurrentPageUsers((p) => Math.min(totalPagesUsers, p + 1))}
-                              className="px-3 py-1 bg-gray-100 rounded"
+                              className="px-3 py-1 bg-gray-100 rounded whitespace-nowrap"
                               disabled={currentPageUsers === totalPagesUsers}
                             >
                               Next
@@ -910,8 +907,8 @@ export default function AdminSettingsPage() {
                           </div>
                         </div>
 
-                        <div className="overflow-x-auto lg:overflow-x-visible" style={{ WebkitOverflowScrolling: 'touch', touchAction: 'pan-x' }}>
-                          <table className="min-w-[700px] md:w-full table-auto">
+                        <div className="w-full overflow-x-auto" style={{ WebkitOverflowScrolling: 'touch' }}>
+                          <table className="min-w-[700px] w-full table-auto">
                         <thead>
                           <tr className="bg-gray-50">
                             <th className="px-4 py-2 text-left whitespace-nowrap">Email</th>
@@ -957,7 +954,7 @@ export default function AdminSettingsPage() {
 
           {/* Categories Management */}
           {activeTab === "categories" && (
-            <div className="p-4">
+            <div className="p-4 overflow-hidden">
               <div className="flex justify-between items-center mb-4">
                 <h3 className="text-lg font-semibold">Categories</h3>
                 <div>
@@ -965,13 +962,13 @@ export default function AdminSettingsPage() {
                 </div>
               </div>
 
-              <div className="-mx-4 px-4 sm:mx-0 sm:px-0">
+              <div className="w-full">
                 {loadingCategories ? (
                   <p className="text-center py-4">Loading categories...</p>
                 ) : (
                   <div className="w-full">
-                    <div className="mb-2 flex items-center justify-between gap-2">
-                      <div className="flex-1 mr-4">
+                    <div className="mb-2 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2">
+                      <div className="w-full sm:flex-1 sm:mr-4">
                         <input
                           type="search"
                           value={searchCategories}
@@ -981,11 +978,11 @@ export default function AdminSettingsPage() {
                         />
                       </div>
 
-                      <div className="flex items-center gap-2">
+                      <div className="flex items-center gap-2 overflow-x-auto">
                         <button
                           type="button"
                           onClick={() => setCurrentPageCategories((p) => Math.max(1, p - 1))}
-                          className="px-3 py-1 bg-gray-100 rounded"
+                          className="px-3 py-1 bg-gray-100 rounded whitespace-nowrap"
                           disabled={currentPageCategories === 1}
                         >
                           Prev
@@ -1010,7 +1007,7 @@ export default function AdminSettingsPage() {
                         <button
                           type="button"
                           onClick={() => setCurrentPageCategories((p) => Math.min(totalPagesCategories, p + 1))}
-                          className="px-3 py-1 bg-gray-100 rounded"
+                          className="px-3 py-1 bg-gray-100 rounded whitespace-nowrap"
                           disabled={currentPageCategories === totalPagesCategories}
                         >
                           Next
@@ -1018,8 +1015,8 @@ export default function AdminSettingsPage() {
                       </div>
                     </div>
 
-                    <div className="overflow-x-auto lg:overflow-x-visible" style={{ WebkitOverflowScrolling: 'touch', touchAction: 'pan-x' }}>
-                      <table className="min-w-[700px] md:w-full table-auto">
+                    <div className="w-full overflow-x-auto" style={{ WebkitOverflowScrolling: 'touch' }}>
+                      <table className="min-w-[700px] w-full table-auto">
                     <thead>
                       <tr className="bg-gray-50">
                         <th className="px-4 py-2 text-left whitespace-nowrap">Image</th>
