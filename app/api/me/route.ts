@@ -38,6 +38,11 @@ export async function GET(req: Request) {
         role: true,
         createdAt: true,
         updatedAt: true,
+        firstName: true,
+        lastName: true,
+        phone: true,
+        userLocation: true,
+        avatarUrl: true,
         language: true,
         region: true,
         paymentMethod: true,
@@ -80,12 +85,14 @@ export async function PATCH(req: Request) {
     if (!userId) return NextResponse.json({ error: "Invalid token" }, { status: 401 });
 
     const body = await req.json();
-    const { fullName, firstName, lastName, phone, language, region, paymentMethod, paystackAccount } = body || {};
+    const { fullName, firstName, lastName, phone, userLocation, avatarUrl, language, region, paymentMethod, paystackAccount } = body || {};
 
     let updateData: any = {};
     if (firstName) updateData.firstName = String(firstName);
     if (lastName) updateData.lastName = String(lastName);
-    if (phone) updateData.phone = String(phone);
+    if (phone !== undefined) updateData.phone = phone ? String(phone) : null;
+    if (userLocation !== undefined) updateData.userLocation = userLocation ? String(userLocation) : null;
+    if (avatarUrl !== undefined) updateData.avatarUrl = avatarUrl ? String(avatarUrl) : null;
     if (language) updateData.language = String(language);
     if (region) updateData.region = String(region);
     if (paymentMethod) updateData.paymentMethod = String(paymentMethod);
@@ -101,7 +108,7 @@ export async function PATCH(req: Request) {
       return NextResponse.json({ error: "No valid fields to update" }, { status: 400 });
     }
 
-    const updated = await prisma.user.update({ where: { id: userId }, data: updateData, select: { id: true, email: true, firstName: true, lastName: true, phone: true, language: true, region: true, paymentMethod: true, paystackAccount: true } });
+    const updated = await prisma.user.update({ where: { id: userId }, data: updateData, select: { id: true, email: true, firstName: true, lastName: true, phone: true, userLocation: true, avatarUrl: true, language: true, region: true, paymentMethod: true, paystackAccount: true } });
     return NextResponse.json({ success: true, user: updated });
   } catch (err: any) {
     console.error("/api/me PATCH error:", err);

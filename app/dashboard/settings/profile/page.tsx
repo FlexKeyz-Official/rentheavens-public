@@ -12,6 +12,7 @@ export default function ProfileInfoPage() {
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState("");
   const [avatarPreview, setAvatarPreview] = useState<string | null>(null);
+  const [avatarFile, setAvatarFile] = useState<File | null>(null);
 
   useEffect(() => {
     let mounted = true;
@@ -27,6 +28,8 @@ export default function ProfileInfoPage() {
           if (full) setName(full);
           if (u.email) setEmail(u.email);
           if (u.phone) setPhone(u.phone);
+          if (u.userLocation) setLocation(u.userLocation);
+          if (u.avatarUrl) setAvatarPreview(u.avatarUrl);
         }
       } catch (e) {
         // ignore
@@ -55,20 +58,33 @@ export default function ProfileInfoPage() {
           {/* Profile Photo */}
           <div className="flex items-center gap-5">
             <div className="relative w-20 h-20 rounded-full overflow-hidden border-2 border-purple-500">
-              <img src={"https://i.pravatar.cc/150?img=3"} alt="User avatar" className="w-full h-full object-cover" />
+              <img
+                src={avatarPreview || "https://i.pravatar.cc/150?img=3"}
+                alt="User avatar"
+                className="w-full h-full object-cover"
+              />
             </div>
             <div>
-              <input id="avatar-input" type="file" accept="image/*" className="hidden" onChange={(e) => {
-                const f = e.target.files?.[0];
-                if (!f) return;
-                const url = URL.createObjectURL(f);
-                setAvatarPreview(url);
-              }} />
-              <button onClick={() => document.getElementById('avatar-input')?.click()} className="flex items-center gap-2 text-purple-600 hover:text-purple-700 font-medium">
+              <input
+                id="avatar-input"
+                type="file"
+                accept="image/*"
+                className="hidden"
+                onChange={(e) => {
+                  const f = e.target.files?.[0];
+                  if (!f) return;
+                  const url = URL.createObjectURL(f);
+                  setAvatarPreview(url);
+                  setAvatarFile(f);
+                }}
+              />
+              <button
+                onClick={() => document.getElementById('avatar-input')?.click()}
+                className="flex items-center gap-2 text-purple-600 hover:text-purple-700 font-medium"
+              >
                 <Camera size={18} />
                 Change Photo
               </button>
-              {avatarPreview && <div className="mt-2"><img src={avatarPreview} alt="preview" className="w-20 h-20 rounded-full object-cover border" /></div>}
               <div className="text-xs text-gray-500 mt-1">Supported: JPG, PNG — preview only (upload later)</div>
             </div>
           </div>
@@ -91,16 +107,18 @@ export default function ProfileInfoPage() {
 
             <div>
               <label className="text-gray-600 text-sm font-medium">Email</label>
-              <div className="flex items-center gap-3 mt-1 bg-gray-100 p-3 rounded-lg">
+              <div className="flex items-center gap-3 mt-1 bg-gray-200 p-3 rounded-lg">
                 <Mail size={18} className="text-gray-400" />
                 <input
                   type="email"
                   placeholder="you@example.com"
-                  className="flex-1 bg-transparent outline-none text-gray-800"
+                  className="flex-1 bg-transparent outline-none text-gray-500 cursor-not-allowed"
                   value={email}
-                  onChange={(e) => setEmail(e.target.value)}
+                  disabled
+                  title="Email cannot be changed"
                 />
               </div>
+              <p className="text-xs text-gray-500 mt-1">Email cannot be changed</p>
             </div>
 
             <div>
@@ -143,11 +161,31 @@ export default function ProfileInfoPage() {
                   const firstName = names.shift() || "";
                   const lastName = names.join(" ") || "";
 
+                  // Upload avatar to R2 if a new file was selected
+                  if (avatarFile) {
+                    const formData = new FormData();
+                    formData.append('file', avatarFile);
+                    const uploadRes = await fetch('/api/upload/avatar', {
+                      method: 'POST',
+                      credentials: 'include',
+                      body: formData,
+                    });
+                    const uploadData = await uploadRes.json();
+                    if (!uploadRes.ok) {
+                      setMessage(uploadData?.error || 'Avatar upload failed');
+                      setSaving(false);
+                      return;
+                    }
+                    // Update preview with the permanent URL
+                    setAvatarPreview(uploadData.url);
+                    setAvatarFile(null);
+                  }
+
                   const res = await fetch('/api/me', {
                     method: 'PATCH',
                     headers: { 'Content-Type': 'application/json' },
                     credentials: 'include',
-                    body: JSON.stringify({ firstName, lastName, phone })
+                    body: JSON.stringify({ firstName, lastName, phone, userLocation: location })
                   });
 
                   const data = await res.json();
@@ -171,7 +209,11 @@ export default function ProfileInfoPage() {
               {saving ? 'Saving...' : 'Save Changes'}
             </button>
           </div>
-          {message && <div className="mt-3 text-sm text-gray-600">{message}</div>}
+          {message && (
+            <div className={`mt-3 text-sm ${message.toLowerCase().includes('fail') || message.toLowerCase().includes('error') ? 'text-red-600' : 'text-green-600'}`}>
+              {message}
+            </div>
+          )}
 
         </div>
       </div>

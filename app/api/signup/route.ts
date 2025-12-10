@@ -11,7 +11,7 @@ function signToken(payload: object) {
 
 export async function POST(req: Request) {
   try {
-    const { email, password, fullName, phone } = await req.json();
+    const { email, password, fullName, phone, referralCode } = await req.json();
 
     if (!fullName || !email || !password || !phone) {
       return NextResponse.json(
@@ -40,6 +40,17 @@ export async function POST(req: Request) {
       );
     }
 
+    // Check if there's a valid referral code
+    let referredById: string | null = null;
+    if (referralCode) {
+      const referrer = await prisma.user.findUnique({
+        where: { referralCode: referralCode.toUpperCase() }
+      });
+      if (referrer && referrer.isAmbassador) {
+        referredById = referrer.id;
+      }
+    }
+
     const hashed = await bcrypt.hash(password, 10);
 
     const user = await prisma.user.create({
@@ -49,6 +60,7 @@ export async function POST(req: Request) {
         phone,
         email: normalizedEmail,
         password: hashed,
+        ...(referredById ? { referredById } : {})
       },
       select: {
         id: true,

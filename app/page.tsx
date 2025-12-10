@@ -4,6 +4,7 @@ import BackgroundSlideshow from "@/components/BackgroundSlideshow";
 import PopularListings from "@/components/PopularListings";
 import { Cat } from "lucide-react";
 import Categories from "@/components/Categories";
+import ReferralCapture from "@/components/ReferralCapture";
 
 export const metadata = {
   title: "Rent Houses & Rooms in Ghana | RentHeavens – Affordable Rentals",
@@ -28,6 +29,7 @@ export default function HomePage() {
   return (
     <main className="min-h-screen relative">
       <BackgroundSlideshow />
+      <ReferralCapture />
       <div className="relative z-10">
         <Navbar />
         <SearchHero />

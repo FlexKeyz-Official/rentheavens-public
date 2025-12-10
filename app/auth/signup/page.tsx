@@ -1,8 +1,8 @@
 "use client";
-import { useState } from "react";
-import { useRouter } from "next/navigation";
+import { useState, useEffect } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
-import { Eye, EyeOff } from "lucide-react";
+import { Eye, EyeOff, Users } from "lucide-react";
 
 export default function SignupPage() {
   const [fullName, setFullName] = useState("");
@@ -12,7 +12,25 @@ export default function SignupPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [referralCode, setReferralCode] = useState<string | null>(null);
   const router = useRouter();
+  const searchParams = useSearchParams();
+
+  useEffect(() => {
+    // Check for referral code in URL (?ref=XXX)
+    const ref = searchParams.get('ref');
+    if (ref) {
+      setReferralCode(ref.toUpperCase());
+      // Also store in localStorage in case they navigate away
+      try { localStorage.setItem('rh_referral', ref.toUpperCase()); } catch {}
+    } else {
+      // Check localStorage for previously stored referral
+      try {
+        const storedRef = localStorage.getItem('rh_referral');
+        if (storedRef) setReferralCode(storedRef);
+      } catch {}
+    }
+  }, [searchParams]);
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -27,8 +45,9 @@ export default function SignupPage() {
         body: JSON.stringify({
           fullName,
           phone,
-          email: email.toLowerCase(), // <-- force non-case-sensitive
-          password
+          email: email.toLowerCase(),
+          password,
+          referralCode // Include referral code in signup
         }),
       });
 
@@ -39,6 +58,9 @@ export default function SignupPage() {
         setError(data?.error || "Signup failed");
         return;
       }
+
+      // Clear referral code from localStorage after successful signup
+      try { localStorage.removeItem('rh_referral'); } catch {}
 
       await new Promise((res) => setTimeout(res, 250));
 
@@ -73,6 +95,13 @@ export default function SignupPage() {
     >
       <div className="backdrop-blur-md bg-black/40 w-full max-w-sm rounded-2xl p-8 space-y-4 text-white shadow-xl border border-white/10">
         <h1 className="text-2xl font-semibold text-center">Create account</h1>
+
+        {referralCode && (
+          <div className="flex items-center gap-2 p-3 bg-purple-600/30 rounded-lg border border-purple-500/30">
+            <Users size={18} className="text-purple-300" />
+            <span className="text-sm text-purple-200">Referred by: <strong>{referralCode}</strong></span>
+          </div>
+        )}
 
         <form onSubmit={submit} className="space-y-3">
           {error && <div className="text-sm text-red-400">{error}</div>}

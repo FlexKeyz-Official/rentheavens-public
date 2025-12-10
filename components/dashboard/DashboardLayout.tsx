@@ -13,6 +13,7 @@ import {
   Bell,
   Menu,
   X,
+  Users,
 } from "lucide-react";
 import { Calendar } from "lucide-react";
 
@@ -24,6 +25,7 @@ const menu = [
   { name: "Favorites", href: "/dashboard/favorites", icon: Heart },
   { name: "Reservations", href: "/dashboard/reservations", icon: Calendar },
   { name: "Applications", href: "/dashboard/applications", icon: FileText },
+  { name: "Ambassador", href: "/dashboard/ambassador", icon: Users },
   { name: "Settings", href: "/dashboard/settings", icon: Settings },
   { name: "Security", href: "/dashboard/security", icon: Shield },
   { name: "Notifications", href: "/dashboard/notifications", icon: Bell },

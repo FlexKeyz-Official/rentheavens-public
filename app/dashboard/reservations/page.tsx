@@ -21,8 +21,18 @@ export default async function MyReservationsPage({ searchParams }: { searchParam
     );
   }
 
-  const q = (searchParams?.q || "").toString().trim();
-  const pageNum = Math.max(1, parseInt((searchParams?.page || '1').toString() || '1'));
+  // `searchParams` can be a Promise in some Next.js versions — unwrap if needed
+  let sp: any = searchParams;
+  if (sp && typeof sp.then === 'function') {
+    try {
+      sp = await sp;
+    } catch (e) {
+      sp = {};
+    }
+  }
+
+  const q = (sp?.q || "").toString().trim();
+  const pageNum = Math.max(1, parseInt((sp?.page || '1').toString() || '1'));
   const take = 10;
   const skip = (pageNum - 1) * take;
 
@@ -48,16 +58,6 @@ export default async function MyReservationsPage({ searchParams }: { searchParam
   } : baseWhere;
 
   const total = await prisma.reservation.count({ where: searchWhere });
-  // Debug info for page — show sample and counts
-  const sample: any[] = await prisma.reservation.findMany({ where: searchWhere, take: 5, orderBy: { createdAt: 'desc' } });
-  try {
-    console.log('[MyReservations] q=', q, 'page=', pageNum, 'take=', take, 'skip=', skip);
-    console.log('[MyReservations] searchWhere=', JSON.stringify(searchWhere));
-    console.log('[MyReservations] total=', total);
-    console.log('[MyReservations] sample ids=', sample.map((s: any) => s.id));
-  } catch (e) {
-    console.warn('[MyReservations] debug log failed', (e as any)?.message || e);
-  }
   const reservations: ReservationWithListing[] = await prisma.reservation.findMany({
     where: searchWhere,
     include: { listing: { select: { id: true, title: true } } },
@@ -75,11 +75,7 @@ export default async function MyReservationsPage({ searchParams }: { searchParam
 
         <ReservationSearch defaultQ={q} placeholder="Search by name, email, listing id or title" />
 
-        {/* Debug panel: visible while troubleshooting search */}
-        <div className="mb-4 p-3 bg-yellow-50 border border-yellow-100 text-sm text-gray-700">
-          <div><strong>Debug:</strong> q="{q}" — total matches: {total}</div>
-          <div className="mt-1">Sample ids: {sample.length === 0 ? 'none' : sample.map(s => s.id).join(', ')}</div>
-        </div>
+        {/* debug panel removed */}
 
         {reservations.length === 0 ? (
           <p className="text-gray-600">You have no reservations yet.</p>
