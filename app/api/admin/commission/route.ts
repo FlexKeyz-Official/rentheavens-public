@@ -349,7 +349,7 @@ export async function PUT(req: NextRequest) {
     }
 
     const successCount = results.filter(r => r.success).length;
-    const totalCommission = results.reduce((sum, r) => sum + (r.commissionAmount || 0), 0);
+    const totalCommission = results.reduce((sum, r) => sum + ((r as any).commissionAmount || 0), 0);
 
     return NextResponse.json({
       success: true,
