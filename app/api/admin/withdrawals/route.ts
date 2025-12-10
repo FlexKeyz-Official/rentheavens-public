@@ -12,16 +12,18 @@ export async function GET(req: NextRequest) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
-    let decoded: { userId: string };
+    let decoded: any;
     try {
-      decoded = jwt.verify(token, JWT_SECRET) as { userId: string };
+      decoded = jwt.verify(token, JWT_SECRET) as any;
     } catch {
       return NextResponse.json({ error: 'Invalid token' }, { status: 401 });
     }
 
+    const userId = decoded?.id || decoded?.userId;
+
     // Verify admin
     const admin = await prisma.user.findUnique({
-      where: { id: decoded.userId },
+      where: { id: userId },
       select: { role: true }
     });
 
@@ -62,16 +64,18 @@ export async function PATCH(req: NextRequest) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
-    let decoded: { userId: string };
+    let decoded: any;
     try {
-      decoded = jwt.verify(token, JWT_SECRET) as { userId: string };
+      decoded = jwt.verify(token, JWT_SECRET) as any;
     } catch {
       return NextResponse.json({ error: 'Invalid token' }, { status: 401 });
     }
 
+    const userId = decoded?.id || decoded?.userId;
+
     // Verify admin
     const admin = await prisma.user.findUnique({
-      where: { id: decoded.userId },
+      where: { id: userId },
       select: { role: true }
     });
 
