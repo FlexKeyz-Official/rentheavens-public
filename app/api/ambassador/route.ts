@@ -82,9 +82,9 @@ export async function GET(req: NextRequest) {
       orderBy: { createdAt: 'desc' }
     });
 
-    // Build the referral link
+    // Build the referral link - direct to signup page
     const baseUrl = process.env.NEXT_PUBLIC_BASE_URL || process.env.BASE_URL || 'http://localhost:3000';
-    const referralLink = `${baseUrl}/?ref=${user.referralCode}`;
+    const referralLink = `${baseUrl}/auth/signup?ref=${user.referralCode}`;
 
     return NextResponse.json({
       isAmbassador: true,
