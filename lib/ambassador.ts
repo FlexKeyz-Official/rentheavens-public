@@ -11,7 +11,7 @@ const PAYSTACK_FEE_PERCENTAGE = 1.95; // Paystack charges 1.95% fee
 export async function processAmbassadorCommission(
   reservationId: string,
   amount: number
-): Promise<{ success: boolean; ambassadorId?: string; commissionAmount?: number }> {
+): Promise<{ success: boolean; ambassadorId?: string; commissionAmount?: number; reason?: string }> {
   try {
     console.log(`[Commission] Processing commission for reservation ${reservationId} with amount ${amount}`);
     
@@ -31,7 +31,7 @@ export async function processAmbassadorCommission(
 
     if (!reservation) {
       console.log(`[Commission] Reservation ${reservationId} not found`);
-      return { success: false };
+      return { success: false, reason: 'Reservation not found' };
     }
 
     console.log(`[Commission] Reservation found: userId=${reservation.userId}, paid=${reservation.paid}, hasUser=${!!reservation.user}`);
@@ -39,7 +39,7 @@ export async function processAmbassadorCommission(
     // Skip if commission already processed
     if (reservation.referralCommission) {
       console.log(`[Commission] Commission already processed for reservation ${reservationId}`);
-      return { success: false };
+      return { success: false, reason: 'Commission already processed' };
     }
 
     // If reservation has userId but user relation is null, try fetching user directly
@@ -57,7 +57,7 @@ export async function processAmbassadorCommission(
     // Skip if no user or user was not referred
     if (!reservation.user || !reservation.user.referredById) {
       console.log(`[Commission] No referral for reservation ${reservationId}. User: ${reservation.user?.id || 'none'}, referredById: ${reservation.user?.referredById || 'none'}`);
-      return { success: false };
+      return { success: false, reason: `No referral link. userId: ${reservation.userId}, referredById: ${reservation.user?.referredById || 'none'}` };
     }
 
     const ambassadorId = reservation.user.referredById;
@@ -70,7 +70,7 @@ export async function processAmbassadorCommission(
 
     if (!ambassador || !ambassador.isAmbassador) {
       console.log(`[Commission] Referrer ${ambassadorId} is not an ambassador`);
-      return { success: false };
+      return { success: false, reason: 'Referrer is not an ambassador' };
     }
 
     // Calculate NET amount after Paystack fee deduction
@@ -114,8 +114,8 @@ export async function processAmbassadorCommission(
       ambassadorId,
       commissionAmount
     };
-  } catch (error) {
+  } catch (error: any) {
     console.error('[Commission] Error processing commission:', error);
-    return { success: false };
+    return { success: false, reason: error?.message || 'Unknown error' };
   }
 }

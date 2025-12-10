@@ -302,12 +302,12 @@ export async function PUT(req: NextRequest) {
         },
         reservations: {
           where: {
-            paid: true,
-            referralCommission: null
+            paid: true
           },
           include: {
             payments: { where: { status: 'PAID' }, take: 1 },
-            listing: { select: { price: true } }
+            listing: { select: { price: true } },
+            referralCommission: true
           }
         }
       }
@@ -325,15 +325,27 @@ export async function PUT(req: NextRequest) {
       return NextResponse.json({ error: 'Referrer is not an ambassador' }, { status: 400 });
     }
 
+    // Filter out reservations that already have commission
+    const reservationsToProcess = user.reservations.filter((r: any) => !r.referralCommission);
+
     const results = [];
-    for (const reservation of user.reservations) {
+    for (const reservation of reservationsToProcess) {
       const amount = reservation.payments[0]?.amount || reservation.listing.price;
-      const result = await processAmbassadorCommission(reservation.id, amount);
-      results.push({
-        reservationId: reservation.id,
-        amount,
-        ...result
-      });
+      try {
+        const result = await processAmbassadorCommission(reservation.id, amount);
+        results.push({
+          reservationId: reservation.id,
+          amount,
+          ...result
+        });
+      } catch (err: any) {
+        results.push({
+          reservationId: reservation.id,
+          amount,
+          success: false,
+          error: err?.message || 'Unknown error'
+        });
+      }
     }
 
     const successCount = results.filter(r => r.success).length;
