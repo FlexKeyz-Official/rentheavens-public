@@ -78,6 +78,9 @@ export async function processAmbassadorCommission(
       return { success: false, reason: 'Referrer is not an ambassador' };
     }
 
+    // Use grossPaymentAmount for calculations
+    const amount = grossPaymentAmount;
+
     // Calculate NET amount after Paystack fee deduction
     const paystackFee = (amount * PAYSTACK_FEE_PERCENTAGE) / 100;
     const netAmount = amount - paystackFee;
