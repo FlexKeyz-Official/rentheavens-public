@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, useCallback, useRef } from "react";
+import { useTranslations } from "@/components/LanguageProvider";
 import { usePathname } from "next/navigation";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -43,6 +44,7 @@ export default function Navbar() {
   const [scrolled, setScrolled] = useState(false);
   const [isLoggedIn, setIsLoggedIn] = useState(false);
   const [userRole, setUserRole] = useState<string | null>(null);
+  const [userRegion, setUserRegion] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
 
   // Check auth & user role
@@ -65,15 +67,25 @@ export default function Navbar() {
       if (!res.ok) {
         setIsLoggedIn(false);
         setUserRole(null);
+        // try local region fallback
+        try {
+          const r = typeof window !== 'undefined' ? localStorage.getItem('rh_region') : null;
+          setUserRegion(r || null);
+        } catch (e) {
+          setUserRegion(null);
+        }
       } else if (user && (user.id || user.email)) {
         setIsLoggedIn(true);
         setUserRole(user.role ?? null);
+        setUserRegion(user.region || null);
       } else if (data?.token) {
         setIsLoggedIn(true);
         setUserRole(data.role ?? null);
+        setUserRegion(null);
       } else {
         setIsLoggedIn(false);
         setUserRole(null);
+        setUserRegion(null);
       }
     } catch (err) {
       console.error("Auth check failed:", err);
@@ -85,6 +97,18 @@ export default function Navbar() {
   }, []);
 
   const navRef = useRef<HTMLElement | null>(null);
+
+  function getFlagEmoji(code?: string | null) {
+    if (!code) return '🌐';
+    const map: Record<string, string> = {
+      US: '🇺🇸',
+      NG: '🇳🇬',
+      GH: '🇬🇭',
+      GB: '🇬🇧',
+      FR: '🇫🇷',
+    };
+    return map[(code || '').toUpperCase()] || '🌐';
+  }
 
   // publish nav height as a CSS variable so pages can offset themselves
   const setNavVar = () => {
@@ -112,9 +136,19 @@ export default function Navbar() {
     checkAuth();
 
     const onStorage = (e: StorageEvent) => {
+      // re-check auth when login state in localStorage changes
       if (!e.key || e.key === "rh_auth") {
-        // re-check auth when login state in localStorage changes
         checkAuth();
+      }
+
+      // update region when region preference changes in another tab
+      if (e.key === "rh_region") {
+        try {
+          const r = e.newValue ?? (typeof window !== 'undefined' ? localStorage.getItem('rh_region') : null);
+          setUserRegion(r || null);
+        } catch (err) {
+          // ignore
+        }
       }
     };
 
@@ -148,21 +182,25 @@ export default function Navbar() {
     }
   };
 
+  // translations
+  const { t } = useTranslations();
+  const tr = (k: string) => t(k, k);
+
   // Nav links
   const navLinks: NavLink[] = isLoggedIn
     ? [
-        { name: "Home", href: "/" },
-        { name: "Explore", href: "/listings" },
+        { name: tr("Home"), href: "/" },
+        { name: tr("Explore"), href: "/listings" },
         userRole === "ADMIN"
-          ? { name: "Admin Dashboard", href: "/admin" }
-          : { name: "Dashboard", href: "/dashboard" },
-        { name: "Logout", onClick: handleLogout },
+          ? { name: tr("Admin Dashboard"), href: "/admin" }
+          : { name: tr("Dashboard"), href: "/dashboard" },
+        { name: tr("Logout"), onClick: handleLogout },
       ]
     : [
-        { name: "Home", href: "/" },
-        { name: "Explore", href: "/listings" },
-        { name: "Login", href: "/auth/login" },
-        { name: "Signup", href: "/auth/signup" },
+        { name: tr("Home"), href: "/" },
+        { name: tr("Explore"), href: "/listings" },
+        { name: tr("Login"), href: "/auth/login" },
+        { name: tr("Signup"), href: "/auth/signup" },
       ];
 
   if (isLoading) {
@@ -228,8 +266,30 @@ export default function Navbar() {
               Become A Host
             </Link>
           )}
+
         </div>
 
+        {/* Flag - visible on all sizes */}
+        <div className="ml-3">
+          <Link href="/dashboard/settings/language">
+            <div className="h-9 w-9 rounded-full bg-white/20 flex items-center justify-center text-sm overflow-hidden">
+              {userRegion ? (
+                <img
+                  src={`https://flagcdn.com/w40/${(userRegion || 'us').toLowerCase()}.png`}
+                  alt={userRegion}
+                  className="h-6 w-6 object-cover rounded-full"
+                  onError={(e) => {
+                    const el = e.currentTarget as HTMLImageElement;
+                    el.style.display = "none";
+                  }}
+                />
+              ) : (
+                <span className="select-none">{getFlagEmoji(userRegion)}</span>
+              )}
+            </div>
+          </Link>
+        </div>
+        
         {/* Mobile menu toggle */}
         <div className="md:hidden text-white" onClick={() => setIsOpen(!isOpen)}>
           {isOpen ? <CloseIcon /> : <MenuIcon />}

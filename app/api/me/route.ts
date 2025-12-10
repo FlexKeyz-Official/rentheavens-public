@@ -32,12 +32,16 @@ export async function GET(req: Request) {
 
     const user = await prisma.user.findUnique({
       where: { id: decoded.id },
-      select: { 
-        id: true, 
-        email: true, 
+      select: {
+        id: true,
+        email: true,
         role: true,
         createdAt: true,
-        updatedAt: true
+        updatedAt: true,
+        language: true,
+        region: true,
+        paymentMethod: true,
+        paystackAccount: true,
       },
     });
 
@@ -76,12 +80,16 @@ export async function PATCH(req: Request) {
     if (!userId) return NextResponse.json({ error: "Invalid token" }, { status: 401 });
 
     const body = await req.json();
-    const { fullName, firstName, lastName, phone } = body || {};
+    const { fullName, firstName, lastName, phone, language, region, paymentMethod, paystackAccount } = body || {};
 
     let updateData: any = {};
     if (firstName) updateData.firstName = String(firstName);
     if (lastName) updateData.lastName = String(lastName);
     if (phone) updateData.phone = String(phone);
+    if (language) updateData.language = String(language);
+    if (region) updateData.region = String(region);
+    if (paymentMethod) updateData.paymentMethod = String(paymentMethod);
+    if (paystackAccount) updateData.paystackAccount = String(paystackAccount);
 
     if (fullName && !firstName && !lastName) {
       const parts = String(fullName).trim().split(/\s+/);
@@ -93,7 +101,7 @@ export async function PATCH(req: Request) {
       return NextResponse.json({ error: "No valid fields to update" }, { status: 400 });
     }
 
-    const updated = await prisma.user.update({ where: { id: userId }, data: updateData, select: { id: true, email: true, firstName: true, lastName: true, phone: true } });
+    const updated = await prisma.user.update({ where: { id: userId }, data: updateData, select: { id: true, email: true, firstName: true, lastName: true, phone: true, language: true, region: true, paymentMethod: true, paystackAccount: true } });
     return NextResponse.json({ success: true, user: updated });
   } catch (err: any) {
     console.error("/api/me PATCH error:", err);

@@ -130,6 +130,12 @@ model User {
 
   // Sessions created for this user (used by Active Sessions)
   sessions Session[]
+
+  // Preferences
+  language       String?
+  region         String?
+  paymentMethod  String?
+  paystackAccount String?
 }
 
 model Session {

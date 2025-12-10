@@ -13,8 +13,17 @@ type ReservationWithListing = Prisma.ReservationGetPayload<{
   include: { listing: { select: { id: true; title: true } } };
 }>;
 
-export default async function LandlordReservationsPage(props: { searchParams?: { q?: string; page?: string } } = {}) {
-  const searchParams = props.searchParams ?? {};
+export default async function LandlordReservationsPage({ searchParams }: { searchParams?: { q?: string; page?: string } } = {}) {
+  // Normalise incoming search params (defensive: may be undefined, a Promise, or unexpected types)
+  let rawSp = searchParams as any;
+  if (rawSp && typeof rawSp.then === 'function') {
+    try {
+      rawSp = await rawSp;
+    } catch (e) {
+      rawSp = {};
+    }
+  }
+  const sp: { q?: unknown; page?: unknown } = rawSp ?? {};
 
   // Top-level safety: catch any unexpected runtime errors and render a safe message.
   try {
@@ -36,22 +45,24 @@ export default async function LandlordReservationsPage(props: { searchParams?: {
       select: { id: true, title: true },
     });
 
-    // Prepare defaults
+    // Prepare defaults (defensive parsing)
     const take = 10;
-    let q = '';
-    let pageNum = 1;
-    let skip = 0;
+    const q = sp.q && typeof sp.q === 'string' ? sp.q.trim() : (sp.q ? String(sp.q).trim() : '');
+    const pageNum = Math.max(1, parseInt(sp.page && typeof sp.page === 'string' ? sp.page : String(sp.page ?? '1'), 10) || 1);
+    const skip = (pageNum - 1) * take;
     let total = 0;
     let sample: any[] = [];
     let reservations: ReservationWithListing[] = [];
     let pageCount = 1;
 
-    q = '';
-    pageNum = 1;
-    skip = 0;
-
     // Build base filter to ensure landlord only sees reservations for their listings
-    const baseWhere: any = { listing: { userId: user.id } };
+    // and only reservations that are completed (paid).
+    const baseWhere: any = {
+      AND: [
+        { listing: { userId: user.id } },
+        { OR: [ { paid: true }, { payments: { some: { status: 'PAID' } } } ] },
+      ],
+    };
 
     // Build search filter — safe to compute even if `q` is empty
     const searchWhere = q ? {
@@ -59,9 +70,10 @@ export default async function LandlordReservationsPage(props: { searchParams?: {
         baseWhere,
         {
           OR: [
+            { id: { contains: q, mode: 'insensitive' } },
             { name: { contains: q, mode: 'insensitive' } },
             { email: { contains: q, mode: 'insensitive' } },
-            { id: { contains: q, mode: 'insensitive' } },
+            { listingId: { contains: q, mode: 'insensitive' } },
             { listing: { title: { contains: q, mode: 'insensitive' } } },
           ],
         },
@@ -93,13 +105,7 @@ export default async function LandlordReservationsPage(props: { searchParams?: {
         <div className="max-w-4xl mx-auto bg-white p-6 rounded shadow">
           <h1 className="text-2xl font-bold mb-4">Reservations for your listings</h1>
 
-          <ReservationSearch defaultQ={q} placeholder="Search by name, email, listing id or title" />
-
-          {/* Debug panel: visible while troubleshooting search */}
-          <div className="mb-4 p-3 bg-yellow-50 border border-yellow-100 text-sm text-gray-700">
-            <div><strong>Debug:</strong> q="{q}" — total matches: {total}</div>
-            <div className="mt-1">Sample ids: {sample.length === 0 ? 'none' : sample.map(s => s.id).join(', ')}</div>
-          </div>
+          <ReservationSearch defaultQ={q} placeholder="Search by reservation ID, name, email, or listing title" />
 
           {reservations.length === 0 ? (
             <p className="text-gray-600">No reservations found for your listings.</p>
@@ -109,6 +115,7 @@ export default async function LandlordReservationsPage(props: { searchParams?: {
                 <div key={r.id} className="border rounded p-4 flex items-center justify-between">
                   <div>
                     <div className="font-semibold">{r.listing?.title ?? `Listing ${r.listingId}`}</div>
+                    <div className="text-xs text-gray-500 font-mono">Reservation ID: {r.id}</div>
                     <div className="text-sm text-gray-600">Guest: {r.name} — {r.email}</div>
                     <div className="text-sm text-gray-600">Check-in: {new Date(r.checkIn).toLocaleDateString()}</div>
                     {r.checkOut && (
@@ -117,7 +124,7 @@ export default async function LandlordReservationsPage(props: { searchParams?: {
                   </div>
 
                   <div className="flex items-center gap-2">
-                    <Link href={`/reservations/${r.id}`} className="inline-flex items-center px-3 py-1.5 bg-indigo-600 text-white rounded text-sm">View / Print</Link>
+                    <Link href={`/reservations/${r.id}`} className="inline-flex items-center px-3 py-1.5 bg-indigo-600 text-white rounded text-sm hover:bg-indigo-700">View / Print</Link>
                   </div>
                 </div>
               ))}

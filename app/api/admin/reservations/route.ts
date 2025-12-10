@@ -19,7 +19,14 @@ function verifyAdmin(req: NextRequest) {
 export async function GET(req: NextRequest) {
   try {
     verifyAdmin(req);
+    // Only include completed (paid) reservations for admin view
     const resvs = await prisma.reservation.findMany({
+      where: {
+        OR: [
+          { paid: true },
+          { payments: { some: { status: 'PAID' } } },
+        ],
+      },
       orderBy: { createdAt: "desc" },
       include: { listing: { include: { owner: true } } },
     });

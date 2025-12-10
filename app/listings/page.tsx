@@ -30,6 +30,14 @@ export default function ListingsPage() {
         const meData = meRes.ok ? await meRes.json() : null;
         const currentUser = meData ? (meData.user ?? meData) : null;
 
+        // prefer region from logged-in user or localStorage fallback
+        let preferredRegion: string | null = null;
+        try {
+          preferredRegion = currentUser?.region || (typeof window !== 'undefined' ? localStorage.getItem('rh_region') : null) || null;
+        } catch (e) {
+          preferredRegion = currentUser?.region || null;
+        }
+
         const res = await fetch("/api/listings");
         if (!res.ok) throw new Error(`Failed to load (${res.status})`);
         const data = await res.json();
@@ -39,15 +47,26 @@ export default function ListingsPage() {
           ? data
           : data.listings || [];
 
-        setListings(
-          items.filter(
-            (i) =>
-              i.status === "APPROVED" ||
-              (currentUser &&
-                (currentUser.id === i.userId ||
-                  currentUser.role === "ADMIN"))
-          )
+        // Filter by approval/ownership first
+        let visible = items.filter(
+          (i) =>
+            i.status === "APPROVED" ||
+            (currentUser && (currentUser.id === i.userId || currentUser.role === "ADMIN"))
         );
+
+        // If user has a preferred region and no explicit region query param, filter listings to that region
+        try {
+          const params = new URLSearchParams(window.location.search);
+          const explicitRegion = params.get('region');
+          if (preferredRegion && !explicitRegion) {
+            const pr = String(preferredRegion).toLowerCase();
+            visible = visible.filter((i) => (i.location || '').toLowerCase().includes(pr));
+          }
+        } catch (e) {
+          // if window not available or error, skip region filtering
+        }
+
+        setListings(visible);
       } catch (err: any) {
         console.error("Error fetching listings:", err);
         setError(err.message || "Failed to load listings");

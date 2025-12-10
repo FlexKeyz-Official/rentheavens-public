@@ -2,6 +2,7 @@
 import "./globals.css";
 import type { ReactNode } from "react";
 import Navbar from "@/components/Navbar";
+import LanguageProvider from "@/components/LanguageProvider";
 import Footer from "@/components/Footer";
 import BackToTop from "@/components/BackToTop";
 import { connectPrisma } from "../lib/prisma";
@@ -47,13 +48,18 @@ export const metadata = {
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="en">
+      <head>
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+      </head>
       <body className="m-0 p-0 flex flex-col min-h-screen">
-        <Navbar />
-        <main className="flex-1" style={{ paddingTop: "var(--nav-height, 60px)" }}>
-          {children}
-        </main>
-        <Footer />
-        <BackToTop />
+        <LanguageProvider>
+          <Navbar />
+          <main className="flex-1" style={{ paddingTop: "var(--nav-height, 60px)" }}>
+            {children}
+          </main>
+          <Footer />
+          <BackToTop />
+        </LanguageProvider>
       </body>
     </html>
   );
