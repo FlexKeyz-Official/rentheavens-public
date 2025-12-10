@@ -8,7 +8,7 @@ export default function Sidebar() {
   const { t } = useTranslations();
 
   return (
-    <aside className="hidden md:flex flex-col w-64 bg-black/40 backdrop-blur-xl border-r border-white/10 p-5 pt-8 gap-8">
+    <aside className="hidden md:flex flex-col w-64 bg-black/40 backdrop-blur-xl border-r border-white/10 p-5 pt-8 gap-8 sticky top-0 min-h-screen">
       <h2 className="text-2xl font-bold">{t ? t('Dashboard') : 'Dashboard'}</h2>
 
       <nav className="flex flex-col gap-4 text-gray-300">

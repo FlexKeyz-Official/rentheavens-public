@@ -87,8 +87,8 @@ export default function DashboardLayout({
         className={`fixed inset-y-0 left-0 z-50 w-64 bg-white shadow-lg
           transform transition-transform duration-300 ease-in-out
           ${open ? "translate-x-0" : "-translate-x-full"}
-          md:static md:translate-x-0
-          flex flex-col h-screen
+          md:sticky md:top-0 md:translate-x-0
+          flex flex-col min-h-screen md:min-h-[calc(100vh-var(--nav-height,60px))]
         `}
       >
         {/* Sidebar content wrapper with scrolling */}
