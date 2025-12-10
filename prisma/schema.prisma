@@ -378,7 +378,9 @@ model Commission {
   ambassadorId  String
   reservation   Reservation @relation(fields: [reservationId], references: [id])
   reservationId String      @unique
-  amount        Float
+  grossAmount   Float       // Gross amount before fees
+  netAmount     Float?      // Net amount after Paystack fee
+  amount        Float       // Commission amount
   percentage    Float       @default(2)
   createdAt     DateTime    @default(now())
 }
