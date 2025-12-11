@@ -122,7 +122,7 @@ export default function SearchHero() {
   }
 
   return (
-    <section className="pt-4 pb-5 px-4 text-center text-white md:pt-10 md:pb-5 relative z-[60]">
+    <section className="pt-6 pb-5 px-4 text-center text-white md:pt-10 md:pb-5 relative z-[60]">
       <h1 className="text-3xl font-bold drop-shadow-lg sm:text-4xl">
         Find your perfect space
       </h1>
