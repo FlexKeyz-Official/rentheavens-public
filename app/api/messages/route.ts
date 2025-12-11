@@ -12,7 +12,7 @@ export async function GET(req: NextRequest) {
 
     const messages = await prisma.message.findMany({
       where: { chatId },
-      orderBy: { createdAt: 'asc' },
+      orderBy: { createdAt: "asc" },
       include: { sender: { select: { id: true, email: true } } },
     });
 
@@ -44,14 +44,13 @@ export async function POST(req: NextRequest) {
       data: { chatId, senderId: userId, content },
     });
 
+    // Update chat's updatedAt
+    await prisma.chat.update({ where: { id: chatId }, data: { updatedAt: new Date() } });
+
     // Create notification for recipient
     const recipientId = chat.landlordId === userId ? chat.clientId : chat.landlordId;
     await prisma.notification.create({
-      data: {
-        userId: recipientId,
-        type: "MESSAGE",
-        message: content.slice(0, 200),
-      },
+      data: { userId: recipientId, type: "MESSAGE", message: content.slice(0, 200) },
     });
 
     return NextResponse.json({ message }, { status: 201 });

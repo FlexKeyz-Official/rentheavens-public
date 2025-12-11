@@ -13,16 +13,14 @@ export async function GET(req: NextRequest) {
     const userId = (payload as any).userId || (payload as any).id;
 
     const chats = await prisma.chat.findMany({
-      where: {
-        OR: [{ landlordId: userId }, { clientId: userId }],
-      },
+      where: { OR: [{ landlordId: userId }, { clientId: userId }] },
+      orderBy: { updatedAt: "desc" },
       include: {
-        messages: { orderBy: { createdAt: 'asc' } },
+        messages: { orderBy: { createdAt: "asc" } },
         listing: true,
         landlord: { select: { id: true, email: true } },
         client: { select: { id: true, email: true } },
       },
-      orderBy: { updatedAt: 'desc' },
     });
 
     return NextResponse.json({ chats });
@@ -57,9 +55,11 @@ export async function POST(req: NextRequest) {
     // Try to find existing chat
     const existing = await prisma.chat.findFirst({
       where: { listingId, landlordId, clientId },
-      include: { messages: { orderBy: { createdAt: 'asc' } } },
+      include: { messages: { orderBy: { createdAt: "asc" } } },
     });
-    if (existing) return NextResponse.json({ chat: existing });
+    if (existing) {
+      return NextResponse.json({ chat: existing });
+    }
 
     const chat = await prisma.chat.create({
       data: { listingId, landlordId, clientId },
@@ -68,11 +68,7 @@ export async function POST(req: NextRequest) {
 
     // Notify landlord about new chat
     await prisma.notification.create({
-      data: {
-        userId: landlordId,
-        type: "MESSAGE",
-        message: `New chat started for listing: ${unit.title}`,
-      },
+      data: { userId: landlordId, type: "MESSAGE", message: `New chat started for listing: ${unit.title}` },
     });
 
     return NextResponse.json({ chat }, { status: 201 });

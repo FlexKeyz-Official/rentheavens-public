@@ -33,9 +33,7 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
     verifyAdmin(req);
     const { id } = await params;
 
-    // Accept either JSON or multipart/form-data (formData)
     const contentType = req.headers.get("content-type") || "";
-
     const updates: Record<string, any> = {};
 
     if (contentType.includes("multipart/form-data")) {
@@ -45,17 +43,13 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
       if (name) updates.name = name.trim();
       if (typeof description === "string") updates.description = description.trim() || null;
 
-      // handle file - only process if a real file was uploaded
       const imageFile = formData.get("image");
       if (imageFile && typeof imageFile === "object" && "arrayBuffer" in imageFile) {
         const file = imageFile as File;
-        // Check if it's a real file (has size and name)
         if (file.size > 0 && file.name) {
           const originalName = file.name || `${Date.now()}.jpg`;
           const safeName = originalName.replace(/[^a-zA-Z0-9.\-]/g, "_");
           const filename = `image-${Date.now()}-${safeName}`;
-
-          // build path: public/categories/<slug>-<id>
           const slug = slugify((updates.name as string) || "category");
           const folder = `${slug}-${id}`;
           const uploadDir = path.join(process.cwd(), "public/categories", folder);
@@ -74,37 +68,13 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
       const body = await req.json().catch(() => ({}));
       if (body.name) updates.name = body.name.trim();
       if (typeof body.description === "string") updates.description = body.description?.trim() || null;
-      // Only update image if explicitly provided in JSON body
       if (typeof body.image === "string") updates.image = body.image;
     }
 
     if (Object.keys(updates).length === 0) return NextResponse.json({ error: "No valid updates provided" }, { status: 400 });
 
-    // Try to update the DB. If Prisma schema/client doesn't include `image` yet
-    // (common during dev when `prisma db push` failed), retry without the image
-    // field so the request doesn't fail — the image is already saved to disk.
-    try {
-      const updated = await (prisma as any).category.update({ where: { id }, data: updates });
-      return NextResponse.json({ success: true, category: updated });
-    } catch (err: any) {
-      // handle unknown-argument validation error for image field
-      const msg = String(err?.message || "").toLowerCase();
-      if (updates.image && (msg.includes("unknown argument `image`") || msg.includes("unknown arg `image`") || msg.includes("unknown field `image`") || msg.includes("argument `image`"))) {
-        // remove image and retry
-        const { image, ...dbOnly } = updates;
-        try {
-          const updated = await (prisma as any).category.update({ where: { id }, data: dbOnly });
-          return NextResponse.json({ success: true, category: updated, note: "image saved to disk but not persisted to DB (schema mismatch)" });
-        } catch (err2: any) {
-          console.error("Retry PATCH without image failed:", err2);
-          return NextResponse.json({ error: err2?.message || "Failed to update category" }, { status: 400 });
-        }
-      }
-
-      // otherwise rethrow / return error
-      console.error("PATCH /api/categories/[id] error (db update):", err);
-      return NextResponse.json({ error: err?.message || "Failed to update category" }, { status: 400 });
-    }
+    const updated = await prisma.category.update({ where: { id }, data: updates });
+    return NextResponse.json({ success: true, category: updated });
   } catch (err: any) {
     console.error("PATCH /api/categories/[id] error:", err);
     return NextResponse.json({ error: err.message || "Failed to update category" }, { status: 400 });
@@ -113,54 +83,16 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
 
 export async function GET(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {
-    // `params` may be a Promise in Next.js 16; unwrap it with await
-    const { id } = await params as { id?: string };
-    console.log("GET /api/categories/[id] called with id:", id);
+    const { id } = await params;
+    if (!id) return NextResponse.json({ error: "Category id is required" }, { status: 400 });
 
-    if (!id) {
-      console.warn("GET /api/categories/[id] called without id (undefined)");
-      return NextResponse.json({ error: "Category id is required" }, { status: 400 });
-    }
-    
-    try {
-      const category = await (prisma as any).category.findUnique({ where: { id } });
-      if (!category) {
-        console.warn("Category not found for id:", id);
-        return NextResponse.json({ error: "Category not found" }, { status: 404 });
-      }
-      return NextResponse.json({ category });
-    } catch (dbError: any) {
-      // Check if it's a connection error
-      if (dbError?.message?.toLowerCase().includes('connection') || 
-          dbError?.message?.toLowerCase().includes('closed')) {
-        console.error("Database connection error, attempting to reconnect...");
-        
-        // Try to reconnect
-        const reconnected = await import('@/lib/prisma').then(({ connectPrisma }) => connectPrisma());
-        if (!reconnected) {
-          console.error("Failed to reconnect to database after multiple attempts");
-          return NextResponse.json({ 
-            error: "Database connection error", 
-            details: "Server is temporarily unavailable"
-          }, { status: 503 });
-        }
-        
-        // Retry the query after reconnecting
-        const category = await (prisma as any).category.findUnique({ where: { id } });
-        if (!category) {
-          return NextResponse.json({ error: "Category not found" }, { status: 404 });
-        }
-        return NextResponse.json({ category });
-      }
-      
-      throw dbError; // Re-throw if it's not a connection error
-    }
+    const category = await prisma.category.findUnique({ where: { id } });
+    if (!category) return NextResponse.json({ error: "Category not found" }, { status: 404 });
+
+    return NextResponse.json({ category });
   } catch (err: any) {
-    console.error("GET /api/categories/[id] error:", err, err?.stack);
-    return NextResponse.json({ 
-      error: err?.message || "Failed to fetch category",
-      details: String(err)
-    }, { status: 500 });
+    console.error("GET /api/categories/[id] error:", err);
+    return NextResponse.json({ error: err?.message || "Failed to fetch category" }, { status: 500 });
   }
 }
 
@@ -169,10 +101,8 @@ export async function DELETE(req: NextRequest, { params }: { params: Promise<{ i
     verifyAdmin(req);
     const { id } = await params;
 
-    // delete DB record
-    await (prisma as any).category.delete({ where: { id } });
+    const deleted = await prisma.category.delete({ where: { id } });
 
-    // remove filesystem folder if exists
     try {
       const possibleDirs = fs.readdirSync(path.join(process.cwd(), "public/categories"));
       for (const d of possibleDirs) {
@@ -182,7 +112,6 @@ export async function DELETE(req: NextRequest, { params }: { params: Promise<{ i
         }
       }
     } catch (e) {
-      // ignore fs errors
       console.warn("Failed to remove category folder", e);
     }
 

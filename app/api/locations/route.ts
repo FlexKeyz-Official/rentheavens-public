@@ -7,6 +7,7 @@ export async function GET() {
     const locations = await prisma.location.findMany();
     return NextResponse.json({ locations });
   } catch (err) {
+    console.error("Failed to fetch locations:", err);
     return NextResponse.json({ error: "Failed to fetch locations" }, { status: 500 });
   }
 }
@@ -18,9 +19,14 @@ export async function POST(req: Request) {
     if (!country || !city || !town) {
       return NextResponse.json({ error: "All fields required" }, { status: 400 });
     }
-    const location = await prisma.location.create({ data: { country, city, town } });
+    
+    const location = await prisma.location.create({ 
+      data: { country, city, town } 
+    });
+    
     return NextResponse.json({ location });
   } catch (err) {
+    console.error("Failed to create location:", err);
     return NextResponse.json({ error: "Failed to create location" }, { status: 500 });
   }
 }

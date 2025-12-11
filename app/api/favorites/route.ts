@@ -14,8 +14,8 @@ export async function GET(req: NextRequest) {
 
     const favs = await prisma.favorite.findMany({
       where: { userId },
+      orderBy: { createdAt: "desc" },
       include: { unit: true },
-      orderBy: { createdAt: 'desc' },
     });
 
     return NextResponse.json({ favorites: favs });
@@ -44,8 +44,9 @@ export async function POST(req: NextRequest) {
     }
 
     const fav = await prisma.favorite.create({ data: { userId, unitId: listingId } });
+    
     // record engagement
-    await prisma.userEngagement.create({ data: { userId, actionType: 'FAVORITE' } });
+    await prisma.userEngagement.create({ data: { userId, actionType: "FAVORITE" } });
 
     return NextResponse.json({ favorite: fav }, { status: 201 });
   } catch (err: any) {
