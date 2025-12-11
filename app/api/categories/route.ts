@@ -22,7 +22,7 @@ export async function GET() {
     // Try to get categories from DB, but handle unreachable DB gracefully
     let categories = [];
     try {
-      categories = await (prisma as any).category.findMany({ orderBy: { createdAt: "desc" } });
+      categories = await (prisma as any).category.findMany({ orderBy: [{ order: "asc" }, { createdAt: "desc" }] });
     } catch (dbErr: any) {
       // If DB is unreachable, log error but continue with empty array
       console.warn("Failed to query categories from DB:", dbErr?.message || dbErr);

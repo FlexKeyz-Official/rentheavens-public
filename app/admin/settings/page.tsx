@@ -99,9 +99,14 @@ export default function AdminSettingsPage() {
   const [removedImages, setRemovedImages] = useState<string[]>([]);
   const [addedFilesForEdit, setAddedFilesForEdit] = useState<File[]>([]);
   const [addedPreviewsForEdit, setAddedPreviewsForEdit] = useState<string[]>([]);
-  const [categories, setCategories] = useState<Array<{ id: string; name: string; description?: string; image?: string; images?: string[] }>>([]);
+  const [categories, setCategories] = useState<Array<{ id: string; name: string; description?: string; image?: string; images?: string[]; order?: number }>>([]);
   const [loadingCategories, setLoadingCategories] = useState(true);
   const [editingCategory, setEditingCategory] = useState<{ id: string; name: string; description?: string; image?: string } | null>(null);
+  
+  // Drag and drop state for categories
+  const [draggedCategoryId, setDraggedCategoryId] = useState<string | null>(null);
+  const [dragOverCategoryId, setDragOverCategoryId] = useState<string | null>(null);
+  const [savingOrder, setSavingOrder] = useState(false);
 
   const PAGE_SIZE = 10;
 
@@ -243,6 +248,86 @@ export default function AdminSettingsPage() {
     } catch (err) {
       console.error(err);
       alert(err instanceof Error ? err.message : "Failed to delete category");
+    }
+  };
+
+  // Drag and drop handlers for category reordering
+  const handleDragStart = (e: React.DragEvent, categoryId: string) => {
+    setDraggedCategoryId(categoryId);
+    e.dataTransfer.effectAllowed = "move";
+    e.dataTransfer.setData("text/plain", categoryId);
+  };
+
+  const handleDragOver = (e: React.DragEvent, categoryId: string) => {
+    e.preventDefault();
+    e.dataTransfer.dropEffect = "move";
+    if (draggedCategoryId !== categoryId) {
+      setDragOverCategoryId(categoryId);
+    }
+  };
+
+  const handleDragLeave = () => {
+    setDragOverCategoryId(null);
+  };
+
+  const handleDrop = async (e: React.DragEvent, targetCategoryId: string) => {
+    e.preventDefault();
+    setDragOverCategoryId(null);
+    
+    if (!draggedCategoryId || draggedCategoryId === targetCategoryId) {
+      setDraggedCategoryId(null);
+      return;
+    }
+
+    // Reorder categories locally first for immediate feedback
+    const oldIndex = categories.findIndex(c => c.id === draggedCategoryId);
+    const newIndex = categories.findIndex(c => c.id === targetCategoryId);
+    
+    if (oldIndex === -1 || newIndex === -1) {
+      setDraggedCategoryId(null);
+      return;
+    }
+
+    const newCategories = [...categories];
+    const [movedItem] = newCategories.splice(oldIndex, 1);
+    newCategories.splice(newIndex, 0, movedItem);
+    setCategories(newCategories);
+    setDraggedCategoryId(null);
+
+    // Save the new order to the server
+    await saveCategoryOrder(newCategories.map(c => c.id));
+  };
+
+  const handleDragEnd = () => {
+    setDraggedCategoryId(null);
+    setDragOverCategoryId(null);
+  };
+
+  const saveCategoryOrder = async (orderedIds: string[]) => {
+    setSavingOrder(true);
+    try {
+      const clientToken = typeof window !== "undefined" ? localStorage.getItem("rh_token_client") : null;
+      const headers: Record<string, string> = { "Content-Type": "application/json" };
+      if (clientToken) headers["Authorization"] = `Bearer ${clientToken}`;
+
+      const res = await fetch("/api/categories/reorder", {
+        method: "PATCH",
+        credentials: "include",
+        headers,
+        body: JSON.stringify({ orderedIds }),
+      });
+
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        console.error("Failed to save category order:", data);
+        // Refresh categories to get the actual order from server
+        fetchCategories();
+      }
+    } catch (err) {
+      console.error("Error saving category order:", err);
+      fetchCategories();
+    } finally {
+      setSavingOrder(false);
     }
   };
 
@@ -1016,9 +1101,20 @@ export default function AdminSettingsPage() {
                     </div>
 
                     <div className="w-full overflow-x-auto" style={{ WebkitOverflowScrolling: 'touch' }}>
+                      {savingOrder && (
+                        <div className="mb-2 text-sm text-blue-600 flex items-center gap-2">
+                          <svg className="animate-spin h-4 w-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                            <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
+                            <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                          </svg>
+                          Saving order...
+                        </div>
+                      )}
+                      <p className="text-xs text-gray-500 mb-2">💡 Drag and drop rows to reorder categories. The order here determines how categories appear on the homepage.</p>
                       <table className="min-w-[700px] w-full table-auto">
                     <thead>
                       <tr className="bg-gray-50">
+                        <th className="px-2 py-2 text-left whitespace-nowrap w-10"></th>
                         <th className="px-4 py-2 text-left whitespace-nowrap">Image</th>
                         <th className="px-4 py-2 text-left whitespace-nowrap">Name</th>
                         <th className="px-4 py-2 text-left whitespace-nowrap">Description</th>
@@ -1026,8 +1122,26 @@ export default function AdminSettingsPage() {
                       </tr>
                     </thead>
                     <tbody>
-                      {displayedCategories.map((cat) => (
-                        <tr key={cat.id} className="border-t">
+                      {displayedCategories.map((cat, index) => (
+                        <tr 
+                          key={cat.id} 
+                          className={`border-t cursor-move transition-colors ${
+                            draggedCategoryId === cat.id ? "opacity-50 bg-blue-50" : ""
+                          } ${
+                            dragOverCategoryId === cat.id ? "bg-blue-100 border-t-2 border-blue-500" : ""
+                          }`}
+                          draggable
+                          onDragStart={(e) => handleDragStart(e, cat.id)}
+                          onDragOver={(e) => handleDragOver(e, cat.id)}
+                          onDragLeave={handleDragLeave}
+                          onDrop={(e) => handleDrop(e, cat.id)}
+                          onDragEnd={handleDragEnd}
+                        >
+                          <td className="px-2 py-2 text-gray-400">
+                            <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 8h16M4 16h16" />
+                            </svg>
+                          </td>
                           <td className="px-4 py-2 whitespace-nowrap">
                             {/* Try to show a thumbnail if available; API may include image property */}
                             {/* categories array may be simple {id,name} — if you extend API to include image, use it here */}
