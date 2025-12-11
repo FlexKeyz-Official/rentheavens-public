@@ -43,13 +43,15 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
       const name = formData.get("name")?.toString();
       const description = formData.get("description")?.toString();
       if (name) updates.name = name.trim();
-      if (description) updates.description = description.trim();
+      if (typeof description === "string") updates.description = description.trim() || null;
 
-      // handle file
-      for (const entry of formData.entries()) {
-        const [key, value] = entry as [string, any];
-        if (value && typeof value === "object" && typeof value.arrayBuffer === "function") {
-          const originalName = (value.name as string) || `${Date.now()}.jpg`;
+      // handle file - only process if a real file was uploaded
+      const imageFile = formData.get("image");
+      if (imageFile && typeof imageFile === "object" && "arrayBuffer" in imageFile) {
+        const file = imageFile as File;
+        // Check if it's a real file (has size and name)
+        if (file.size > 0 && file.name) {
+          const originalName = file.name || `${Date.now()}.jpg`;
           const safeName = originalName.replace(/[^a-zA-Z0-9.\-]/g, "_");
           const filename = `image-${Date.now()}-${safeName}`;
 
@@ -60,19 +62,19 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
           if (!fs.existsSync(uploadDir)) fs.mkdirSync(uploadDir, { recursive: true });
 
           const filepath = path.join(uploadDir, filename);
-          const arrayBuffer = await value.arrayBuffer();
+          const arrayBuffer = await file.arrayBuffer();
           const buffer = Buffer.from(arrayBuffer);
           fs.writeFileSync(filepath, buffer);
 
           const publicPath = `/categories/${folder}/${filename}`;
           updates.image = publicPath;
-          break; // only first file
         }
       }
     } else {
       const body = await req.json().catch(() => ({}));
       if (body.name) updates.name = body.name.trim();
-      if (body.description) updates.description = body.description?.trim() || null;
+      if (typeof body.description === "string") updates.description = body.description?.trim() || null;
+      // Only update image if explicitly provided in JSON body
       if (typeof body.image === "string") updates.image = body.image;
     }
 
