@@ -273,9 +273,24 @@ export default function Navbar() {
               >
                 {link.name}
                 {link.badge && link.badge > 0 && (
-                  <span className="bg-red-500 text-white text-xs font-bold px-1.5 py-0.5 rounded-full min-w-[18px] text-center">
-                    {link.badge > 99 ? "99+" : link.badge}
-                  </span>
+                  link.href === "/admin" ? (
+                    <sup
+                      style={{
+                        verticalAlign: "super",
+                        color: "#ef4444",
+                        fontWeight: 700,
+                        fontSize: "0.65rem",
+                        marginLeft: "0.3rem",
+                        lineHeight: 1,
+                      }}
+                    >
+                      {link.badge > 99 ? "99+" : link.badge}
+                    </sup>
+                  ) : (
+                    <span className="bg-red-500 text-white text-xs font-bold px-1.5 py-0.5 rounded-full min-w-[18px] text-center">
+                      {link.badge > 99 ? "99+" : link.badge}
+                    </span>
+                  )
                 )}
                 <span className="absolute bottom-0 left-0 h-[2px] w-full scale-x-0 bg-white group-hover:scale-x-100 transition-transform duration-300 origin-left"></span>
               </Link>
@@ -343,9 +358,24 @@ export default function Navbar() {
               >
                 {link.name}
                 {link.badge && link.badge > 0 && (
-                  <span className="bg-red-500 text-white text-xs font-bold px-1.5 py-0.5 rounded-full min-w-[18px] text-center">
-                    {link.badge > 99 ? "99+" : link.badge}
-                  </span>
+                  link.href === "/admin" ? (
+                    <sup
+                      style={{
+                        verticalAlign: "super",
+                        color: "#ef4444",
+                        fontWeight: 700,
+                        fontSize: "0.75rem",
+                        marginLeft: "0.25rem",
+                        lineHeight: 1,
+                      }}
+                    >
+                      {link.badge > 99 ? "99+" : link.badge}
+                    </sup>
+                  ) : (
+                    <span className="bg-red-500 text-white text-xs font-bold px-1.5 py-0.5 rounded-full min-w-[18px] text-center">
+                      {link.badge > 99 ? "99+" : link.badge}
+                    </span>
+                  )
                 )}
               </Link>
             ) : (
