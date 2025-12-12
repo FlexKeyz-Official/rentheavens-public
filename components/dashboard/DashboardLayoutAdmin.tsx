@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import {
@@ -19,41 +19,81 @@ type Props = {
   children: React.ReactNode;
 };
 
+type NotificationCounts = {
+  reservations: number;
+  approvals: number;
+  withdrawals: number;
+  total: number;
+};
+
 export default function DashboardLayoutAdmin({ children }: Props) {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const router = useRouter();
   const [loggingOut, setLoggingOut] = useState(false);
+  const [counts, setCounts] = useState<NotificationCounts>({
+    reservations: 0,
+    approvals: 0,
+    withdrawals: 0,
+    total: 0,
+  });
+
+  useEffect(() => {
+    const fetchCounts = async () => {
+      try {
+        const res = await fetch("/api/admin/notification-counts", {
+          credentials: "include",
+        });
+        if (res.ok) {
+          const data = await res.json();
+          setCounts(data);
+        }
+      } catch (error) {
+        console.error("Failed to fetch notification counts:", error);
+      }
+    };
+
+    fetchCounts();
+    // Refresh counts every 30 seconds
+    const interval = setInterval(fetchCounts, 30000);
+    return () => clearInterval(interval);
+  }, []);
 
   const links = [
     {
       href: "/admin",
       label: "Dashboard",
       icon: LayoutDashboard,
+      badge: 0,
     },
     {
       href: "/admin/listings/assign-landlord",
       label: "Assign Landlord",
       icon: Users,
+      badge: 0,
     },
       {
         href: "/admin/reservations",
         label: "Reservations",
         icon: Users,
+        badge: counts.reservations,
       },
     {
       href: "/admin/approvals",
       label: "Approvals",
       icon: CheckCircle,
+      badge: counts.approvals,
     },
     {
       href: "/admin/withdrawals",
       label: "Withdrawals",
       icon: Wallet,
+      badge: counts.withdrawals,
     },
     {
       href: "/admin/settings",
       label: "Settings",
       icon: Settings,
+      badge: 0,
     },
   ];
 
@@ -78,14 +118,21 @@ export default function DashboardLayoutAdmin({ children }: Props) {
         </div>
 
         <nav className="flex flex-col space-y-2 text-sm font-medium">
-          {links.map(({ href, label, icon: Icon }) => (
+          {links.map(({ href, label, icon: Icon, badge }) => (
             <Link
               key={href}
               href={href}
-              className="flex items-center gap-3 py-2.5 px-3 rounded-lg text-gray-700 hover:bg-purple-50 hover:text-purple-700 transition-colors"
+              className="flex items-center justify-between py-2.5 px-3 rounded-lg text-gray-700 hover:bg-purple-50 hover:text-purple-700 transition-colors"
             >
-              <Icon size={18} />
-              {label}
+              <div className="flex items-center gap-3">
+                <Icon size={18} />
+                {label}
+              </div>
+              {badge > 0 && (
+                <span className="bg-red-500 text-white text-xs font-bold px-2 py-0.5 rounded-full min-w-[20px] text-center">
+                  {badge > 99 ? "99+" : badge}
+                </span>
+              )}
             </Link>
           ))}
 
@@ -150,14 +197,26 @@ export default function DashboardLayoutAdmin({ children }: Props) {
       <div className="flex-1 flex flex-col min-w-0 overflow-hidden">
         {/* Top Bar */}
         <header className="w-full bg-white border-b border-gray-200 py-4 px-6 flex items-center justify-between sticky top-0 z-30">
-          <h1 className="text-lg font-semibold text-gray-800">
-            Admin Dashboard
-          </h1>
+          <div className="flex items-center gap-2">
+            <h1 className="text-lg font-semibold text-gray-800">
+              Admin Dashboard
+            </h1>
+            {counts.total > 0 && (
+              <span className="bg-red-500 text-white text-xs font-bold px-2 py-0.5 rounded-full min-w-[20px] text-center">
+                {counts.total > 99 ? "99+" : counts.total}
+              </span>
+            )}
+          </div>
           <button
-            className="md:hidden p-2 text-gray-600 hover:text-gray-800"
+            className="md:hidden p-2 text-gray-600 hover:text-gray-800 relative"
             onClick={() => setSidebarOpen(true)}
           >
             <Menu size={22} />
+            {counts.total > 0 && (
+              <span className="absolute -top-1 -right-1 bg-red-500 text-white text-xs font-bold w-5 h-5 rounded-full flex items-center justify-center">
+                {counts.total > 99 ? "99+" : counts.total}
+              </span>
+            )}
           </button>
         </header>
 

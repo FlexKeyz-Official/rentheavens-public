@@ -31,6 +31,27 @@ interface User {
   email: string;
   role: "USER" | "LANDLORD" | "ADMIN";
   createdAt: string;
+  firstName?: string;
+  lastName?: string;
+  phone?: string;
+  updatedAt?: string;
+  userLocation?: string;
+  isAmbassador?: boolean;
+  ambassadorSince?: string;
+  referralCode?: string;
+  _count?: {
+    units: number;
+    reservations: number;
+    favorites: number;
+  };
+}
+
+interface UserDetails extends User {
+  _count: {
+    units: number;
+    reservations: number;
+    favorites: number;
+  };
 }
 
 export default function AdminSettingsPage() {
@@ -52,6 +73,12 @@ export default function AdminSettingsPage() {
 
   const [loadingListings, setLoadingListings] = useState(true);
   const [loadingUsers, setLoadingUsers] = useState(true);
+
+  // User action state
+  const [viewingUser, setViewingUser] = useState<UserDetails | null>(null);
+  const [loadingUserDetails, setLoadingUserDetails] = useState(false);
+  const [deletingUserId, setDeletingUserId] = useState<string | null>(null);
+  const [deleteConfirmEmail, setDeleteConfirmEmail] = useState("");
 
   // Fetch all listings
   const fetchListings = async () => {
@@ -511,6 +538,65 @@ export default function AdminSettingsPage() {
       if (res.ok) fetchUsers();
     } catch (err) {
       console.error(err);
+    }
+  };
+
+  // View user details
+  const handleViewUser = async (userId: string) => {
+    setLoadingUserDetails(true);
+    try {
+      const clientToken = typeof window !== "undefined" ? localStorage.getItem("rh_token_client") : null;
+      const headers: Record<string, string> = { "Content-Type": "application/json" };
+      if (clientToken) headers["Authorization"] = `Bearer ${clientToken}`;
+
+      const res = await fetch(`/api/admin/users/${userId}`, {
+        credentials: "include",
+        headers,
+      });
+      if (res.ok) {
+        const data = await res.json();
+        setViewingUser(data.user);
+      } else {
+        alert("Failed to fetch user details");
+      }
+    } catch (err) {
+      console.error(err);
+      alert("Error fetching user details");
+    } finally {
+      setLoadingUserDetails(false);
+    }
+  };
+
+  // Delete user
+  const handleDeleteUser = async (userId: string, userEmail: string) => {
+    if (deleteConfirmEmail !== userEmail) {
+      alert("Please type the user's email to confirm deletion");
+      return;
+    }
+
+    try {
+      const clientToken = typeof window !== "undefined" ? localStorage.getItem("rh_token_client") : null;
+      const headers: Record<string, string> = { "Content-Type": "application/json" };
+      if (clientToken) headers["Authorization"] = `Bearer ${clientToken}`;
+
+      const res = await fetch(`/api/admin/users/${userId}`, {
+        method: "DELETE",
+        credentials: "include",
+        headers,
+      });
+
+      if (res.ok) {
+        setDeletingUserId(null);
+        setDeleteConfirmEmail("");
+        fetchUsers();
+        alert("User deleted successfully");
+      } else {
+        const data = await res.json();
+        alert(data.error || "Failed to delete user");
+      }
+    } catch (err) {
+      console.error(err);
+      alert("Error deleting user");
     }
   };
 
@@ -1023,13 +1109,201 @@ export default function AdminSettingsPage() {
                                 {new Date(user.createdAt).toLocaleDateString()}
                               </td>
                               <td className="px-4 py-2">
-                                {/* Add user actions here if needed */}
+                                <div className="flex space-x-2">
+                                  <button
+                                    type="button"
+                                    onClick={() => handleViewUser(user.id)}
+                                    className="px-2 py-1 bg-blue-500 text-white rounded hover:bg-blue-600 text-sm"
+                                  >
+                                    View
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => setDeletingUserId(user.id)}
+                                    className="px-2 py-1 bg-red-500 text-white rounded hover:bg-red-600 text-sm"
+                                  >
+                                    Delete
+                                  </button>
+                                </div>
                               </td>
                             </tr>
                           ))}
                         </tbody>
                           </table>
                         </div>
+
+                        {/* View User Modal */}
+                        {viewingUser && (
+                          <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
+                            <div className="bg-white rounded-lg p-6 max-w-lg w-full max-h-[calc(100vh-4rem)] overflow-y-auto">
+                              <div className="flex justify-between items-center mb-4">
+                                <h3 className="text-lg font-bold">User Details</h3>
+                                <button
+                                  type="button"
+                                  onClick={() => setViewingUser(null)}
+                                  className="text-gray-500 hover:text-gray-700"
+                                >
+                                  ✕
+                                </button>
+                              </div>
+                              
+                              {loadingUserDetails ? (
+                                <p className="text-center py-4">Loading...</p>
+                              ) : (
+                                <div className="space-y-4">
+                                  <div className="grid grid-cols-2 gap-4">
+                                    <div>
+                                      <label className="block text-sm font-medium text-gray-500">Email</label>
+                                      <p className="text-gray-900">{viewingUser.email}</p>
+                                    </div>
+                                    <div>
+                                      <label className="block text-sm font-medium text-gray-500">Role</label>
+                                      <span className={`inline-block px-2 py-1 rounded text-sm ${
+                                        viewingUser.role === "ADMIN"
+                                          ? "bg-purple-100 text-purple-800"
+                                          : viewingUser.role === "LANDLORD"
+                                          ? "bg-blue-100 text-blue-800"
+                                          : "bg-gray-100 text-gray-800"
+                                      }`}>
+                                        {viewingUser.role}
+                                      </span>
+                                    </div>
+                                  </div>
+
+                                  {(viewingUser.firstName || viewingUser.lastName) && (
+                                    <div>
+                                      <label className="block text-sm font-medium text-gray-500">Name</label>
+                                      <p className="text-gray-900">
+                                        {[viewingUser.firstName, viewingUser.lastName].filter(Boolean).join(" ") || "-"}
+                                      </p>
+                                    </div>
+                                  )}
+
+                                  {viewingUser.phone && (
+                                    <div>
+                                      <label className="block text-sm font-medium text-gray-500">Phone</label>
+                                      <p className="text-gray-900">{viewingUser.phone}</p>
+                                    </div>
+                                  )}
+
+                                  {viewingUser.userLocation && (
+                                    <div>
+                                      <label className="block text-sm font-medium text-gray-500">Location</label>
+                                      <p className="text-gray-900">{viewingUser.userLocation}</p>
+                                    </div>
+                                  )}
+
+                                  <div className="grid grid-cols-2 gap-4">
+                                    <div>
+                                      <label className="block text-sm font-medium text-gray-500">Joined</label>
+                                      <p className="text-gray-900">
+                                        {new Date(viewingUser.createdAt).toLocaleDateString()}
+                                      </p>
+                                    </div>
+                                    {viewingUser.updatedAt && (
+                                      <div>
+                                        <label className="block text-sm font-medium text-gray-500">Last Updated</label>
+                                        <p className="text-gray-900">
+                                          {new Date(viewingUser.updatedAt).toLocaleDateString()}
+                                        </p>
+                                      </div>
+                                    )}
+                                  </div>
+
+                                  {viewingUser.isAmbassador && (
+                                    <div className="bg-yellow-50 p-3 rounded">
+                                      <label className="block text-sm font-medium text-yellow-800">Ambassador</label>
+                                      <p className="text-yellow-700">
+                                        Code: {viewingUser.referralCode || "-"}
+                                        {viewingUser.ambassadorSince && (
+                                          <span className="ml-2">
+                                            (since {new Date(viewingUser.ambassadorSince).toLocaleDateString()})
+                                          </span>
+                                        )}
+                                      </p>
+                                    </div>
+                                  )}
+
+                                  {viewingUser._count && (
+                                    <div className="border-t pt-4">
+                                      <label className="block text-sm font-medium text-gray-500 mb-2">Statistics</label>
+                                      <div className="grid grid-cols-3 gap-4 text-center">
+                                        <div className="bg-gray-50 p-3 rounded">
+                                          <p className="text-2xl font-bold text-gray-900">{viewingUser._count.units}</p>
+                                          <p className="text-sm text-gray-500">Listings</p>
+                                        </div>
+                                        <div className="bg-gray-50 p-3 rounded">
+                                          <p className="text-2xl font-bold text-gray-900">{viewingUser._count.reservations}</p>
+                                          <p className="text-sm text-gray-500">Reservations</p>
+                                        </div>
+                                        <div className="bg-gray-50 p-3 rounded">
+                                          <p className="text-2xl font-bold text-gray-900">{viewingUser._count.favorites}</p>
+                                          <p className="text-sm text-gray-500">Favorites</p>
+                                        </div>
+                                      </div>
+                                    </div>
+                                  )}
+
+                                  <div className="flex justify-end pt-4">
+                                    <button
+                                      type="button"
+                                      onClick={() => setViewingUser(null)}
+                                      className="px-4 py-2 bg-gray-200 rounded hover:bg-gray-300"
+                                    >
+                                      Close
+                                    </button>
+                                  </div>
+                                </div>
+                              )}
+                            </div>
+                          </div>
+                        )}
+
+                        {/* Delete User Confirmation Modal */}
+                        {deletingUserId && (
+                          <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
+                            <div className="bg-white rounded-lg p-6 max-w-md w-full">
+                              <h3 className="text-lg font-bold text-red-600 mb-4">Delete User</h3>
+                              <p className="text-gray-700 mb-4">
+                                This action cannot be undone. All user data including their listings, 
+                                reservations, and favorites will be permanently deleted.
+                              </p>
+                              <p className="text-gray-700 mb-2">
+                                To confirm, type the user&apos;s email:{" "}
+                                <strong>{users.find(u => u.id === deletingUserId)?.email}</strong>
+                              </p>
+                              <input
+                                type="text"
+                                value={deleteConfirmEmail}
+                                onChange={(e) => setDeleteConfirmEmail(e.target.value)}
+                                placeholder="Type email to confirm"
+                                className="w-full p-2 border rounded mb-4"
+                              />
+                              <div className="flex justify-end space-x-2">
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setDeletingUserId(null);
+                                    setDeleteConfirmEmail("");
+                                  }}
+                                  className="px-4 py-2 bg-gray-200 rounded hover:bg-gray-300"
+                                >
+                                  Cancel
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    const user = users.find(u => u.id === deletingUserId);
+                                    if (user) handleDeleteUser(deletingUserId, user.email);
+                                  }}
+                                  className="px-4 py-2 bg-red-500 text-white rounded hover:bg-red-600"
+                                >
+                                  Delete User
+                                </button>
+                              </div>
+                            </div>
+                          </div>
+                        )}
                       </div>
                   </>
                 )}

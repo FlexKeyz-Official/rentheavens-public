@@ -35,6 +35,7 @@ type NavLink = {
   name: string;
   href?: string;
   onClick?: () => Promise<void> | void;
+  badge?: number;
 };
 
 export default function Navbar() {
@@ -46,6 +47,7 @@ export default function Navbar() {
   const [userRole, setUserRole] = useState<string | null>(null);
   const [userRegion, setUserRegion] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  const [adminNotificationCount, setAdminNotificationCount] = useState(0);
 
   // Check auth & user role
   // expose reusable auth check so other events (storage, route change) can re-run it
@@ -161,6 +163,33 @@ export default function Navbar() {
     checkAuth();
   }, [pathname, checkAuth]);
 
+  // Fetch admin notification counts when user is ADMIN
+  useEffect(() => {
+    if (userRole !== "ADMIN") {
+      setAdminNotificationCount(0);
+      return;
+    }
+
+    const fetchAdminCounts = async () => {
+      try {
+        const res = await fetch("/api/admin/notification-counts", {
+          credentials: "include",
+        });
+        if (res.ok) {
+          const data = await res.json();
+          setAdminNotificationCount(data.total || 0);
+        }
+      } catch (error) {
+        console.error("Failed to fetch admin notification counts:", error);
+      }
+    };
+
+    fetchAdminCounts();
+    // Refresh counts every 30 seconds
+    const interval = setInterval(fetchAdminCounts, 30000);
+    return () => clearInterval(interval);
+  }, [userRole]);
+
   // Scroll effect
   useEffect(() => {
     const handleScroll = () => setScrolled(window.scrollY > 10);
@@ -192,7 +221,7 @@ export default function Navbar() {
         { name: tr("Home"), href: "/" },
         { name: tr("Explore"), href: "/listings" },
         userRole === "ADMIN"
-          ? { name: tr("Admin Dashboard"), href: "/admin" }
+          ? { name: tr("Admin Dashboard"), href: "/admin", badge: adminNotificationCount }
           : { name: tr("Dashboard"), href: "/dashboard" },
         { name: tr("Logout"), onClick: handleLogout },
       ]
@@ -240,9 +269,14 @@ export default function Navbar() {
               <Link
                 key={link.name}
                 href={link.href}
-                className="relative group px-2 py-1 hover:text-gray-200 transition-colors"
+                className="relative group px-2 py-1 hover:text-gray-200 transition-colors flex items-center gap-1"
               >
                 {link.name}
+                {link.badge && link.badge > 0 && (
+                  <span className="bg-red-500 text-white text-xs font-bold px-1.5 py-0.5 rounded-full min-w-[18px] text-center">
+                    {link.badge > 99 ? "99+" : link.badge}
+                  </span>
+                )}
                 <span className="absolute bottom-0 left-0 h-[2px] w-full scale-x-0 bg-white group-hover:scale-x-100 transition-transform duration-300 origin-left"></span>
               </Link>
             ) : (
@@ -305,9 +339,14 @@ export default function Navbar() {
                 key={link.name}
                 href={link.href}
                 onClick={() => setIsOpen(false)}
-                className="hover:text-gray-300 transition-colors"
+                className="hover:text-gray-300 transition-colors flex items-center gap-2"
               >
                 {link.name}
+                {link.badge && link.badge > 0 && (
+                  <span className="bg-red-500 text-white text-xs font-bold px-1.5 py-0.5 rounded-full min-w-[18px] text-center">
+                    {link.badge > 99 ? "99+" : link.badge}
+                  </span>
+                )}
               </Link>
             ) : (
               <button
