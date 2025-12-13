@@ -1,6 +1,3 @@
-import Link from "next/link";
-
-
 export const metadata = {
   title: "RentHeavens | About Us",
   description: "Learn more about RentHeavens and our global mission.",
@@ -17,6 +14,8 @@ export const metadata = {
     images: ["/About.png"],
   },
 };
+
+import Link from "next/link";
 
 
 

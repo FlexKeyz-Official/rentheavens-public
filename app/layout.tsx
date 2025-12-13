@@ -29,7 +29,7 @@ export const metadata: Metadata = {
   themeColor: "#000000",
 
   icons: {
-    icon: "/favicon.ico",
+    icon: "/favicon-32x32.png",
     shortcut: "/favicon-32x32.png",
     apple: "/apple-touch-icon.png",
   },

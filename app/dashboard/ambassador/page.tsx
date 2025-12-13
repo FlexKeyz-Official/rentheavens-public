@@ -1,5 +1,31 @@
 "use client";
 
+import type { Metadata } from "next";
+
+export const metadata: Metadata = {
+  title: "Ambassador Program",
+  description:
+    "Join RentHeavens Ambassador Program. Share referrals, earn commissions, and withdraw earnings.",
+  openGraph: {
+    title: "RentHeavens Ambassador Program",
+    description:
+      "Invite friends and clients to RentHeavens and earn commissions for successful reservations.",
+    url: "https://www.rentheavens.com/dashboard/ambassador",
+    siteName: "RentHeavens",
+    images: [
+      { url: "/og-image.png", width: 1200, height: 630, alt: "RentHeavens Ambassador" },
+    ],
+    type: "website",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "RentHeavens Ambassador Program",
+    description:
+      "Share your referral link and earn commissions from bookings.",
+    images: ["/og-image.png"],
+  },
+};
+
 import { useState, useEffect } from "react";
 import { 
   Users, 

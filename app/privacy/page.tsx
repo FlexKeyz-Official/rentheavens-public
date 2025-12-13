@@ -1,3 +1,20 @@
+export const metadata = {
+  title: "Privacy Policy",
+  description: "Read the RentHeavens privacy policy and data practices.",
+  openGraph: {
+    title: "Privacy Policy",
+    description: "How we handle your data at RentHeavens.",
+    url: "https://www.rentheavens.com/privacy",
+    siteName: "RentHeavens",
+    images: [{ url: "/og-image.png", width: 1200, height: 630 }],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Privacy Policy",
+    description: "Your privacy matters.",
+    images: ["/og-image.png"],
+  },
+} as const;
 export default function PrivacyPage() {
   return (
     <main className="max-w-4xl mx-auto py-16 px-6">

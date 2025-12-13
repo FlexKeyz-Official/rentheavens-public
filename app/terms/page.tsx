@@ -1,3 +1,20 @@
+export const metadata = {
+  title: "Terms of Service",
+  description: "Read RentHeavens terms, conditions, and acceptable use.",
+  openGraph: {
+    title: "Terms of Service",
+    description: "Our terms and conditions for using RentHeavens.",
+    url: "https://www.rentheavens.com/terms",
+    siteName: "RentHeavens",
+    images: [{ url: "/og-image.png", width: 1200, height: 630 }],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Terms of Service",
+    description: "Please review our terms.",
+    images: ["/og-image.png"],
+  },
+} as const;
 export default function TermsPage() {
   return (
     <main className="max-w-4xl mx-auto py-16 px-6">
