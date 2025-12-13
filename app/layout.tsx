@@ -26,7 +26,7 @@ export const metadata: Metadata = {
   },
   description: "Find the perfect rental property with RentHeavens.",
   manifest: "/manifest.json",
-  themeColor: "#000000",
+  metadataBase: new URL("https://www.rentheavens.com"),
 
   icons: {
     icon: "/favicon-32x32.png",
@@ -57,6 +57,13 @@ export const metadata: Metadata = {
     description: "Find the perfect rental property with RentHeavens.",
     images: ["/og-image.png"],
   },
+};
+
+// -------------------------------------
+// Viewport Configuration
+// -------------------------------------
+export const viewport = {
+  themeColor: "#000000",
 };
 
 // -------------------------------------

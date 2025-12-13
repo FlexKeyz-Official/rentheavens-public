@@ -99,6 +99,7 @@ export default function Navbar() {
   }, []);
 
   const navRef = useRef<HTMLElement | null>(null);
+  const mobileMenuRef = useRef<HTMLDivElement | null>(null);
 
   function getFlagEmoji(code?: string | null) {
     if (!code) return '🌐';
@@ -196,6 +197,27 @@ export default function Navbar() {
     window.addEventListener("scroll", handleScroll);
     return () => window.removeEventListener("scroll", handleScroll);
   }, []);
+
+  // Close mobile menu when clicking outside
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      if (
+        isOpen &&
+        mobileMenuRef.current &&
+        !mobileMenuRef.current.contains(event.target as Node)
+      ) {
+        setIsOpen(false);
+      }
+    };
+
+    if (isOpen) {
+      document.addEventListener("mousedown", handleClickOutside);
+    }
+
+    return () => {
+      document.removeEventListener("mousedown", handleClickOutside);
+    };
+  }, [isOpen]);
 
   // Logout
   const handleLogout = async () => {
@@ -332,7 +354,10 @@ export default function Navbar() {
 
       {/* Mobile menu */}
       {isOpen && (
-        <div className="md:hidden flex flex-col gap-3 px-4 py-4 bg-black/40 backdrop-blur-md text-white font-light">
+        <div
+          ref={mobileMenuRef}
+          className="md:hidden flex flex-col gap-3 px-4 py-4 bg-black/40 backdrop-blur-md text-white font-light"
+        >
           {navLinks.map((link) =>
             link.href ? (
               <Link
