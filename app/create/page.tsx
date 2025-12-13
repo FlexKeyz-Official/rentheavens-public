@@ -1,20 +1,3 @@
-export const metadata = {
-  title: "Create a Listing",
-  description: "Create and publish your rental listing on RentHeavens.",
-  openGraph: {
-    title: "Create a Listing",
-    description: "Host your property and reach more renters.",
-    url: "https://www.rentheavens.com/create",
-    siteName: "RentHeavens",
-    images: [{ url: "/og-image.png", width: 1200, height: 630 }],
-  },
-  twitter: {
-    card: "summary_large_image",
-    title: "Create a Listing",
-    description: "Publish your property effortlessly.",
-    images: ["/og-image.png"],
-  },
-} as const;
 "use client";
 
 import { useState } from "react";
