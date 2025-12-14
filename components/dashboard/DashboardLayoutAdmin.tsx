@@ -13,6 +13,7 @@ import {
   LogOut,
   Users,
   Wallet,
+  MessageSquare,
 } from "lucide-react";
 
 type Props = {
@@ -69,6 +70,12 @@ export default function DashboardLayoutAdmin({ children }: Props) {
       href: "/admin/listings/assign-landlord",
       label: "Assign Landlord",
       icon: Users,
+      badge: 0,
+    },
+    {
+      href: "/admin/messages",
+      label: "Messages",
+      icon: MessageSquare,
       badge: 0,
     },
       {
