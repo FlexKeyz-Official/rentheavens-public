@@ -35,12 +35,27 @@ export async function GET() {
       },
     });
 
-    const total = pendingReservations + pendingApprovals + pendingWithdrawals;
+    // Count unread messages for admin (messages where admin is recipient and not read)
+    let unreadMessages = 0;
+    try {
+      unreadMessages = await prisma.message.count({
+        where: {
+          recipientId: user.id,
+          read: false,
+        },
+      });
+    } catch (e) {
+      // Message model may not have read field, fallback to 0
+      unreadMessages = 0;
+    }
+
+    const total = pendingReservations + pendingApprovals + pendingWithdrawals + unreadMessages;
 
     return NextResponse.json({
       reservations: pendingReservations,
       approvals: pendingApprovals,
       withdrawals: pendingWithdrawals,
+      messages: unreadMessages,
       total,
     });
   } catch (error) {

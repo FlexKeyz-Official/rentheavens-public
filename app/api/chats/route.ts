@@ -23,7 +23,18 @@ export async function GET(req: NextRequest) {
       },
     });
 
-    return NextResponse.json({ chats });
+    // Count unread messages across all chats for this user
+    const unreadCount = await prisma.message.count({
+      where: {
+        chat: {
+          OR: [{ landlordId: userId }, { clientId: userId }],
+        },
+        senderId: { not: userId }, // Messages NOT sent by this user
+        read: false,
+      },
+    });
+
+    return NextResponse.json({ chats, unreadCount });
   } catch (err: any) {
     console.error("GET /api/chats error:", err);
     return NextResponse.json({ error: "Failed to fetch chats" }, { status: 500 });

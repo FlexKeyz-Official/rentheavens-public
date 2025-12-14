@@ -48,6 +48,7 @@ export default function Navbar() {
   const [userRegion, setUserRegion] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [adminNotificationCount, setAdminNotificationCount] = useState(0);
+  const [userNotificationCount, setUserNotificationCount] = useState(0);
 
   // Check auth & user role
   // expose reusable auth check so other events (storage, route change) can re-run it
@@ -191,6 +192,48 @@ export default function Navbar() {
     return () => clearInterval(interval);
   }, [userRole]);
 
+  // Fetch user notification counts (messages, notifications) for non-admin users
+  useEffect(() => {
+    if (!isLoggedIn || userRole === "ADMIN") {
+      setUserNotificationCount(0);
+      return;
+    }
+
+    const fetchUserCounts = async () => {
+      try {
+        // Fetch unread notifications count
+        const notifRes = await fetch("/api/notifications?unreadOnly=true", {
+          credentials: "include",
+        });
+        let unreadNotifs = 0;
+        if (notifRes.ok) {
+          const notifData = await notifRes.json();
+          unreadNotifs = notifData.notifications?.length || 0;
+        }
+
+        // Fetch unread messages count from chats
+        const chatsRes = await fetch("/api/chats", {
+          credentials: "include",
+        });
+        let unreadMessages = 0;
+        if (chatsRes.ok) {
+          const chatsData = await chatsRes.json();
+          // Count chats with unread messages (simplified - counts chats as having unread if recent)
+          unreadMessages = chatsData.unreadCount || 0;
+        }
+
+        setUserNotificationCount(unreadNotifs + unreadMessages);
+      } catch (error) {
+        console.error("Failed to fetch user notification counts:", error);
+      }
+    };
+
+    fetchUserCounts();
+    // Refresh counts every 30 seconds
+    const interval = setInterval(fetchUserCounts, 30000);
+    return () => clearInterval(interval);
+  }, [isLoggedIn, userRole]);
+
   // Scroll effect
   useEffect(() => {
     const handleScroll = () => setScrolled(window.scrollY > 10);
@@ -244,7 +287,7 @@ export default function Navbar() {
         { name: tr("Explore"), href: "/listings" },
         userRole === "ADMIN"
           ? { name: tr("Admin Dashboard"), href: "/admin", badge: adminNotificationCount }
-          : { name: tr("Dashboard"), href: "/dashboard" },
+          : { name: tr("Dashboard"), href: "/dashboard", badge: userNotificationCount },
         { name: tr("Logout"), onClick: handleLogout },
       ]
     : [
