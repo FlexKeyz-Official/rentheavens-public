@@ -18,13 +18,27 @@ export default function Categories() {
   useEffect(() => {
     async function fetchCategories() {
       try {
-        const res = await fetch("/api/categories");
-        if (!res.ok) throw new Error("Failed to fetch categories");
-        const data = await res.json();
-        setCategories(data.categories || []);
+        // Try local API first
+        let res = await fetch("/api/categories");
+        if (!res.ok) {
+          // Fallback to production API (use NEXT_PUBLIC_BASE_URL if set)
+          const prod = process.env.NEXT_PUBLIC_BASE_URL || "https://rentheavens.com";
+          try {
+            res = await fetch(`${prod}/api/categories`);
+          } catch (e) {
+            // ignore
+          }
+        }
+
+        if (res && res.ok) {
+          const data = await res.json();
+          if (data?.categories) setCategories(data.categories || []);
+        } else {
+          console.warn("Categories fetch failed on both local and prod endpoints.");
+        }
       } catch (err) {
         console.error("Failed to load categories:", err);
-        setCategories([]);
+        // keep existing categories if any; do not overwrite with empty array to avoid losing live data
       } finally {
         setLoading(false);
       }

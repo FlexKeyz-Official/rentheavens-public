@@ -28,10 +28,24 @@ export default function PopularListings() {
   useEffect(() => {
     async function fetchListings() {
       try {
-        const res = await fetch("/api/listings");
-        if (!res.ok) throw new Error("Failed to fetch listings");
-        const data = await res.json();
-        const items: any[] = Array.isArray(data) ? data : data.listings || [];
+        // Try local API first
+        let res = await fetch("/api/listings");
+        if (!res.ok) {
+          const prod = process.env.NEXT_PUBLIC_BASE_URL || "https://rentheavens.com";
+          try {
+            res = await fetch(`${prod}/api/listings`);
+          } catch (e) {
+            // ignore
+          }
+        }
+
+        let items: any[] = [];
+        if (res && res.ok) {
+          const data = await res.json();
+          items = Array.isArray(data) ? data : data.listings || [];
+        } else {
+          console.warn("Listings fetch failed on both local and prod endpoints.");
+        }
 
         const popular = items.filter(
           (item: any) => item?.status === "APPROVED" && item?.isPopular === true
@@ -40,7 +54,7 @@ export default function PopularListings() {
         setListings(popular as Listing[]);
       } catch (err) {
         console.error("Error fetching listings:", err);
-        setListings([]);
+        // keep existing listings if any; avoid overwriting with empty array so live data isn't lost
       } finally {
         setLoading(false);
       }
