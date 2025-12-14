@@ -48,6 +48,7 @@ export default function DashboardLayout({
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
   const [userRole, setUserRole] = useState<string | null>(null);
+  const [isAmbassador, setIsAmbassador] = useState<boolean>(false);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -59,6 +60,7 @@ export default function DashboardLayout({
         const data = await res.json();
         if (!mounted) return;
         setUserRole(data.user?.role || 'USER');
+        setIsAmbassador(Boolean(data.user?.isAmbassador));
       } catch (err) {
         console.error('Failed to fetch user role', err);
       } finally {
@@ -69,7 +71,16 @@ export default function DashboardLayout({
     return () => { mounted = false };
   }, []);
 
-  const menu = userRole === 'LANDLORD' ? landlordMenu : userMenu;
+  // Build menu based on role; if a landlord is also an ambassador, include Ambassador tab
+  let menu = userRole === 'LANDLORD' ? [...landlordMenu] : [...userMenu];
+  if (isAmbassador) {
+    const hasAmb = menu.some((m) => m.href === '/dashboard/ambassador');
+    if (!hasAmb) {
+      // insert Ambassador after Applications/Reservations where appropriate
+      const insertAt = Math.min(3, menu.length);
+      menu.splice(insertAt, 0, { name: 'Ambassador', href: '/dashboard/ambassador', icon: Users });
+    }
+  }
 
   return (
     <div className="relative flex w-full min-h-screen bg-gray-100">

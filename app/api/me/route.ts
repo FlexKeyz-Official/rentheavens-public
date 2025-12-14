@@ -36,6 +36,7 @@ export async function GET(req: Request) {
         id: true,
         email: true,
         role: true,
+        isAmbassador: true,
         createdAt: true,
         updatedAt: true,
         firstName: true,
