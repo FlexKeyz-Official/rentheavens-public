@@ -43,12 +43,28 @@ export default function LoginPage() {
     setError("");
 
     try {
-      const res = await fetch("/api/login", {
+      // Try local API first, then fallback to production API if local fails
+      let res = await fetch("/api/login", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         credentials: "include",
         body: JSON.stringify({ email, password }),
       });
+
+      // If local API returned an error or is unreachable, fallback to production
+      if (!res.ok) {
+        const prod = process.env.NEXT_PUBLIC_BASE_URL || "https://rentheavens.com";
+        try {
+          res = await fetch(`${prod}/api/login`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            credentials: "include",
+            body: JSON.stringify({ email, password }),
+          });
+        } catch (e) {
+          // preserve original error handling below
+        }
+      }
 
       const data = await res.json();
       if (!res.ok) throw new Error(data?.error || "Login failed");

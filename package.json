@@ -5,6 +5,10 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
+    "local:start-db": "docker-compose up -d db",
+    "local:stop-db": "docker-compose down",
+    "db:push": "prisma db push",
+    "db:seed": "tsx prisma/seed.ts",
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
