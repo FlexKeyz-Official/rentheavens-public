@@ -300,7 +300,7 @@ export default function Navbar() {
         { name: tr("Home"), href: "/" },
         { name: tr("Explore"), href: "/listings" },
         userRole === "ADMIN"
-          ? { name: tr("Admin Dashboard"), href: "/admin", badge: adminNotificationCount }
+          ? { name: tr("Admin Dashboard"), href: "/admin" }
           : { name: tr("Dashboard"), href: "/dashboard", badge: userNotificationCount },
         { name: tr("Logout"), onClick: handleLogout },
       ]
@@ -336,54 +336,96 @@ export default function Navbar() {
       }`}
       style={{ background: "linear-gradient(135deg, #0077ff 0%, #80ff72 100%)" }}
     >
-      <div className="max-w-7xl mx-auto px-6 py-4 flex justify-between items-center text-white">
-        <Link href="/" className="font-semibold text-xl tracking-tight">
+      <div className="max-w-7xl mx-auto px-6 py-4 flex items-center text-white">
+        {/* Logo - Left */}
+        <Link href="/" className="font-semibold text-xl tracking-tight flex-shrink-0">
           Rent <span className="bg-pink-500 px-1 pb-1 rounded-md">Heavens</span>
         </Link>
 
-        {/* Desktop menu */}
-        <div className="hidden md:flex items-center gap-6 font-light">
-          {navLinks.map((link) =>
-            link.href ? (
-              <Link
-                key={link.name}
-                href={link.href}
-                className="relative group px-2 py-1 hover:text-gray-200 transition-colors flex items-center gap-1"
-              >
+        {/* Desktop menu: Center nav links + flag, Right controls */}
+        <div className="hidden md:flex flex-1 items-center justify-center">
+          {/* Center: Nav links + Flag */}
+          <div className="flex items-center gap-6 font-light">
+            {navLinks.map((link) =>
+              link.href ? (
+                <Link
+                  key={link.name}
+                  href={link.href}
+                  className="relative group px-2 py-1 hover:text-gray-200 transition-colors flex items-center gap-1"
+                >
                   <span className="flex-1 truncate">{link.name}</span>
                   {link.badge && link.badge > 0 && (
-                    <span className="ml-3 bg-red-500 text-white text-xs font-bold px-1.5 py-0.5 rounded-full min-w-[18px] text-center">
+                    <span className="ml-1 bg-red-500 text-white text-xs font-bold px-1.5 py-0.5 rounded-full min-w-[18px] text-center">
                       {link.badge > 99 ? "99+" : link.badge}
                     </span>
                   )}
-                <span className="absolute bottom-0 left-0 h-[2px] w-full scale-x-0 bg-white group-hover:scale-x-100 transition-transform duration-300 origin-left"></span>
-              </Link>
-            ) : (
-              <button
-                key={link.name}
-                onClick={link.onClick}
-                className="relative group px-2 py-1 text-white hover:text-gray-200 transition-colors"
-              >
-                {link.name}
-                <span className="absolute bottom-0 left-0 h-[2px] w-full scale-x-0 bg-white group-hover:scale-x-100 transition-transform duration-300 origin-left"></span>
-              </button>
-            )
+                  <span className="absolute bottom-0 left-0 h-[2px] w-full scale-x-0 bg-white group-hover:scale-x-100 transition-transform duration-300 origin-left"></span>
+                </Link>
+              ) : (
+                <button
+                  key={link.name}
+                  onClick={link.onClick}
+                  className="relative group px-2 py-1 text-white hover:text-gray-200 transition-colors"
+                >
+                  {link.name}
+                  <span className="absolute bottom-0 left-0 h-[2px] w-full scale-x-0 bg-white group-hover:scale-x-100 transition-transform duration-300 origin-left"></span>
+                </button>
+              )
+            )}
+
+            {/* Flag icon - next to nav links */}
+            <Link href="/dashboard/settings/language">
+              <div className="h-9 w-9 rounded-full bg-white/20 flex items-center justify-center text-sm overflow-hidden">
+                {userRegion ? (
+                  <img
+                    src={`https://flagcdn.com/w40/${(userRegion || 'us').toLowerCase()}.png`}
+                    alt={userRegion}
+                    className="h-6 w-6 object-cover rounded-full"
+                    onError={(e) => {
+                      const el = e.currentTarget as HTMLImageElement;
+                      el.style.display = "none";
+                    }}
+                  />
+                ) : (
+                  <span className="select-none">{getFlagEmoji(userRegion)}</span>
+                )}
+              </div>
+            </Link>
+          </div>
+        </div>
+
+        {/* Desktop: Right side controls */}
+        <div className="hidden md:flex items-center gap-4 flex-shrink-0">
+          {/* Admin notification hamburger */}
+          {isLoggedIn && userRole === "ADMIN" && (
+            <button
+              aria-label="Admin notifications"
+              onClick={() => router.push("/admin")}
+              className="relative flex items-center justify-center h-9 w-9 rounded-md border border-white/30 bg-white/10 hover:bg-white/20 transition-colors"
+            >
+              <MenuIcon />
+              {adminNotificationCount > 0 && (
+                <span className="absolute -top-1 -right-1 bg-red-500 text-white text-[10px] font-bold px-1.5 py-0.5 rounded-full min-w-[18px] text-center">
+                  {adminNotificationCount > 99 ? "99+" : adminNotificationCount}
+                </span>
+              )}
+            </button>
           )}
 
+          {/* Become A Host button */}
           {isLoggedIn && userRole !== "ADMIN" && userRole !== "LANDLORD" && (
             <Link
               href="/dashboard/applications"
-              className="ml-4 px-4 py-2 rounded-md font-medium"
+              className="px-4 py-2 rounded-md font-medium"
               style={{ background: "linear-gradient(135deg, #ff1b1b 0%, #5a0e75 100%)" }}
             >
               Become A Host
             </Link>
           )}
-
         </div>
 
-        {/* Flag - visible on all sizes */}
-        <div className="ml-3">
+        {/* Mobile: Flag icon */}
+        <div className="md:hidden ml-auto mr-3">
           <Link href="/dashboard/settings/language">
             <div className="h-9 w-9 rounded-full bg-white/20 flex items-center justify-center text-sm overflow-hidden">
               {userRegion ? (
@@ -404,8 +446,13 @@ export default function Navbar() {
         </div>
         
         {/* Mobile menu toggle */}
-        <div className="md:hidden text-white" onClick={() => setIsOpen(!isOpen)}>
+        <div className="md:hidden text-white relative" onClick={() => setIsOpen(!isOpen)}>
           {isOpen ? <CloseIcon /> : <MenuIcon />}
+          {isLoggedIn && userRole === "ADMIN" && adminNotificationCount > 0 && (
+            <span className="absolute -top-1 -right-1 bg-red-500 text-white text-[10px] font-bold px-1.5 py-0.5 rounded-full min-w-[18px] text-center">
+              {adminNotificationCount > 99 ? "99+" : adminNotificationCount}
+            </span>
+          )}
         </div>
       </div>
 
@@ -424,11 +471,6 @@ export default function Navbar() {
                 className="hover:text-gray-300 transition-colors flex items-center gap-2"
               >
                   <span className="flex-1 truncate">{link.name}</span>
-                  {link.badge && link.badge > 0 && (
-                    <span className="ml-3 bg-red-500 text-white text-xs font-bold px-1.5 py-0.5 rounded-full min-w-[18px] text-center">
-                      {link.badge > 99 ? "99+" : link.badge}
-                    </span>
-                  )}
               </Link>
             ) : (
               <button

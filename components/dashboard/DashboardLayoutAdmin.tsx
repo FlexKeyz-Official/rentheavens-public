@@ -23,6 +23,8 @@ type Props = {
 type NotificationCounts = {
   reservations: number;
   approvals: number;
+  listings: number;
+  messages?: number;
   withdrawals: number;
   total: number;
 };
@@ -34,6 +36,7 @@ export default function DashboardLayoutAdmin({ children }: Props) {
   const [counts, setCounts] = useState<NotificationCounts>({
     reservations: 0,
     approvals: 0,
+    listings: 0,
     withdrawals: 0,
     total: 0,
   });
@@ -41,12 +44,33 @@ export default function DashboardLayoutAdmin({ children }: Props) {
   useEffect(() => {
     const fetchCounts = async () => {
       try {
-        const res = await fetch("/api/admin/notification-counts", {
+        // Try local API first
+        let res = await fetch("/api/admin/notification-counts", {
           credentials: "include",
         });
-        if (res.ok) {
+
+        // If local fails (e.g. local DB unreachable), try production API fallback
+        if (!res.ok) {
+          const prod = process.env.NEXT_PUBLIC_BASE_URL || "https://rentheavens.com";
+          try {
+            res = await fetch(`${prod}/api/admin/notification-counts`, {
+              credentials: "include",
+            });
+          } catch (e) {
+            // ignore
+          }
+        }
+
+        if (res && res.ok) {
           const data = await res.json();
-          setCounts(data);
+          setCounts({
+            reservations: data.reservations || 0,
+            approvals: data.approvals || 0,
+            listings: data.listings || 0,
+            withdrawals: data.withdrawals || 0,
+            total: data.total || 0,
+            messages: data.messages || 0,
+          });
         }
       } catch (error) {
         console.error("Failed to fetch notification counts:", error);
@@ -89,6 +113,12 @@ export default function DashboardLayoutAdmin({ children }: Props) {
       label: "Approvals",
       icon: CheckCircle,
       badge: counts.approvals,
+    },
+    {
+      href: "/admin/listings",
+      label: "Pending Listings",
+      icon: LayoutDashboard,
+      badge: counts.listings,
     },
     {
       href: "/admin/withdrawals",
