@@ -236,7 +236,18 @@ export default function Navbar() {
           unreadMessages = chatsData.unreadCount || 0;
         }
 
-        setUserNotificationCount(unreadNotifs + unreadMessages);
+        const total = unreadNotifs + unreadMessages;
+        setUserNotificationCount(total);
+
+        // Broadcast badge update so other UI (dashboard sidebar) can update immediately
+        try {
+          const evt = new CustomEvent("rh:badge-update", {
+            detail: { messages: unreadMessages, notifications: unreadNotifs, total },
+          });
+          window.dispatchEvent(evt);
+        } catch (e) {
+          // ignore event errors
+        }
       } catch (error) {
         console.error("Failed to fetch user notification counts:", error);
       }
@@ -373,29 +384,30 @@ export default function Navbar() {
               )
             )}
 
-            {/* Flag icon - next to nav links */}
-            <Link href="/dashboard/settings/language">
-              <div className="h-9 w-9 rounded-full bg-white/20 flex items-center justify-center text-sm overflow-hidden">
-                {userRegion ? (
-                  <img
-                    src={`https://flagcdn.com/w40/${(userRegion || 'us').toLowerCase()}.png`}
-                    alt={userRegion}
-                    className="h-6 w-6 object-cover rounded-full"
-                    onError={(e) => {
-                      const el = e.currentTarget as HTMLImageElement;
-                      el.style.display = "none";
-                    }}
-                  />
-                ) : (
-                  <span className="select-none">{getFlagEmoji(userRegion)}</span>
-                )}
-              </div>
-            </Link>
+            {/* center only contains nav links on desktop (flag moved to right) */}
           </div>
         </div>
 
         {/* Desktop: Right side controls */}
         <div className="hidden md:flex items-center gap-4 flex-shrink-0">
+          {/* Flag icon - desktop right */}
+          <Link href="/dashboard/settings/language">
+            <div className="h-9 w-9 rounded-full bg-white/20 flex items-center justify-center text-sm overflow-hidden">
+              {userRegion ? (
+                <img
+                  src={`https://flagcdn.com/w40/${(userRegion || 'us').toLowerCase()}.png`}
+                  alt={userRegion}
+                  className="h-6 w-6 object-cover rounded-full"
+                  onError={(e) => {
+                    const el = e.currentTarget as HTMLImageElement;
+                    el.style.display = "none";
+                  }}
+                />
+              ) : (
+                <span className="select-none">{getFlagEmoji(userRegion)}</span>
+              )}
+            </div>
+          </Link>
           {/* Admin notification hamburger */}
           {isLoggedIn && userRole === "ADMIN" && (
             <button

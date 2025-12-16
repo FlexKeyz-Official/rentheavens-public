@@ -31,17 +31,32 @@ export async function POST(req: NextRequest) {
     const body = await req.json();
     const responses = body.responses || {};
 
-    const existing = await prisma.landlordApplication.findFirst({ where: { userId } });
-    if (existing) return NextResponse.json({ error: "Application already submitted" }, { status: 400 });
+    const existing = await prisma.landlordApplication.findFirst({ where: { userId }, orderBy: { createdAt: 'desc' } });
 
-    const app = await prisma.landlordApplication.create({ data: { userId, responses } });
+    // If there's an existing application that isn't rejected, block re-submission
+    if (existing && existing.status !== 'REJECTED') {
+      return NextResponse.json({ error: 'Application already submitted' }, { status: 400 });
+    }
+
+    let app;
+    if (existing && existing.status === 'REJECTED') {
+      // Re-submit: update the existing record to PENDING with new responses
+      app = await prisma.landlordApplication.update({
+        where: { id: existing.id },
+        data: { responses, status: 'PENDING', adminId: null },
+      });
+    } else {
+      // Create new application
+      app = await prisma.landlordApplication.create({ data: { userId, responses } });
+    }
 
     // Notify admins (simple notification for now)
-    // Create a system notification for all admins (could be improved to send emails)
-  const admins = await prisma.user.findMany({ where: { role: 'ADMIN' }, select: { id: true } });
-  await Promise.all(admins.map((a: any) => prisma.notification.create({ data: { userId: a.id, type: 'REQUEST', message: `New landlord application from ${userId}` } })));
+    const admins = await prisma.user.findMany({ where: { role: 'ADMIN' }, select: { id: true } });
+    await Promise.all(admins.map((a: any) =>
+      prisma.notification.create({ data: { userId: a.id, type: 'REQUEST', message: `New landlord application from ${userId}` } })
+    ));
 
-    return NextResponse.json({ application: app }, { status: 201 });
+    return NextResponse.json({ application: app }, { status: existing && existing.status === 'REJECTED' ? 200 : 201 });
   } catch (err: any) {
     console.error("POST /api/applications error:", err);
     return NextResponse.json({ error: "Failed to submit application" }, { status: 500 });

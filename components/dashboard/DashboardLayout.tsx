@@ -72,6 +72,23 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
     return () => clearInterval(interval);
   }, [pathname]); // Re-fetch when pathname changes (user navigates)
 
+  // Listen for badge update events (dispatched by Navbar) to update sidebar immediately
+  useEffect(() => {
+    const onBadgeUpdate = (e: Event) => {
+      try {
+        const detail = (e as CustomEvent).detail || {};
+        const messages = Number(detail.messages || 0);
+        const notifications = Number(detail.notifications || 0);
+        setBadges((prev) => ({ messages: messages ?? prev.messages, notifications: notifications ?? prev.notifications }));
+      } catch (err) {
+        // ignore
+      }
+    };
+
+    window.addEventListener("rh:badge-update", onBadgeUpdate as EventListener);
+    return () => window.removeEventListener("rh:badge-update", onBadgeUpdate as EventListener);
+  }, []);
+
   return (
     <div className="relative flex w-full min-h-screen bg-gray-100">
       {/* Overlay for mobile */}

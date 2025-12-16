@@ -197,24 +197,31 @@ export default function ApplicationsPage() {
             <div className="text-gray-500">You have no applications yet.</div>
           )}
 
-          {!loading && applications.map((app) => (
-            <div key={app.id} className="bg-white rounded-xl p-4 shadow">
-              <div className="flex justify-between items-center">
-                <div>
-                  <div className="font-medium">Application</div>
-                  <div className="mt-1">{getStatusBadge(app.status)}</div>
+          {!loading && applications.map((app, idx) => {
+            const key = app?.id ?? `application-${idx}`;
+            const status = app?.status ?? 'UNKNOWN';
+            const created = app?.createdAt ? new Date(app.createdAt).toLocaleDateString() : '';
+            const responses = app?.responses || {};
+
+            return (
+              <div key={key} className="bg-white rounded-xl p-4 shadow">
+                <div className="flex justify-between items-center">
+                  <div>
+                    <div className="font-medium">Application</div>
+                    <div className="mt-1">{getStatusBadge(status)}</div>
+                  </div>
+                  <div className="text-sm text-gray-400">{created}</div>
                 </div>
-                <div className="text-sm text-gray-400">{new Date(app.createdAt).toLocaleDateString()}</div>
+                <div className="mt-3 text-sm text-gray-600 space-y-1">
+                  <div><strong>Experience:</strong> {responses.experience || 'N/A'}</div>
+                  <div><strong>Availability:</strong> {responses.availability || 'N/A'}</div>
+                  {responses.reason && (
+                    <div><strong>Reason:</strong> {responses.reason}</div>
+                  )}
+                </div>
               </div>
-              <div className="mt-3 text-sm text-gray-600 space-y-1">
-                <div><strong>Experience:</strong> {app.responses?.experience || 'N/A'}</div>
-                <div><strong>Availability:</strong> {app.responses?.availability || 'N/A'}</div>
-                {app.responses?.reason && (
-                  <div><strong>Reason:</strong> {app.responses.reason}</div>
-                )}
-              </div>
-            </div>
-          ))}
+            );
+          })}
         </div>
       </div>
     </div>
