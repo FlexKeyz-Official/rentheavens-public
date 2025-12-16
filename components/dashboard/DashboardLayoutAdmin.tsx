@@ -208,11 +208,6 @@ export default function DashboardLayoutAdmin({ children }: Props) {
             <h1 className="text-lg font-semibold text-gray-800">
               Admin Dashboard
             </h1>
-            {counts.total > 0 && (
-              <span className="bg-red-500 text-white text-xs font-bold px-2 py-0.5 rounded-full min-w-[20px] text-center">
-                {counts.total > 99 ? "99+" : counts.total}
-              </span>
-            )}
           </div>
           <button
             className="md:hidden p-2 text-gray-600 hover:text-gray-800 relative"

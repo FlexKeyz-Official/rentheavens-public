@@ -174,10 +174,24 @@ export default function Navbar() {
 
     const fetchAdminCounts = async () => {
       try {
-        const res = await fetch("/api/admin/notification-counts", {
+        // Try local API first
+        let res = await fetch("/api/admin/notification-counts", {
           credentials: "include",
         });
-        if (res.ok) {
+        
+        // If local fails, try production API
+        if (!res.ok) {
+          const prod = process.env.NEXT_PUBLIC_BASE_URL || "https://rentheavens.com";
+          try {
+            res = await fetch(`${prod}/api/admin/notification-counts`, {
+              credentials: "include",
+            });
+          } catch (e) {
+            // ignore fallback error
+          }
+        }
+        
+        if (res && res.ok) {
           const data = await res.json();
           setAdminNotificationCount(data.total || 0);
         }
