@@ -1,3 +1,8 @@
+import Link from "next/link";
+import fs from "fs";
+import path from "path";
+import ClientCertificates from "./ClientCertificates";
+
 export const metadata = {
   title: "RentHeavens | About Us",
   description: "Learn more about RentHeavens and our global mission.",
@@ -15,12 +20,27 @@ export const metadata = {
   },
 };
 
-import Link from "next/link";
-
 
 
 
 export default function AboutPage() {
+  const certDir = path.join(process.cwd(), "public", "certs");
+  let certFiles: string[] = [];
+  try {
+    const allFiles = fs.readdirSync(certDir)
+      .filter((f) => /\.(jpg|jpeg|png|webp)$/i.test(f))
+      .filter((f) => !f.toLowerCase().includes("cyber"));
+    
+    // Sort to put "Starting A Small Business" first
+    certFiles = allFiles.sort((a, b) => {
+      if (a.toLowerCase().includes("starting")) return -1;
+      if (b.toLowerCase().includes("starting")) return 1;
+      return 0;
+    });
+  } catch (e) {
+    certFiles = [];
+  }
+
   return (
     <main className="max-w-4xl mx-auto py-16 px-6">
       <h1 className="text-3xl font-bold mb-4">About RentHeavens</h1>
@@ -50,6 +70,19 @@ export default function AboutPage() {
       <p className="text-sm text-gray-600">
         Want to work with us or learn more? Visit the <Link href="/contact" className="text-indigo-600 underline">contact page</Link>.
       </p>
+
+      {certFiles.length > 0 && (
+        <section className="mt-12">
+          <h2 className="text-3xl font-semibold mb-6 text-center">Certifications & Credentials</h2>
+          <p className="text-gray-700 mb-8 text-center max-w-2xl mx-auto">
+            Below are my professional certificates and credentials that demonstrate expertise and commitment to quality service.
+            These documents are displayed for verification purposes and cannot be downloaded.
+          </p>
+          <div className="space-y-8">
+            <ClientCertificates certFiles={certFiles} />
+          </div>
+        </section>
+      )}
     </main>
   );
 }
