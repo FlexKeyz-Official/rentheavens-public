@@ -51,7 +51,7 @@ export default function AboutPage() {
         and property owners, streamlining search, booking and communication.
       </p>
 
-      <h2 className="text-xl font-semibold mb-2">Founder</h2>
+      <h2 className="text-xl font-semibold mb-2">Founder & CEO</h2>
       <p className="text-gray-700 mb-4">
         RentHeavens was founded by Ishmael Cudjoe, a Computer Science student based in the United States with a strong background in product development and modern web engineering.
         Driven by a desire to simplify how people find reliable rentals, he built RentHeavens to eliminate the stress and uncertainty that often come with property searches.
