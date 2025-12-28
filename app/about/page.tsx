@@ -6,10 +6,13 @@ import ClientCertificates from "./ClientCertificates";
 export const metadata = {
   title: "RentHeavens | About Us",
   description: "Learn more about RentHeavens and our global mission.",
+  alternates: {
+    canonical: "/about",
+  },
   openGraph: {
     title: "RentHeavens | About Us",
     description: "Learn more about RentHeavens and our global mission.",
-    url: "https://www.rentheavens.com/about",
+    url: "https://rentheavens.com/about",
     images: [{ url: "/About.png", width: 1200, height: 630 }],
   },
   twitter: {

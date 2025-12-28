@@ -1,10 +1,13 @@
 export const metadata = {
   title: "RentHeavens | Contact",
   description: "Get in touch with the RentHeavens team for support or inquiries.",
+  alternates: {
+    canonical: "/contact",
+  },
   openGraph: {
     title: "RentHeavens | Contact",
     description: "Get in touch with the RentHeavens team for support or inquiries.",
-    url: "https://www.rentheavens.com/contact",
+    url: "https://rentheavens.com/contact",
     images: [{ url: "/contact.png", width: 1200, height: 630 }],
   },
   twitter: {

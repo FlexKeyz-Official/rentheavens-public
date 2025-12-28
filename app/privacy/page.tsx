@@ -1,10 +1,13 @@
 export const metadata = {
   title: "Privacy Policy",
   description: "Read the RentHeavens privacy policy and data practices.",
+  alternates: {
+    canonical: "/privacy",
+  },
   openGraph: {
     title: "Privacy Policy",
     description: "How we handle your data at RentHeavens.",
-    url: "https://www.rentheavens.com/privacy",
+    url: "https://rentheavens.com/privacy",
     siteName: "RentHeavens",
     images: [{ url: "/og-image.png", width: 1200, height: 630 }],
   },

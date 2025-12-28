@@ -26,11 +26,15 @@ export const metadata: Metadata = {
   },
   description: "Find the perfect rental property with RentHeavens.",
   manifest: "/manifest.json",
-  metadataBase: new URL("https://www.rentheavens.com"),
+  metadataBase: new URL("https://rentheavens.com"),
+
+  alternates: {
+    canonical: "/",
+  },
 
   icons: {
     icon: [
-      { url: "/favicon.ico" },
+      { url: "/favicon.ico", sizes: "any" },
       { url: "/favicon-32x32.png", sizes: "32x32", type: "image/png" },
       { url: "/favicon-512.png", sizes: "512x512", type: "image/png" },
     ],
@@ -41,7 +45,7 @@ export const metadata: Metadata = {
   openGraph: {
     title: "RentHeavens",
     description: "Find the perfect rental property with RentHeavens.",
-    url: "https://www.rentheavens.com",
+    url: "https://rentheavens.com",
     siteName: "RentHeavens",
     images: [
       {

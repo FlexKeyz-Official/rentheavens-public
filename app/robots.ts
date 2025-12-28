@@ -4,6 +4,6 @@ export default function robots() {
       userAgent: "*",
       allow: "/",
     },
-    sitemap: "https://www.rentheavens.com/sitemap.xml",
+    sitemap: "https://rentheavens.com/sitemap.xml",
   };
 }

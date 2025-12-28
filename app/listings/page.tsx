@@ -3,10 +3,13 @@ import ListingsGrid from "./ListingsGrid";
 export const metadata = {
   title: "Explore Listings",
   description: "Browse approved rental listings across locations on RentHeavens.",
+  alternates: {
+    canonical: "/listings",
+  },
   openGraph: {
     title: "Explore Listings",
     description: "Find apartments, homes, and rooms available to rent.",
-    url: "https://www.rentheavens.com/listings",
+    url: "https://rentheavens.com/listings",
     siteName: "RentHeavens",
     images: [{ url: "/og-image.png", width: 1200, height: 630 }],
   },

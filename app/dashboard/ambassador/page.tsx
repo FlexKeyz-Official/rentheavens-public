@@ -3,10 +3,13 @@ import AmbassadorPage from "./AmbassadorPage";
 export const metadata = {
   title: "Ambassador Program",
   description: "Join the RentHeavens ambassador program and earn commissions.",
+  alternates: {
+    canonical: "/dashboard/ambassador",
+  },
   openGraph: {
     title: "Ambassador Program",
     description: "Join the RentHeavens ambassador program and earn commissions.",
-    url: "https://www.rentheavens.com/dashboard/ambassador",
+    url: "https://rentheavens.com/dashboard/ambassador",
     siteName: "RentHeavens",
     images: [{ url: "/og-image.png", width: 1200, height: 630 }],
   },

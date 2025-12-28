@@ -3,10 +3,13 @@ import CreateForm from "./CreateForm";
 export const metadata = {
   title: "Create Listing",
   description: "Create a new rental listing on RentHeavens.",
+  alternates: {
+    canonical: "/create",
+  },
   openGraph: {
     title: "Create Listing",
     description: "Create a new rental listing on RentHeavens.",
-    url: "https://www.rentheavens.com/create",
+    url: "https://rentheavens.com/create",
     siteName: "RentHeavens",
     images: [{ url: "/og-image.png", width: 1200, height: 630 }],
   },

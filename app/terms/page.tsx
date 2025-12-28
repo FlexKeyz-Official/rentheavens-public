@@ -1,10 +1,13 @@
 export const metadata = {
   title: "Terms of Service",
   description: "Read RentHeavens terms, conditions, and acceptable use.",
+  alternates: {
+    canonical: "/terms",
+  },
   openGraph: {
     title: "Terms of Service",
     description: "Our terms and conditions for using RentHeavens.",
-    url: "https://www.rentheavens.com/terms",
+    url: "https://rentheavens.com/terms",
     siteName: "RentHeavens",
     images: [{ url: "/og-image.png", width: 1200, height: 630 }],
   },

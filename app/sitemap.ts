@@ -10,13 +10,13 @@ export default async function sitemap() {
   }
 
   const listingUrls = listings.map((l: ListingSummary) => ({
-    url: `https://www.rentheavens.com/listings/${l.id}`,
+    url: `https://rentheavens.com/listings/${l.id}`,
     lastModified: new Date(),
   }));
 
   return [
     {
-      url: "https://www.rentheavens.com",
+      url: "https://rentheavens.com",
       lastModified: new Date(),
     },
     ...listingUrls,
