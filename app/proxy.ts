@@ -2,15 +2,8 @@ import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 
 export function middleware(req: NextRequest) {
-  const hostname = req.headers.get("host") || "";
-  
-  // Redirect www to non-www (canonical URL: https://rentheavens.com)
-  // This is a fallback - Vercel handles this at edge via vercel.json
-  if (hostname.startsWith("www.")) {
-    const url = req.nextUrl.clone();
-    url.host = hostname.replace(/^www\./, "");
-    return NextResponse.redirect(url, 301);
-  }
+  // Render handles www -> non-www and http -> https at the edge.
+  // Proxy middleware is responsible only for app-level concerns (auth redirects).
 
   const pathname = req.nextUrl.pathname;
   

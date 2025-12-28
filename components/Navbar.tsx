@@ -391,23 +391,25 @@ export default function Navbar() {
         {/* Desktop: Right side controls */}
         <div className="hidden md:flex items-center gap-4 flex-shrink-0">
           {/* Flag icon - desktop right */}
-          <Link href="/dashboard/settings/language">
-            <div className="h-9 w-9 rounded-full bg-white/20 flex items-center justify-center text-sm overflow-hidden">
-              {userRegion ? (
-                <img
-                  src={`https://flagcdn.com/w40/${(userRegion || 'us').toLowerCase()}.png`}
-                  alt={userRegion}
-                  className="h-6 w-6 object-cover rounded-full"
-                  onError={(e) => {
-                    const el = e.currentTarget as HTMLImageElement;
-                    el.style.display = "none";
-                  }}
-                />
-              ) : (
-                <span className="select-none">{getFlagEmoji(userRegion)}</span>
-              )}
-            </div>
-          </Link>
+          {isLoggedIn ? (
+            <Link href="/dashboard/settings/language">
+              <div className="h-9 w-9 rounded-full bg-white/20 flex items-center justify-center text-sm overflow-hidden">
+                {userRegion ? (
+                  <img
+                    src={`https://flagcdn.com/w40/${(userRegion || 'us').toLowerCase()}.png`}
+                    alt={userRegion}
+                    className="h-6 w-6 object-cover rounded-full"
+                    onError={(e) => {
+                      const el = e.currentTarget as HTMLImageElement;
+                      el.style.display = "none";
+                    }}
+                  />
+                ) : (
+                  <span className="select-none">{getFlagEmoji(userRegion)}</span>
+                )}
+              </div>
+            </Link>
+          ) : null}
           {/* Admin notification hamburger */}
           {isLoggedIn && userRole === "ADMIN" && (
             <button
@@ -438,23 +440,25 @@ export default function Navbar() {
 
         {/* Mobile: Flag icon */}
         <div className="md:hidden ml-auto mr-3">
-          <Link href="/dashboard/settings/language">
-            <div className="h-9 w-9 rounded-full bg-white/20 flex items-center justify-center text-sm overflow-hidden">
-              {userRegion ? (
-                <img
-                  src={`https://flagcdn.com/w40/${(userRegion || 'us').toLowerCase()}.png`}
-                  alt={userRegion}
-                  className="h-6 w-6 object-cover rounded-full"
-                  onError={(e) => {
-                    const el = e.currentTarget as HTMLImageElement;
-                    el.style.display = "none";
-                  }}
-                />
-              ) : (
-                <span className="select-none">{getFlagEmoji(userRegion)}</span>
-              )}
-            </div>
-          </Link>
+          {isLoggedIn ? (
+            <Link href="/dashboard/settings/language">
+              <div className="h-9 w-9 rounded-full bg-white/20 flex items-center justify-center text-sm overflow-hidden">
+                {userRegion ? (
+                  <img
+                    src={`https://flagcdn.com/w40/${(userRegion || 'us').toLowerCase()}.png`}
+                    alt={userRegion}
+                    className="h-6 w-6 object-cover rounded-full"
+                    onError={(e) => {
+                      const el = e.currentTarget as HTMLImageElement;
+                      el.style.display = "none";
+                    }}
+                  />
+                ) : (
+                  <span className="select-none">{getFlagEmoji(userRegion)}</span>
+                )}
+              </div>
+            </Link>
+          ) : null}
         </div>
         
         {/* Mobile menu toggle */}
