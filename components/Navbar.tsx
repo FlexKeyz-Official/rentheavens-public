@@ -47,6 +47,7 @@ export default function Navbar() {
   const [userRole, setUserRole] = useState<string | null>(null);
   const [userRegion, setUserRegion] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  const [isMobile, setIsMobile] = useState<boolean>(false);
   const [adminNotificationCount, setAdminNotificationCount] = useState(0);
   const [userNotificationCount, setUserNotificationCount] = useState(0);
 
@@ -159,6 +160,14 @@ export default function Navbar() {
     window.addEventListener("storage", onStorage);
     return () => window.removeEventListener("storage", onStorage);
   }, [checkAuth]);
+
+  // Track viewport size so we can reliably hide mobile-only UI on desktop
+  useEffect(() => {
+    const setFlag = () => setIsMobile(typeof window !== "undefined" ? window.innerWidth < 768 : false);
+    setFlag();
+    window.addEventListener("resize", setFlag);
+    return () => window.removeEventListener("resize", setFlag);
+  }, []);
 
   // also refresh on route changes (helps when login redirects without full reload)
   useEffect(() => {
@@ -461,15 +470,17 @@ export default function Navbar() {
           ) : null}
         </div>
         
-        {/* Mobile menu toggle */}
-        <div className="md:hidden text-white relative" onClick={() => setIsOpen(!isOpen)}>
-          {isOpen ? <CloseIcon /> : <MenuIcon />}
-          {isLoggedIn && userRole === "ADMIN" && adminNotificationCount > 0 && (
-            <span className="absolute -top-1 -right-1 bg-red-500 text-white text-[10px] font-bold px-1.5 py-0.5 rounded-full min-w-[18px] text-center">
-              {adminNotificationCount > 99 ? "99+" : adminNotificationCount}
-            </span>
-          )}
-        </div>
+        {/* Mobile menu toggle - render only when viewport is mobile-sized */}
+        {isMobile && (
+          <div className="md:hidden text-white relative" onClick={() => setIsOpen(!isOpen)}>
+            {isOpen ? <CloseIcon /> : <MenuIcon />}
+            {isLoggedIn && userRole === "ADMIN" && adminNotificationCount > 0 && (
+              <span className="absolute -top-1 -right-1 bg-red-500 text-white text-[10px] font-bold px-1.5 py-0.5 rounded-full min-w-[18px] text-center">
+                {adminNotificationCount > 99 ? "99+" : adminNotificationCount}
+              </span>
+            )}
+          </div>
+        )}
       </div>
 
       {/* Mobile menu */}
