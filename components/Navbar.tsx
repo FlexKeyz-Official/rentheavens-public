@@ -31,6 +31,18 @@ const CloseIcon = () => (
   </svg>
 );
 
+const BellIcon = () => (
+  <svg
+    className="h-5 w-5"
+    fill="none"
+    viewBox="0 0 24 24"
+    stroke="currentColor"
+    strokeWidth={2}
+  >
+    <path strokeLinecap="round" strokeLinejoin="round" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" />
+  </svg>
+);
+
 type NavLink = {
   name: string;
   href?: string;
@@ -47,7 +59,6 @@ export default function Navbar() {
   const [userRole, setUserRole] = useState<string | null>(null);
   const [userRegion, setUserRegion] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
-  const [isMobile, setIsMobile] = useState<boolean>(false);
   const [adminNotificationCount, setAdminNotificationCount] = useState(0);
   const [userNotificationCount, setUserNotificationCount] = useState(0);
 
@@ -160,14 +171,6 @@ export default function Navbar() {
     window.addEventListener("storage", onStorage);
     return () => window.removeEventListener("storage", onStorage);
   }, [checkAuth]);
-
-  // Track viewport size so we can reliably hide mobile-only UI on desktop
-  useEffect(() => {
-    const setFlag = () => setIsMobile(typeof window !== "undefined" ? window.innerWidth < 768 : false);
-    setFlag();
-    window.addEventListener("resize", setFlag);
-    return () => window.removeEventListener("resize", setFlag);
-  }, []);
 
   // also refresh on route changes (helps when login redirects without full reload)
   useEffect(() => {
@@ -419,14 +422,14 @@ export default function Navbar() {
               </div>
             </Link>
           ) : null}
-          {/* Admin notification hamburger */}
+          {/* Admin notification bell */}
           {isLoggedIn && userRole === "ADMIN" && (
             <button
               aria-label="Admin notifications"
               onClick={() => router.push("/admin")}
               className="relative flex items-center justify-center h-9 w-9 rounded-md border border-white/30 bg-white/10 hover:bg-white/20 transition-colors"
             >
-              <MenuIcon />
+              <BellIcon />
               {adminNotificationCount > 0 && (
                 <span className="absolute -top-1 -right-1 bg-red-500 text-white text-[10px] font-bold px-1.5 py-0.5 rounded-full min-w-[18px] text-center">
                   {adminNotificationCount > 99 ? "99+" : adminNotificationCount}
@@ -470,17 +473,15 @@ export default function Navbar() {
           ) : null}
         </div>
         
-        {/* Mobile menu toggle - render only when viewport is mobile-sized */}
-        {isMobile && (
-          <div className="md:hidden text-white relative" onClick={() => setIsOpen(!isOpen)}>
-            {isOpen ? <CloseIcon /> : <MenuIcon />}
-            {isLoggedIn && userRole === "ADMIN" && adminNotificationCount > 0 && (
-              <span className="absolute -top-1 -right-1 bg-red-500 text-white text-[10px] font-bold px-1.5 py-0.5 rounded-full min-w-[18px] text-center">
-                {adminNotificationCount > 99 ? "99+" : adminNotificationCount}
-              </span>
-            )}
-          </div>
-        )}
+        {/* Mobile menu toggle */}
+        <div className="md:hidden text-white relative" onClick={() => setIsOpen(!isOpen)}>
+          {isOpen ? <CloseIcon /> : <MenuIcon />}
+          {isLoggedIn && userRole === "ADMIN" && adminNotificationCount > 0 && (
+            <span className="absolute -top-1 -right-1 bg-red-500 text-white text-[10px] font-bold px-1.5 py-0.5 rounded-full min-w-[18px] text-center">
+              {adminNotificationCount > 99 ? "99+" : adminNotificationCount}
+            </span>
+          )}
+        </div>
       </div>
 
       {/* Mobile menu */}

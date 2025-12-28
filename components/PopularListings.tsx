@@ -121,7 +121,7 @@ export default function PopularListings() {
 
   if (!listings || listings.length === 0)
     return (
-      <p className="text-center text-white-500 mt-8">
+      <p className="text-center text-white mt-8">
         No popular listings available right now.
       </p>
     );
