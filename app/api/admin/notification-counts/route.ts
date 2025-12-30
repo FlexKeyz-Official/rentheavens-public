@@ -14,12 +14,12 @@ export async function GET() {
       return NextResponse.json({ error: "Forbidden" }, { status: 403 });
     }
 
-    // Count pending reservations (status PENDING)
+    // Count pending reservations (unpaid / awaiting action)
     let pendingReservations = 0;
     try {
       pendingReservations = await prisma.reservation.count({
         where: {
-          status: "PENDING",
+          paid: false,
         },
       });
     } catch (e) {

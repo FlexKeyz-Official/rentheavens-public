@@ -21,6 +21,7 @@ export default function DashboardAdminPage() {
   // locations drives the cascading selects; initially fetched from the backend
   const [locations, setLocations] = useState<Location[]>([]);
   const [listings, setListings] = useState<any[]>([]);
+  const [popularSearch, setPopularSearch] = useState("");
   const [categories, setCategories] = useState<Array<{ id: string; name: string }>>([]);
 
   // cascaded selects state for the listing form
@@ -677,14 +678,30 @@ export default function DashboardAdminPage() {
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
           <div className="bg-white p-6 rounded-xl w-full max-w-lg shadow-lg">
             <h2 className="text-xl font-semibold mb-4">Mark Listing as Popular</h2>
-            <ul className="space-y-2 max-h-60 overflow-y-auto">
-              {listings.map((listing: any) => (
-                <li key={listing.id} className="flex items-center justify-between border-b py-2 text-sm">
-                  <span>{listing.title}</span>
-                  <button onClick={() => markAsPopular(listing.id)} className="text-yellow-600 hover:text-yellow-800 font-medium">Mark Popular</button>
-                </li>
-              ))}
-            </ul>
+              <div className="space-y-2">
+                <input
+                  value={popularSearch}
+                  onChange={(e) => setPopularSearch(e.target.value)}
+                  placeholder="Search by title or id"
+                  className="w-full p-2 border rounded mb-2 text-sm"
+                />
+
+                <ul className="space-y-2 max-h-60 overflow-y-auto">
+                  {listings
+                    .filter((listing: any) => {
+                      const q = popularSearch.trim().toLowerCase();
+                      if (!q) return true;
+                      if (listing.id === q) return true;
+                      return String(listing.title || "").toLowerCase().includes(q);
+                    })
+                    .map((listing: any) => (
+                      <li key={listing.id} className="flex items-center justify-between border-b py-2 text-sm">
+                        <span className="truncate">{listing.title}</span>
+                        <button onClick={() => markAsPopular(listing.id)} className="text-yellow-600 hover:text-yellow-800 font-medium">Mark Popular</button>
+                      </li>
+                    ))}
+                </ul>
+              </div>
             <div className="flex justify-end mt-4">
               <button onClick={() => setShowMarkPopular(false)} className="px-4 py-2 text-gray-600 hover:text-gray-800">Close</button>
             </div>

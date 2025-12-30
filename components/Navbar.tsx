@@ -422,21 +422,6 @@ export default function Navbar() {
               </div>
             </Link>
           ) : null}
-          {/* Admin notification bell */}
-          {isLoggedIn && userRole === "ADMIN" && (
-            <button
-              aria-label="Admin notifications"
-              onClick={() => router.push("/admin")}
-              className="relative flex items-center justify-center h-9 w-9 rounded-md border border-white/30 bg-white/10 hover:bg-white/20 transition-colors"
-            >
-              <BellIcon />
-              {adminNotificationCount > 0 && (
-                <span className="absolute -top-1 -right-1 bg-red-500 text-white text-[10px] font-bold px-1.5 py-0.5 rounded-full min-w-[18px] text-center">
-                  {adminNotificationCount > 99 ? "99+" : adminNotificationCount}
-                </span>
-              )}
-            </button>
-          )}
 
           {/* Become A Host button */}
           {isLoggedIn && userRole !== "ADMIN" && userRole !== "LANDLORD" && (
