@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import prisma from "@/lib/prisma";
 import jwt from "jsonwebtoken";
+import { deletePrefixFromR2 } from "@/lib/r2";
 import path from "path";
 import fs from "fs";
 import { S3Client, ListObjectsV2Command } from "@aws-sdk/client-s3";
@@ -226,6 +227,20 @@ export async function DELETE(
     verifyAdmin(req);
     const resolvedParams = (params as any)?.then ? await (params as any) : params;
     const { id } = resolvedParams as { id: string };
+
+    const listing = await prisma.rentHeavenUnit.findUnique({ where: { id } });
+    if (!listing) {
+      return NextResponse.json({ error: "Listing not found" }, { status: 404 });
+    }
+
+    try {
+      const slug = slugify(listing.title || "listing");
+      const folder = `${slug}-${listing.id}`;
+      const prefix = `listings/${folder}/`;
+      await deletePrefixFromR2(prefix);
+    } catch (r2Err) {
+      console.warn("R2 deletion warning for listing", id, r2Err);
+    }
 
     await prisma.rentHeavenUnit.delete({ where: { id } });
     return NextResponse.json({ success: true });
