@@ -189,6 +189,56 @@ export async function checkDatabaseHealth(): Promise<boolean> {
  * - Neon's pooler times out idle connections
  */
 
+/**
+ * Reconnect helper with exponential backoff.
+ * 
+ * Safe for serverless - won't throw, returns false on failure.
+ */
+async function reconnectWithBackoff(attempt = 1, maxAttempts = 3): Promise<boolean> {
+  const backoffMs = Math.min(500 * Math.pow(2, attempt - 1), 5000);
+  
+  try {
+    await prisma.$connect();
+    console.log('Prisma reconnected to database');
+    return true;
+  } catch (err) {
+    console.warn(`Prisma reconnect attempt ${attempt} failed:`, err);
+    if (attempt < maxAttempts) {
+      await new Promise((r) => setTimeout(r, backoffMs));
+      return reconnectWithBackoff(attempt + 1, maxAttempts);
+    }
+    console.error('Prisma failed to reconnect after multiple attempts');
+    return false;
+  }
+}
+
+/**
+ * Serverless-safe connect helper for manual invocation.
+ * 
+ * Why this exists:
+ * - `app/layout.tsx` calls this at module load for early connection
+ * - Safe to call during build (won't throw if DATABASE_URL is missing)
+ * - Non-blocking reconnection with backoff on failure
+ * 
+ * Note: In serverless, Prisma lazily connects on first query anyway.
+ * This is mainly useful for surfacing connection errors early.
+ */
+export async function connectPrisma(): Promise<boolean> {
+  if (!process.env.DATABASE_URL) {
+    console.warn('connectPrisma: DATABASE_URL not set; skipping connection');
+    return false;
+  }
+
+  try {
+    await prisma.$connect();
+    console.log('Prisma initial connect succeeded');
+    return true;
+  } catch (err) {
+    console.error('Prisma initial connect failed:', err);
+    return reconnectWithBackoff();
+  }
+}
+
 // Export the Prisma client
 // Using 'any' type to avoid TypeScript errors when models are added
 // but types haven't been regenerated yet (run `prisma generate`)
