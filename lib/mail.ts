@@ -3,19 +3,18 @@ import nodemailer from "nodemailer";
 const SMTP_HOST = process.env.SMTP_HOST || "smtp.gmail.com";
 const SMTP_PORT = Number(process.env.SMTP_PORT || 465);
 const SMTP_SECURE = process.env.SMTP_SECURE ? process.env.SMTP_SECURE === "true" : SMTP_PORT === 465;
-const SMTP_USER = process.env.SMTP_USER || "flexkeyz01@gmail.com";
-const SMTP_PASS = process.env.SMTP_PASS || "qgkvyygwfoiacjmk"; // prefer env var
-const SMTP_FROM = process.env.SMTP_FROM || `RentHeavens <${SMTP_USER}>`;
+const SMTP_USER = process.env.SMTP_USER || "";
+const SMTP_PASS = process.env.SMTP_PASS || ""; // MUST be provided via env in production
+const SMTP_FROM = process.env.SMTP_FROM || `RentHeavens <no-reply@rentheavens.com>`;
 
-const transporter = nodemailer.createTransport({
+const transportOptions: any = {
   host: SMTP_HOST,
   port: SMTP_PORT,
   secure: SMTP_SECURE,
-  auth: {
-    user: SMTP_USER,
-    pass: SMTP_PASS,
-  },
-});
+};
+if (SMTP_USER && SMTP_PASS) transportOptions.auth = { user: SMTP_USER, pass: SMTP_PASS };
+
+const transporter = nodemailer.createTransport(transportOptions);
 
 export async function sendMail({
   to,
